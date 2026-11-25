@@ -74,7 +74,7 @@ await check('doubleTapDodge',()=>{const T=__t;T.reset();T.key('keydown','KeyD');
 
 await check('knockbackDisplacementAndBuildings',A=>{const T=__t,res={};
   for(const n of['jab','cross','kick']){T.reset();const q=T.put(T.peds[5],.9,A);T.hideAll([q]);T.steps(2);T.put(q,.9,A);q.hp=99;const x0=q.x,z0=q.z;
-    T.startMove(n);T.steps(n==='kick'?44:20,.016);res[n]=+Math.hypot(q.x-x0,q.z-z0).toFixed(2);}
+    T.startMove(n);T.steps((n==='kick'?44:20)+Math.ceil(T.MOVES[n].hs/.016),.016);res[n]=+Math.hypot(q.x-x0,q.z-z0).toFixed(2);}
   // victim with a building right behind it
   const P=T.player,W=T.world,home=[P.x,P.z,P.h];let spot=null;
   for(let r=3;r<70&&!spot;r+=1.5)for(let a=0;a<6.28&&!spot;a+=.2){const x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r,dx=Math.cos(a+3.14159),dz=Math.sin(a+3.14159);

@@ -2,9 +2,9 @@
 // wraps fight.js (punch, fightStep, hurtPlayer, updateFight) and chars.js (charAnim), whose originals keep the *0 names.
 // X / click: jab > cross > kick if the next press lands in recovery. Z: kick. Hold B: block. J or double-tap A / D: dodge.
 const MOVES={
-  jab:{dmg:1,su:0,ac:.12,rc:.33,reach:1.2,kb:.45,stun:.35,hs:.06,rx:'hit_head'},
-  cross:{dmg:1,su:.03,ac:.12,rc:.4,reach:1.3,kb:.8,stun:.45,hs:.075,rx:'hit_chest'},
-  kick:{dmg:2,su:.22,ac:.12,rc:.46,reach:1.4,kb:1.2,stun:.6,hs:.09,rx:'knockback',down:1}};
+  jab:{dmg:1,su:0,ac:.12,rc:.33,reach:1.2,kb:.45,stun:.35,hs:.1,rx:'hit_head'},
+  cross:{dmg:1,su:.03,ac:.12,rc:.4,reach:1.3,kb:.8,stun:.45,hs:.13,rx:'hit_chest'},
+  kick:{dmg:2,su:.22,ac:.12,rc:.46,reach:1.4,kb:1.2,stun:.6,hs:.17,rx:'knockback',down:1}};
 // a person's punch is slower to start, so there is something to see and dodge
 const PMOVES={jab:{...MOVES.jab,su:.25,rc:.3},cross:{...MOVES.cross,su:.32,rc:.4}};
 const cmb={t:0,hs:0,hsA:null,hsB:null,mv:null,stage:-1,endT:-9,chain:0,stam:100,sT:-9,blk:0,dodge:null,dodged:0,lunge:null,pk:null,atks:[],nextStart:0,buf:null,hb:0,tap:{},rand:Math.random,hud:0};

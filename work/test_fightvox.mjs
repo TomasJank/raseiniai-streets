@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get peds(){return peds},get FV(){return FV},get camera(){return camera},
-  get dmgPed(){return dmgPed},get hurtPlayer0(){return hurtPlayer0},get fvInit(){return fvInit},get fvRate(){return fvRate},get AC(){return AC},get snd(){return snd},get MOVES(){return MOVES},get FH(){return FH},get fhInit(){return fhInit},get fhTick(){return fhTick}};`;
+  get dmgPed(){return dmgPed},get hurtPlayer0(){return hurtPlayer0},get fvInit(){return fvInit},get fvRate(){return fvRate},get AC(){return AC},get snd(){return snd},get MOVES(){return MOVES},get FH(){return FH},get fhInit(){return fhInit},get fhTick(){return fhTick},get FJ(){return FJ},get camera(){return camera},get cmb(){return cmb}};`;
 fs.writeFileSync(dir+'_fightvox.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
 const p=await b.newPage({viewport:{width:900,height:520}});
@@ -32,6 +32,12 @@ await check('impactsDecodeAndSparkFlashes',async()=>{__t.fhInit();for(let i=0;i<
   const V=__t.peds.find(q=>q.mode!=='hide')||__t.peds[0],c=__t.camera.position;V.x=c.x+2;V.z=c.z+2;V.hp=5;__t.fhTick(1);__t.dmgPed(V,__t.MOVES.cross,1,0,false);
   const lit=__t.FH.pool.filter(s=>s.visible),sp=lit[0],near=sp&&Math.hypot(sp.position.x-(V.x-.3),sp.position.z-V.z)<.05;__t.fhTick(.2);
   return{ok:__t.FH.snd.heavy.length===5&&__t.FH.snd.medium.length===5&&lit.length===1&&near&&!sp.visible,impacts:[__t.FH.snd.heavy.length,__t.FH.snd.medium.length],sparks:lit.length,atContact:near,goneAfter200ms:sp&&!sp.visible};});
+
+await check('lastKnockoutSlowMotionAndPunchIn',async()=>{const T=__t,c=T.camera.position;for(const q of T.peds)if(q.mode==='fight')q.mode='hide';
+  const V=T.peds.find(q=>q.mode!=='hide')||T.peds[0];V.x=c.x+2;V.z=c.z+2;V.mode='idle';V.hp=1;T.FJ.slow=0;
+  T.dmgPed(V,T.MOVES.kick,1,0,false);const slow=T.FJ.slow,hs=T.cmb.hs,zoom=T.FJ.zoom;await new Promise(r=>setTimeout(r,250));const z=T.camera.zoom;
+  await new Promise(r=>setTimeout(r,1500));
+  return{ok:V.mode==='down'&&slow>.6&&hs>=.25&&zoom>=.1&&z>1.01&&T.FJ.slow<=0&&Math.abs(T.camera.zoom-1)<.01,down:V.mode,slow,hitstop:hs,zoom,cameraZoomAfter250ms:+z.toFixed(3),slowEnded:T.FJ.slow<=0,zoomBack:+T.camera.zoom.toFixed(3)};});
 
 await p.waitForTimeout(300);
 if(errs.length){console.log('errors',JSON.stringify(errs.slice(0,5)));fails.push('pageErrors');}
