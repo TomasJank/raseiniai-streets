@@ -13,7 +13,7 @@ hideAll(keep){for(const q of peds)if(!keep.includes(q)){q.mode='hide';q.lead=nul
 put(q,d,look,side=0){Object.assign(q.look,look);Object.assign(q,{mode:'idle',timer:999,lead:null,pair:null,grp:null,seat:null,react:0,nerv:0,hp:null,ko:0,fall:0,hop:0,dest:null,seen:1e9,mv:null,ai:null,kb:null,kd:null,blk:0,back:0});
   const f=player.h,rx=Math.cos(f),rz=-Math.sin(f);q.x=player.x+Math.sin(f)*d+rx*side;q.z=player.z+Math.cos(f)*d+rz*side;q.h=f+Math.PI;return q;},
 key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},
-reset(){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=cmb.tok=null;cmb.stam=100;cmb.hs=0;cmb.stage=-1;cmb.chain=0;cmb.endT=-9;cmb.rand=Math.random;player.hp=5;fight.pDown=0;fight.pStag=0;},
+reset(){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=cmb.buf=null;cmb.atks.length=0;cmb.nextStart=0;cmb.stam=100;cmb.hs=0;cmb.stage=-1;cmb.chain=0;cmb.endT=-9;cmb.rand=Math.random;player.hp=5;fight.pDown=0;fight.pStag=0;},
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL('image/png');}};`;
 fs.writeFileSync(dir+'_fight2.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
@@ -98,9 +98,13 @@ await check('hitstopFreezesClips',A=>{const T=__t;T.reset();const q=T.put(T.peds
 await check('comboJabCrossKick',A=>{const T=__t;T.reset();const q=T.put(T.peds[7],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);q.hp=99;
   const adv=()=>{let g=0;while(T.cmb.mv&&T.cmb.mv.t<T.cmb.mv.d.su+T.cmb.mv.d.ac+.001&&g++<200)T.steps(1,.016);};
   const seq=[];T.press('KeyX');seq.push(T.cmb.mv.n);
-  T.press('KeyX');const ignored=T.cmb.mv.n==='jab';
   adv();T.press('KeyX');seq.push(T.cmb.mv.n);adv();T.press('KeyX');seq.push(T.cmb.mv.n);adv();T.steps(40,.016);
-  return{ok:seq.join()==='jab,cross,kick'&&ignored&&T.cmb.chain===3&&q.hp===95&&q.mode==='down',seq,earlyPressIgnored:ignored,chain:T.cmb.chain,hp:q.hp,mode:q.mode};},ADULT);
+  return{ok:seq.join()==='jab,cross,kick'&&T.cmb.chain===3&&q.hp===95&&q.mode==='down',seq,chain:T.cmb.chain,hp:q.hp,mode:q.mode};},ADULT);
+await check('earlyPressBufferedIntoRecovery',A=>{const T=__t;T.reset();const q=T.put(T.peds[7],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);q.hp=99;
+  T.press('KeyX');const m0=T.cmb.mv;T.press('KeyX');const held=T.cmb.mv===m0&&!!T.cmb.buf;
+  let g=0;while(T.cmb.mv===m0&&g++<200)T.steps(1,.016);const t=m0.t,d=m0.d,next=T.cmb.mv&&T.cmb.mv.n;
+  T.steps(60,.016);T.reset();
+  return{ok:held&&next==='cross'&&t>=d.su+d.ac&&t<d.su+d.ac+.05,heldDuringStartup:held,next,firedAt:+t.toFixed(3),recoveryStarts:+(d.su+d.ac).toFixed(3)};},ADULT);
 await shotTo('kick',`const T=__t;T.reset();const q=T.put(T.peds[7],1.0,{age:'adult',male:true,young:true});q.hp=99;q.mode='idle';T.hideAll([q]);T.steps(2);T.put(q,1.0,{age:'adult',male:true,young:true});q.hp=99;T.startMove('kick');T.steps(17,.016);${side}`);
 await p.evaluate(()=>{__t.steps(60);__t.reset();});
 
@@ -119,17 +123,24 @@ await check('opponentBacksOffAfterTwoHits',A=>{const T=__t;T.reset();const q=T.p
 await check('opponentFleesAtHp1OnlyWhenPlayerUnhurt',A=>{const T=__t;T.reset();const q=T.put(T.peds[10],.9,YOUNG);T.hideAll([q]);T.steps(2);
   T.put(q,.9,YOUNG);q.mode='fight';q.ai=T.aiInit();q.hp=1;T.player.hp=3;T.fight.hurtT=T.clock;T.steps(3);const hurtMode=q.mode;
   T.player.hp=5;T.steps(2);const unhurtMode=q.mode;q.mode='hide';T.reset();return{ok:hurtMode==='fight'&&unhurtMode==='flee',hurtMode,unhurtMode};},YOUNG);
-await check('attackWindowsVaryAndNeverOverlap',A=>{const T=__t,Y=YOUNG;T.reset();const a=T.put(T.peds[11],1.1,Y,-.6),b=T.put(T.peds[12],1.1,Y,.6);T.hideAll([a,b]);T.steps(2);
+await check('attackRhythmVariesNoSimultaneousStarts',A=>{const T=__t,Y=YOUNG;T.reset();const a=T.put(T.peds[11],1.1,Y,-.6),b=T.put(T.peds[12],1.1,Y,.6);T.hideAll([a,b]);T.steps(2);
   T.put(a,1.1,Y,-.6);T.put(b,1.1,Y,.6);for(const q of[a,b]){q.mode='fight';q.ai=T.aiInit();q.hp=99;}
   T.player.hp=9999;T.cmb.stam=0;const starts={a:[],b:[]},hits=[];let prevA=null,prevB=null,both=0,hp=T.player.hp,dist=[];
-  T.steps(1500,.033,()=>{if(a.mv&&a.mv!==prevA)starts.a.push(T.clock);if(b.mv&&b.mv!==prevB)starts.b.push(T.clock);prevA=a.mv;prevB=b.mv;
+  // the player stays put: hits push the player back and over 50 s that drifts into a wall the foes cannot walk through
+  const px=T.player.x,pz=T.player.z;T.steps(1500,.033,()=>{T.player.x=px;T.player.z=pz;if(a.mv&&a.mv!==prevA)starts.a.push(T.clock);if(b.mv&&b.mv!==prevB)starts.b.push(T.clock);prevA=a.mv;prevB=b.mv;
     if(a.mv&&b.mv)both++;if(T.player.hp<hp)hits.push(T.clock);hp=T.player.hp;dist.push(Math.hypot(a.x-T.player.x,a.z-T.player.z));T.fight.hurtT=T.clock;});
   const iv=[];for(const s of[starts.a,starts.b])for(let k=1;k<s.length;k++)iv.push(s[k]-s[k-1]);
   const mean=iv.reduce((x,y)=>x+y,0)/iv.length,sd=Math.sqrt(iv.reduce((x,y)=>x+(y-mean)**2,0)/iv.length);
+  const all=[...starts.a,...starts.b].sort((x,y)=>x-y);let gap=1e9;for(let k=1;k<all.length;k++)gap=Math.min(gap,all[k]-all[k-1]);
   let close=0;for(let k=1;k<hits.length;k++)if(hits[k]-hits[k-1]<.1)close++;
   const inBand=dist.filter(d=>d>=1&&d<=1.9).length/dist.length;
   a.mode=b.mode='hide';T.reset();
-  return{ok:iv.length>10&&sd>0&&both===0&&close===0&&hits.length>5&&starts.a.length>2&&starts.b.length>2&&inBand>.6,attacksA:starts.a.length,attacksB:starts.b.length,hits:hits.length,intervalMeanS:+mean.toFixed(2),intervalSdS:+sd.toFixed(2),minInterval:+Math.min(...iv).toFixed(2),maxInterval:+Math.max(...iv).toFixed(2),simultaneousStarts:both,dbg:[a.mode,b.mode,a.ai&&a.ai.atk,T.cmb.tok&&T.peds.indexOf(T.cmb.tok),T.cmb.hs],hitsWithin100ms:close,fractionInBand:+inBand.toFixed(2)};},YOUNG);
+  return{ok:iv.length>10&&sd>.3&&gap>=.34&&close===0&&hits.length>5&&starts.a.length>2&&starts.b.length>2&&inBand>.6,attacksA:starts.a.length,attacksB:starts.b.length,hits:hits.length,
+    intervalMeanS:+mean.toFixed(2),intervalSdS:+sd.toFixed(2),minStartGapS:+gap.toFixed(2),overlapFrames:both,hitsWithin100ms:close,fractionInBand:+inBand.toFixed(2)};},null);
+await check('outOfReachFoeDoesNotLockOthersOut',A=>{const T=__t,Y=YOUNG;T.reset();const a=T.put(T.peds[11],4,Y,-.6),b=T.put(T.peds[12],1.1,Y,.6);T.hideAll([a,b]);T.steps(2);
+  T.put(a,4,Y,-.6);T.put(b,1.1,Y,.6);for(const q of[a,b]){q.mode='fight';q.ai=T.aiInit();q.hp=99;}a.ai.atk=0;b.ai.atk=.4;T.player.hp=9999;T.cmb.stam=0;
+  let bs=0,prev=null;T.steps(120,.033,()=>{const ai=a.ai;T.put(a,4,Y,-.6);a.mode='fight';a.ai=ai;if(b.mv&&b.mv!==prev)bs++;prev=b.mv;T.fight.hurtT=T.clock;});
+  a.mode=b.mode='hide';T.reset();return{ok:bs>=1,attacksByReachableFoeIn4s:bs};},null);
 await check('hudShowsInFight',()=>{const T=__t;T.reset();T.fight.last=T.clock;T.steps(2);const el=document.querySelector('#cbar');const vis=!el.hidden;const w=[...el.querySelectorAll('i')].map(i=>i.style.width);
   T.cmb.stam=40;T.cmb.sT=T.clock;T.steps(1);const w2=document.querySelector('#cbar div+div i').style.width;T.reset();return{ok:vis&&w[0]==='100%'&&w2==='40%',visible:vis,bars:w,staminaBar:w2};});
 console.log('errors',JSON.stringify(errs.slice(0,6)));

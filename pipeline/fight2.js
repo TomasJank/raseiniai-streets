@@ -7,7 +7,7 @@ const MOVES={
   kick:{dmg:2,su:.22,ac:.12,rc:.46,reach:1.4,kb:1.2,stun:.6,hs:.09,rx:'knockback',down:1}};
 // a person's punch is slower to start, so there is something to see and dodge
 const PMOVES={jab:{...MOVES.jab,su:.25,rc:.3},cross:{...MOVES.cross,su:.32,rc:.4}};
-const cmb={t:0,hs:0,hsA:null,hsB:null,mv:null,stage:-1,endT:-9,chain:0,stam:100,sT:-9,blk:0,dodge:null,dodged:0,lunge:null,pk:null,tok:null,tokUntil:0,hb:0,tap:{},rand:Math.random,hud:0};
+const cmb={t:0,hs:0,hsA:null,hsB:null,mv:null,stage:-1,endT:-9,chain:0,stam:100,sT:-9,blk:0,dodge:null,dodged:0,lunge:null,pk:null,atks:[],nextStart:0,buf:null,hb:0,tap:{},rand:Math.random,hud:0};
 const ORDER=['jab','cross','kick'];
 const arc2=(x,z,h,tx,tz,r)=>{const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz);return d<=r&&d>1e-3&&dx*Math.sin(h)+dz*Math.cos(h)>=d*.766;};
 const foes=()=>[...peds,...(club&&club.grp.visible&&club.bouncers||[])];
@@ -19,7 +19,9 @@ function nudge(o,dx,dz){const nx=o.x+dx,nz=o.z+dz;if(world.inBuilding(nx,nz))ret
 
 function attack(key){
   if(!world||player.mode!=='foot'||fight.pDown>0||cmb.dodge)return;
-  const m=cmb.mv;if(m&&m.t<m.d.su+m.d.ac)return;
+  // a press during startup or active frames is kept and played once the move reaches recovery (quiver beat-em-up template, annihilate)
+  const m=cmb.mv;if(m&&m.t<m.d.su+m.d.ac){cmb.buf={key,t:cmb.t};return;}
+  cmb.buf=null;
   const chain=!!m||cmb.stage>=0&&cmb.t-cmb.endT<.15;
   if(m&&!m.hit)cmb.chain=0;
   if(!chain)cmb.chain=0;
@@ -36,6 +38,7 @@ function playerMove(dt){
   const m=cmb.mv;if(!m)return;
   m.t+=dt;const d=m.d;
   if(!m.hit&&m.t>=d.su&&m.t<d.su+d.ac)landHit(m);
+  const B=cmb.buf;if(B&&m.t>=d.su+d.ac){cmb.buf=null;if(cmb.t-B.t<.4){attack(B.key);return;}}
   if(m.t>=d.su+d.ac+d.rc){cmb.mv=null;cmb.endT=cmb.t;if(!m.hit)cmb.chain=0;}
 }
 function landHit(m){
@@ -76,7 +79,7 @@ function hurtPlayer(att,mv){
   }
   hurtPlayer0();
   if(att){const dx=player.x-att.x,dz=player.z-att.z,l=Math.hypot(dx,dz)||1;cmb.pk={vx:dx/l*d.kb/.25,vz:dz/l*d.kb/.25,t:.25};}
-  cmb.mv=null;cmb.lunge=null;
+  cmb.mv=null;cmb.lunge=null;cmb.buf=null;
 }
 function startDodge(side){
   if(!world||player.mode!=='foot'||fight.pDown>0||cmb.dodge||cmb.stam<18)return;
@@ -103,8 +106,13 @@ function walk0(dt){
 function punch(){attack('x');}
 
 // ---------- opponents ----------
+// attack permits instead of one token: up to ATK_CAP foes may be mid-attack at once, swings never start within FT_GAP of each
+// other, and each foe waits its own 1-3 s after a swing, so a group has no fixed beat (Belgian AI; quiver beat-em-up template).
+// A permit is only taken in reach, and held through the swing plus a random 0.3-1.2 s breather.
+const ATK_CAP=2,FT_GAP=[.35,.55];
 const aiInit=()=>({atk:.6+Math.random()*.8,side:Math.random()<.5?1:-1,flip:1+Math.random()*1.5,hits:[]});
-const tokFree=p=>!cmb.tok||cmb.tok===p||cmb.tok.mode!=='fight'||!cmb.tok.mv&&pedClock>=cmb.tokUntil;
+const permits=()=>cmb.atks=cmb.atks.filter(a=>a.p.mode==='fight'&&(a.p.mv||pedClock<a.until));
+const tokFree=p=>pedClock>=cmb.nextStart&&permits().filter(a=>a.p!==p).length<ATK_CAP;
 function fightStep(p,dt){
   const frozen=cmb.hs>0;
   if(p.mode!=='fight')return fightStep0(p,p.mode==='stagger'&&frozen?0:dt);
@@ -122,10 +130,9 @@ function fightStep(p,dt){
     m.t+=dt;const k=m.d;
     if(m.t<k.su*.4&&d>1.05)step(dx/d,dz/d,2.4);
     if(!m.hit&&m.t>=k.su&&m.t<k.su+k.ac&&arc2(p.x,p.z,p.h,player.x,player.z,k.reach+.1)){m.hit=1;hurtPlayer(p,k);fightEvent(player.x,player.z);}
-    if(m.t>=k.su+k.ac+k.rc){p.mv=null;cmb.tokUntil=pedClock+.5;}
+    if(m.t>=k.su+k.ac+k.rc){p.mv=null;const a=cmb.atks.find(a=>a.p===p);if(a)a.until=pedClock+.3+Math.random()*.9;}
     return mv>1e-3?[11,.9]:[0,0];
   }
-  if(cmb.tok===p&&pedClock>=cmb.tokUntil)cmb.tok=null;
   const recent=A.hits.filter(t=>pedClock-t<3);A.hits=recent;
   if(recent.length>=2){p.back=1.4;A.hits=[];}
   if(p.back>0){p.back-=dt;step(-dx/d,-dz/d,2.6);}
@@ -135,11 +142,11 @@ function fightStep(p,dt){
     else if(d<1.2)step(-dx/d,-dz/d,1.8);
     else step(dz/d*A.side,-dx/d*A.side,1.6);
     if((A.atk-=dt)<=0){
-      if(!tokFree(p))A.atk=.25;
+      if(d>1.25)step(dx/d,dz/d,4.5);
+      else if(!tokFree(p))A.atk=.2+Math.random()*.3;
       else{
-        cmb.tok=p;cmb.tokUntil=pedClock+2;
-        if(d>1.25)step(dx/d,dz/d,4.5);
-        else{const n=Math.random()<.6?'jab':'cross';p.mv={n,d:PMOVES[n],t:0,hit:0};p.swing=pedClock;A.atk=1+Math.random()*1.6;fightEvent(player.x,player.z);}
+        const n=Math.random()<.6?'jab':'cross';p.mv={n,d:PMOVES[n],t:0,hit:0};p.swing=pedClock;A.atk=1+Math.random()*2;
+        permits();cmb.atks.push({p,until:0});cmb.nextStart=pedClock+FT_GAP[0]+Math.random()*FT_GAP[1];fightEvent(player.x,player.z);
       }
     }
   }
@@ -156,7 +163,7 @@ function updateFight(dt){
   const cdt=cmb.hs>0?0:dt;if(cmb.hs>0)cmb.hs=Math.max(0,cmb.hs-dt);
   cmb.t+=cdt;
   const foot=player.mode==='foot'&&fight.pDown<=0;
-  if(!foot){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=null;cmb.blk=0;cmb.tok=null;}
+  if(!foot){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=cmb.buf=null;cmb.blk=0;cmb.atks.length=0;}
   cmb.blk=foot&&!cmb.mv&&!cmb.dodge&&cmb.stam>0&&down('KeyB')?1:0;
   if(cmb.blk){cmb.stam=Math.max(0,cmb.stam-5*dt);cmb.sT=pedClock;}
   else if(pedClock-cmb.sT>.8)cmb.stam=Math.min(100,cmb.stam+22*dt);
@@ -181,7 +188,6 @@ function updateFight(dt){
   }
   if(foot&&pedClock-fight.last<3){fight.x=player.x;fight.z=player.z;}
   if(foot&&(cmb.hb-=dt)<=0){cmb.hb=1.5;if(peds.some(q=>q.mode==='fight'&&Math.hypot(q.x-player.x,q.z-player.z)<20))fightEvent(player.x,player.z);}
-  if(cmb.tok&&cmb.tok.mode!=='fight')cmb.tok=null;
   updateFight0(dt);
   const show=foot&&(pedClock-fight.last<8||cmb.stam<100||player.hp<5);
   if(cbar.hidden===show)cbar.hidden=!show;
@@ -190,6 +196,7 @@ function updateFight(dt){
 }
 
 // ---------- animation: reaction and attack clips, procedural kick, block and dodge ----------
+const RX_FAST=new Set(['hit_head','hit_chest','knockback']);
 const _kq=new THREE.Quaternion(),_kp=new THREE.Quaternion(),_kv=new THREE.Vector3(),kSm=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
 // rotate a bone about an axis given in the mannequin's own frame (x left, y up, z forward)
 function rotB(st,name,x,y,z,a){
@@ -211,8 +218,10 @@ function charAnim(st,dt){
   const fr=cmb.hs>0&&who&&(cmb.hsA===who||cmb.hsB===who);
   charAnim0(st,fr?0:dt);
   if(mv&&mv!==st.mvSeen){st.mvSeen=mv;if(mv.n!=='kick')charOne(st,mv.n);}
-  if(p&&p.rxN!==st.rxSeen){st.rxSeen=p.rxN;if(p.rx&&p.mode!=='down')charOne(st,p.rx);}
+  // a hit reaction cuts in with no blend and plays fast, or the blow reads soft (annihilate snaps and speeds its hit clips)
+  if(p&&p.rxN!==st.rxSeen){st.rxSeen=p.rxN;if(p.rx&&p.mode!=='down'){charOne(st,p.rx);st.snap=true;}}
   const dd=fr?0:dt;
+  if(RX_FAST.has(st.one))st.oneT+=dd*.7;
   // squeeze or stretch the punch clips into the move's length
   if(st.one==='jab'||st.one==='cross'){const k=CHAR.clips[st.one].duration/(mv?mv.d.su+mv.d.ac+mv.d.rc:.5);st.oneT+=dd*(k-1);}
   const dg=pl&&cmb.dodge,kk=mv&&mv.n==='kick';

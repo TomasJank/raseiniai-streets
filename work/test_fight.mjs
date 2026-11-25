@@ -30,7 +30,8 @@ await check('oneHitStagger',A=>{const T=__t,q=T.put(T.peds[0],.9,A);T.hideAll([q
   T.press('KeyX');T.steps(1);return{ok:q.hp===2&&q.mode==='stagger',hp:q.hp,mode:q.mode,victims:T.fight.victims.includes(q)};},ADULT);
 await check('cooldown',A=>{const T=__t,q=T.put(T.peds[1],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);
   T.press('KeyX');T.steps(3);T.put(q,.9,A);q.hp=2;T.press('KeyX');T.steps(1);const one=q.hp;
-  T.steps(14);T.put(q,.9,A);q.hp=2;T.press('KeyX');T.steps(1);return{ok:one===2&&q.hp===1,after01s:one,after05s:q.hp};},ADULT);
+  // fight2 keeps an early press and plays it as the next move of the combo, so wait for that to finish before the clean press
+  T.steps(30);T.put(q,.9,A);q.hp=2;T.press('KeyX');T.steps(1);return{ok:one===2&&q.hp===1,after01s:one,afterCombo:q.hp};},ADULT);
 await check('threeHitsDownThenWalk',A=>{const T=__t,q=T.put(T.peds[2],.9,A);T.hideAll([q]);T.steps(20);
   for(let k=0;k<3;k++){T.put(q,.9,A);q.hp=3-k;T.press('KeyX');T.steps(16);}
   const down=q.mode,timer=+q.timer.toFixed(1),seen=new Set();let t=0;
