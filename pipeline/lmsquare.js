@@ -22,7 +22,9 @@ function lmsFrame(P){
     // v0 on the u edge at the cut, round the far corners, v4 on the v edge at the cut: edges 0 and 3 face the plaza, edge 4 is the cut
     return[[cu-su*c,cv],[ou,cv],[ou,ov],[cu,ov],[cu,cv-sv*c]].map(([u,v])=>F.at(u,v));});
   return{p:S.p,lawns};};}
-function lmsNear(x,z,ids,d){for(const r of FX.recs){if(!ids.includes(r.id))continue;const p=r.pts;if(pip(x,z,p))return true;
+// the records of `ids` are picked out once per world: scanning all FX.recs for every candidate point cost 2.4 s of the boot
+function lmsNear(x,z,ids,d){const c=lmsNear.c;if(!c||c.recs!==FX.recs||c.ids!==ids)lmsNear.c={recs:FX.recs,ids,keep:FX.recs.filter(r=>ids.includes(r.id))};
+  for(const r of lmsNear.c.keep){const p=r.pts;if(pip(x,z,p))return true;
   for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
     if(Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<d)return true;}}return false;}
 // draped flat cells: rows of `st` metres in a (u,v) frame, runs of included cells cut into pieces of at most 2 m, world-space UVs

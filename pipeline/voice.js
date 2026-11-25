@@ -2,7 +2,8 @@
 // clips come from add_voice.py as {clips:{id:[base64,seconds]},lines:{text:[femaleId,maleId,maleRate]}}; the bubble stays as a subtitle
 let voiceData=null,voiceLast=null;const voiceBuf=new Map(),voiceLive=new Set(),_vf=new THREE.Vector3();
 function voiceInfo(text){
-  if(!voiceData){const el=document.getElementById('rasVoice');voiceData=el?JSON.parse(el.textContent):{clips:{},lines:{}};}
+  // the split build inserts rasVoice after the world is up, so a missing block is looked for again on the next line
+  if(!voiceData){const el=document.getElementById('rasVoice');if(!el)return;voiceData=JSON.parse(el.textContent);}
   return voiceData.lines[text];}
 // a gain node panned towards (x,z) from the camera, like the bells; null when silent, muted or beyond range
 function soundAt(x,z,range,vol){

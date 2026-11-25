@@ -30,7 +30,7 @@ const r=await p.evaluate(S=>{const T=__t,W=T.world,out={};
   out.places=S.flatMap(s=>(s.places||[]).filter(q=>!W.labels.some(L=>L.text===q.name||T.shortName(L.text)===T.shortName(q.name))).map(q=>q.name));
   out.talks=S.map(s=>T.TALKS.filter(t=>t[0]==='street:'+s.slug).length);
   out.street=S.map(s=>s.views.map(v=>{const [x,z]=T.LL(...v.ll);return W.street(x,z);}));
-  out.picked=S.map(s=>{const [x,z]=T.LL(...s.views[0].ll),first=new Set((s.flavour||[]).map(d=>d[0]));let n=0;for(let i=0;i<60;i++)if(first.has(T.pickTalk([{},{}],x,z)[0][1]))n++;return n;});
+  out.picked=S.map(s=>{const [x,z]=T.LL(...s.views[0].ll),first=new Set((s.flavour||[]).map(d=>d[0]));let n=0;for(let i=0;i<60;i++)if(T.pickTalk([{},{}],x,z).some(l=>first.has(l[1])))n++;return n;});
   return out;},streets);
 console.log('built',JSON.stringify(r));
 const want={};for(const s of streets)for(const q of s.props||[])want[q.k]=(want[q.k]||0)+1;

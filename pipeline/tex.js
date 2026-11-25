@@ -66,7 +66,7 @@ function texArray(data,w,d){
 }
 // until the strip is decoded every tile is its own mean, which draws the buildings exactly as before this step
 TEX.u.value=texArray(new Uint8Array(TEXL.length*4).fill(128),1,TEXL.length);
-{const im=new Image();im.src='data:image/webp;base64,'+document.getElementById('tex_atlas').textContent;
+{const im=new Image();im.src=ASSETS.src('tex_atlas','image/webp');
   im.decode().then(()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
     const old=TEX.u.value;TEX.u.value=texArray(new Uint8Array(g.getImageData(0,0,c.width,c.height).data.buffer),c.width,c.height/c.width);old.dispose();c.width=0;TEX.loaded=true;});}
 {const ab=addBuilding;addBuilding=function(B,p,s){const n0=B.pos.length/3,r=ab(B,p,s);texMark(B,n0,p,s);return r;};

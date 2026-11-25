@@ -4,12 +4,12 @@
 const CL={speck:new THREE.Matrix4().makeScale(1e-4,1e-4,1e-4),ready:false,body:{},want:null,hid:[],fit:{hat:[1,1,1,0,-.055,0],cap:[1,1,1,0,-.06,0],pack:[1,1,1,0,-.03,.04],bag:[1,1,1,0,0,0],scarf:[.85,.9,.85,0,-.09,0],stick:[1,1,1,0,0,0]},
   outfits:{m:['casual','hoodie','suit','farmer','beach','worker'],f:['dress','tee','suit','worker','trek']}};
 async function clLoad(id){
-  const e=document.getElementById('agz_'+id),s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  const b=await ASSETS.bytes('agz_'+id);
   const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
   const d=document.createElement('script');d.type='application/octet-stream';d.id='asset_'+id;d.textContent=btoa(t);document.body.appendChild(d);
   const g=await ASSETS.load(id);
-  d.remove();e.remove();// the parsed scene is cached; the base64 text is not needed again
+  d.remove();document.getElementById('agz_'+id)?.remove();// the parsed scene is cached; the base64 text is not needed again
   return g;
 }
 // one outfit per look, kept for the person's lifetime; shorts mean warm weather

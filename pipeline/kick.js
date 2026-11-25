@@ -1,7 +1,7 @@
 // ---------- kick: the KayKit kick, retargeted onto the mannequin skeleton (research/assets/characters/build_kick.mjs), replaces fight2's procedural leg lift ----------
 // a mannequin that has the clip plays it over whatever charAnim chose (arms keep the guard pose); anything else keeps the procedural kick.
 async function kkLoad(){
-  const e=document.getElementById('agz_kick_clips'),s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  const b=await ASSETS.bytes('agz_kick_clips');
   const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
   const d=document.createElement('script');d.type='application/octet-stream';d.id='asset_kick_clips';d.textContent=btoa(t);document.body.appendChild(d);

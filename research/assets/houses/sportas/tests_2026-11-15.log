@@ -1,0 +1,12 @@
+{"check":"two builds byte-identical","ok":true,"info":[30521165,30521165]}
+{"check":"step names defined once in the page","ok":true,"info":[1,1,1,1,1,1,1,1,1]}
+{"check":"model loaded, Lambert, lit windows","ok":true,"info":{"tris":2370,"lambert":true,"glow":1}}
+{"check":"nothing else drawn inside or beside the outline","ok":true,"info":{"verts":0,"who":[],"skipped":1}}
+{"check":"Kalno school still drawn","ok":true,"info":{"schoolVerts":95}}
+{"check":"stadium 5 m or more from the outline and the step walls","ok":true,"info":{"metres":18.4}}
+{"check":"blocked from every side","ok":true,"info":{"ne":[7,-0.35],"nw":[-0.51,19.97],"se":[26.55,30],"sw":[14.99,70.03]}}
+{"check":"walk from the paved path to the entrance door","ok":true,"info":[-0.36,1.37]}
+{"check":"story stop at the entrance, the person at the door","ok":true,"info":{"stop":[-7,1.4],"person":[-0.8,1.4]}}
+{"check":"a car (r 1 m) drives from Savanoriu g. to the stop and back","ok":true,"info":{"car":[-7,1.39],"back":[-7,-22.99]}}
+{"check":"no console errors","ok":true,"info":[]}
+PASS

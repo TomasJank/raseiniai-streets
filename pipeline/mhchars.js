@@ -7,7 +7,7 @@
 // coloured, dressed and sized from that body, with the same per-person tint the near shader applies.
 const MH={ready:false,busy:false,vars:[],by:{},all:[],cnt:{},seq:0,on:[],ms:0,n:0,
   meta:/*MH_META*/[]};
-MH.meta.forEach((m,k)=>{if(m.player)return;MH.all.push(k);(MH.by[m.sex+m.age]||(MH.by[m.sex+m.age]=[])).push(k);});
+MH.meta.forEach((m,k)=>{if(m.player||m.who)return;MH.all.push(k);(MH.by[m.sex+m.age]||(MH.by[m.sex+m.age]=[])).push(k);});
 // MakeHuman textures are far darker than the game's flat colours and go black in shade: lift the dark tones
 const MH_LIFT='diffuseColor.rgb=pow(diffuseColor.rgb,vec3(.6))*1.5;',MH_FAR_H=1.756;// top of the instanced figure's hair at look.s=1
 const MH_LIN=Float32Array.from({length:256},(_,i)=>{const c=i/255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);});
@@ -76,7 +76,8 @@ function mhForm(M,meta,root,pre){
     m.shoe=m.T[7]+m.T[8]>.9*m.tot&&m.T[8]>.2*m.tot;}
   const plain=M.filter(m=>!m.card&&!m.eye),skirt=m=>!m.shoe&&/skirt|dress/.test(m.name);
   const hair=M.filter(m=>m.card&&!/brow|lash/.test(m.name)&&m.y1>skull-.03).sort((a,b)=>b.tot-a.tot)[0];
-  const hat=plain.find(m=>m.head&&m.y1>skull+.01&&!/glass|optic/.test(m.name)),wear=plain.filter(m=>!m.head&&m!==body);
+  const hat=plain.find(m=>m.head&&m.y1>skull+.01&&!/glass|optic/.test(m.name)),wear=plain.filter(m=>!m.head&&m!==body&&!/cape/.test(m.name));
+  // a cape hangs behind the body: it is not what the far figure wears, and has no front to take a top colour from
   const listed=m=>!meta.tint||meta.tint.some(s=>m.name.includes(String(s).toLowerCase()));
   for(const m of wear){const legs=m.T[5]+m.T[6]+m.T[7]>.5*m.tot&&!skirt(m);
     m.k=!listed(m)||m.shoe&&!meta.tint?null:m.shoe||legs?'l':'t';}
@@ -361,7 +362,7 @@ charTick=function(){
   const t0=performance.now();MH.n=0;
   CHAR.list.forEach((st,i)=>{
     let e=MH.on[i];
-    const use=st&&st.o.visible&&(i!==PLAYER_I||MH.player)&&i!==FARE_I;
+    const use=st&&st.o.visible&&(i!==PLAYER_I||MH.player)&&(i!==FARE_I||st.look.who);
     if(e&&(!use||e.st!==st||e.look!==st.look)){mhDrop(i);e=null;}
     if(!use)return;
     if(!e)e=MH.on[i]=mhAttach(st,i);

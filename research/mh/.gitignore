@@ -1,0 +1,10 @@
+# generated: rerun scripts/sheet.py (people) and trial/add_mhchars.py (trial page)
+glb/
+out/
+trial/base.html
+trial/trial.html
+trial/shots/
+web/shots/
+glb_player/
+glb_npc/
+gvidas/

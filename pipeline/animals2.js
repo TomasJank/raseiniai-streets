@@ -12,7 +12,7 @@ const AG_MAT=new THREE.MeshLambertMaterial({vertexColors:true}),AG_BOX=new THREE
 // the GLBs are embedded deflated (add_animals2.py): inflate into the plain-base64 block ASSETS.load reads
 async function agUnpack(n){
   if(ASSETS.has('animal_'+n))return;
-  const e=document.getElementById('agz_'+n),s=atob(e.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
+  const b=await ASSETS.bytes('agz_'+n);
   const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
   const d=document.createElement('script');d.type='application/octet-stream';d.id='asset_animal_'+n;d.textContent=btoa(t);document.body.appendChild(d);

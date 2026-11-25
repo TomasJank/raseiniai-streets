@@ -3,14 +3,14 @@
 const GMAP={U:{uGI:{value:null},uGO:{value:null},uGOn:{value:0},uGN:{value:4096}},left:2};
 GMAP.U.uGI.value=gmapTex('groundIn',PHONE?2048:4096);GMAP.U.uGO.value=gmapTex('groundOut',1024);
 function gmapTex(id,max){
-  const t=new THREE.Texture(),im=new Image(),el=document.getElementById(id);
+  const t=new THREE.Texture(),im=new Image(),src=ASSETS.src(id,'image/webp');
   t.flipY=false;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  if(!el)return t;
+  if(!src)return t;
   im.onload=()=>{max=Math.min(max,renderer.capabilities.maxTextureSize);let s=im;
     // nearest, not smoothed: averaging would turn two class codes in alpha into a third
     if(im.width>max){s=document.createElement('canvas');s.width=s.height=max;const g=s.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,max,max);}
     t.image=s;t.needsUpdate=true;if(id==='groundIn')GMAP.U.uGN.value=s.width;if(!--GMAP.left){GMAP.U.uGOn.value=1;if(grass)grass.cx=1e9;}};
-  im.src='data:image/webp;base64,'+el.textContent;return t;
+  im.src=src;return t;
 }
 // Up close the 1.25 m map would blur every class edge over metres. In town the alpha channel holds the surface class (255-16k), so the shader
 // takes the class of the nearest texel, its grid wobbled by noise so edges are neither staircase nor blur, and paints the palette colour,

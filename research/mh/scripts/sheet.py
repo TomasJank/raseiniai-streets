@@ -59,6 +59,19 @@ SETS = {
                      flat={"elvs_hooded_sweat_jacket1": (0.012, 0.012, 0.014), legs: (0.012, 0.012, 0.014)})
                 for hair, legs, cap in (("short03", "elvs_male_trouser", []), ("short01", "toigo_wool_pants", []), (None, "elvs_male_trouser", ["jujube_newsboy_cap"]),
                                         ("short02", "cortu_cargo_pants", []))],
+    # Gvidas (story missions end at his house): Šilalės Lūšys #22 jersey and shorts, a purple party hat and a fire cape.
+    # cut drops the garment vertices a bone group moves (sleeves, trouser legs); decals and the hat and cape are made in export_person
+    "gvidas": [dict(n="gvidas", who="gvidas", g=1.0, age=0.5, w=0.45, m=0.9, h=0.66, prop=0.8, tone=0.62, eye="grey", brow=9, skin="young_caucasian_male",
+                    hair="short02", haircol="dark brown", t={"torso-vshape-incr": 0.5, "measure-shoulder-dist-incr": 0.5, "measure-neck-circ-incr": 0.7, "measure-neck-height-decr": 0.4,
+                       "torso-muscle-pectoral-incr": 0.5, **{f"{s}-{part}-muscle-incr": 0.8 for s in "lr" for part in ("upperarm", "upperarm-shoulder", "lowerarm")}},
+                    face={"head-square": 0.6, "chin-width-incr": 0.55, "chin-bones-incr": 0.45, "chin-prominent-incr": 0.25, "chin-height-decr": 0.2,
+                          "mouth-angles-up": 0.35, "l-cheek-bones-incr": 0.3, "r-cheek-bones-incr": 0.3, "forehead-scale-vert-decr": 0.15},
+                    wear=["elvs_crude_t-shirt_male", "elvs_male_trouser", "punkduck_tennis_shoes"],
+                    dye={"elvs_crude_t-shirt_male": (0.44, 0.11, 0.12), "elvs_male_trouser": (0.37, 0.09, 0.1)},
+                    cut={"elvs_crude_t-shirt_male": (("upperarm", "lowerarm", "hand"), 0.5), "elvs_male_trouser": (("foot",), 0.5)},
+                    decals={"elvs_crude_t-shirt_male": [("front", -1), ("back", 1)]}, trim={"elvs_crude_t-shirt_male": 0.01},
+                    vneck={"elvs_crude_t-shirt_male": 0.11}, hem={"elvs_male_trouser": 0.03},
+                    loose={"elvs_crude_t-shirt_male": 1.8, "elvs_male_trouser": 1.3})],
     "try": [dict(n=top, g=0.0, age=0.52, w=0.55, m=0.50, h=0.55, cup=1.0, firm=0.85, prop=1.0, t=CURVY, skin="young_caucasian_female2", hair="ponytail01",
                  wear=[top] + ([] if "dress" in top else ["frankyaye_mini_skirt_01"]) + ["dressupdoc_balletflat1"])
             for top in ("punkduck_off-shoulder_long-sleeve_top", "toigo_basic_tucked_t-shirt", "joepal_crude_t-shirt_female", "punkduck_lace_up_blouse",
@@ -472,6 +485,292 @@ def freeze(obj):
     obj.data = mesh
 
 
+def cut(o, bones, over, also=None):
+    """Mask away the garment vertices that bones starting with any of `bones` move by more than `over` in all, and those whose world
+    position `also` picks."""
+    groups = {g.index for g in o.vertex_groups if g.name.startswith(bones)}
+    drop = [v.index for v in o.data.vertices if sum(e.weight for e in v.groups if e.group in groups) > over
+            or also and also(o.matrix_world @ v.co)]
+    o.vertex_groups.new(name="cut").add(drop, 1.0, "REPLACE")
+    mask = o.modifiers.new("cut", "MASK")
+    mask.vertex_group, mask.invert_vertex_group = "cut", True
+
+
+def smooth_rims(o, rounds=10):
+    """Even out the open edges a cut leaves, which step along the mesh's edges: Taubin smoothing of each rim vertex towards the middle
+    of its two rim neighbours (the second, negative step keeps the armholes from shrinking)."""
+    me = o.data
+    used = {}
+    for poly in me.polygons:
+        for e in poly.edge_keys:
+            used[e] = used.get(e, 0) + 1
+    nb = {}
+    for (a, b), n in used.items():
+        if n == 1:
+            nb.setdefault(a, []).append(b)
+            nb.setdefault(b, []).append(a)
+    co = {v: me.vertices[v].co.copy() for v in nb}
+    for _ in range(rounds):
+        for f in (0.5, -0.53):
+            co = {v: c + ((co[n[0]] + co[n[1]]) / 2 - c) * f if len(n) == 2 else c for (v, c), n in zip(co.items(), (nb[v] for v in co))}
+    for v, c in co.items():
+        me.vertices[v].co = c
+
+
+def bone_at(rig, name):
+    return rig.matrix_world @ rig.data.bones[name].head_local
+
+
+def body_points(base):
+    dg = bpy.context.evaluated_depsgraph_get()
+    return np.array([tuple(base.matrix_world @ v.co) for v in base.evaluated_get(dg).to_mesh().vertices])
+
+
+def chest_box(rig):
+    """The decal rectangle on the chest, x0 x1 z0 z1 in metres: 0.34 m wide, from 7 cm under the neck down 0.68 m, past the hem
+    (gvidas_decals.py)."""
+    top = bone_at(rig, "neck_01").z - 0.07
+    return -0.17, 0.17, top - 0.68, top
+
+
+def paint(img, o, decals, box, trim=0.0):
+    """Stamp transparent PNGs onto a garment texture, projected straight through the body along y: each texel of a triangle facing
+    `side` (-1 front, +1 back) takes the decal pixel at its x and z. The shirt's front and back are separate UV islands.
+    trim paints a black band that wide along the open edges down to 32 cm under the box's top (neckline and armholes)."""
+    from mathutils import kdtree
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = o.evaluated_get(dg).to_mesh()
+    me.calc_loop_triangles()
+    co = np.array([tuple(o.matrix_world @ v.co) for v in me.vertices])
+    uv = np.array([tuple(l.uv) for l in me.uv_layers.active.data]) * (w, h)
+    x0, x1, z0, z1 = box
+
+    def texels(t):
+        """pixel columns, rows and surface points of the texels inside triangle t"""
+        P, T = co[list(t.vertices)], uv[list(t.loops)]
+        lo, hi = np.floor(T.min(0)).astype(int), np.ceil(T.max(0)).astype(int)
+        gx, gy = np.meshgrid(np.arange(max(lo[0], 0), min(hi[0], w)) + 0.5, np.arange(max(lo[1], 0), min(hi[1], h)) + 0.5)
+        m = np.array([[T[0, 0] - T[2, 0], T[1, 0] - T[2, 0]], [T[0, 1] - T[2, 1], T[1, 1] - T[2, 1]]])
+        if not gx.size or abs(np.linalg.det(m)) < 1e-9:
+            return None
+        ab = np.linalg.solve(m, np.stack([gx.ravel() - T[2, 0], gy.ravel() - T[2, 1]]))
+        bary = np.vstack([ab, 1 - ab.sum(0)])
+        inside = (bary >= -0.02).all(0)
+        if not inside.any():
+            return None
+        return gx.ravel()[inside].astype(int), gy.ravel()[inside].astype(int), bary[:, inside].T @ P
+
+    for name, side in decals:
+        dec = bpy.data.images.load(str(Path(__file__).parent.parent / "gvidas" / f"{name}.png"))
+        dw, dh = dec.size
+        d = np.empty(dw * dh * 4, dtype=np.float32)
+        dec.pixels.foreach_get(d)
+        d = d.reshape(dh, dw, 4)
+        for t in me.loop_triangles:
+            n = np.cross(*(co[list(t.vertices)][1:] - co[t.vertices[0]]))
+            if n[1] * side < 0.3 * np.linalg.norm(n) or (got := texels(t)) is None:
+                continue
+            cx, cy, X = got
+            u = (X[:, 0] - x0) / (x1 - x0)
+            # seen from behind, the wearer's left is on the viewer's left
+            u = 1 - u if side > 0 else u
+            v = (X[:, 2] - z0) / (z1 - z0)
+            ok = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
+            if not ok.any():
+                continue
+            src = d[(v[ok] * dh).astype(int), (u[ok] * dw).astype(int)]
+            a = src[:, 3:4]
+            px[cy[ok], cx[ok], :3] = px[cy[ok], cx[ok], :3] * (1 - a) + src[:, :3] * a
+    if trim:
+        used = {}
+        for poly in me.polygons:
+            for e in poly.edge_keys:
+                used[e] = used.get(e, 0) + 1
+        # neckline and armholes; the hem stays plain
+        edge = [k for k, n in used.items() if n == 1 and min(co[k[0]][2], co[k[1]][2]) > z1 - 0.32]
+        tree = kdtree.KDTree(len(edge) * 8)
+        for a, b in edge:
+            for f in np.linspace(0, 1, 8):
+                tree.insert(co[a] + (co[b] - co[a]) * f, 0)
+        tree.balance()
+        band = np.zeros((h, w), bool)
+        for t in me.loop_triangles:
+            if (got := texels(t)) is None:
+                continue
+            cx, cy, X = got
+            near = np.array([tree.find(x)[2] < trim for x in X])
+            band[cy[near], cx[near]] = True
+        # two texels more, into the gutter round the UV islands, or mipmaps and WEBP fringe the trim with red and green
+        for _ in range(2):
+            band[1:] |= band[:-1].copy(); band[:-1] |= band[1:].copy(); band[:, 1:] |= band[:, :-1].copy(); band[:, :-1] |= band[:, 1:].copy()
+        px[band, :3] = shown((0.08, 0.07, 0.07))
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
+def shown(seen):
+    """the texture value the game turns into the colour `seen` (it draws pow(linear, 0.6) * 1.5, about 1.2 * srgb ** 0.6)"""
+    return np.clip((np.asarray(seen, dtype=np.float32) / 1.2) ** (1 / 0.6), 0, 1)
+
+
+def rigid_part(name, rig, verts, faces, uvs, weights, pixels):
+    """A skinned mesh built here: verts in world metres, one uv per face corner, weights {bone: per-vertex weight}, pixels an (h, w, 3)
+    texture as the game should show it."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    layer = me.uv_layers.new()
+    for k, uv in enumerate(c for f in uvs for c in f):
+        layer.data[k].uv = uv
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.parent = rig
+    o.matrix_parent_inverse = rig.matrix_world.inverted()
+    for bone, ws in weights.items():
+        g = o.vertex_groups.new(name=bone)
+        for k, wt in enumerate(ws):
+            if wt > 0:
+                g.add([k], float(wt), "REPLACE")
+    o.modifiers.new("Armature", "ARMATURE").object = rig
+    h, w, _ = pixels.shape
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    img.pixels.foreach_set(np.dstack([shown(pixels), np.ones((h, w, 1), np.float32)]).ravel())
+    img.pack()
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    me.materials.append(mat)
+    return o
+
+
+def shell(outer, inner, closed):
+    """faces for two grids of the same shape, the outer facing out and the inner facing in, plus the rim between them"""
+    rows, cols = len(outer), len(outer[0])
+    verts = [v for row in outer for v in row] + [v for row in inner for v in row]
+    at = lambda layer, r, c: layer * rows * cols + r * cols + c % cols
+    faces = []
+    for r in range(rows - 1):
+        for c in range(cols if closed else cols - 1):
+            q = [at(0, r, c), at(0, r, c + 1), at(0, r + 1, c + 1), at(0, r + 1, c)]
+            faces += [q, [k + rows * cols for k in reversed(q)]]
+    edges = [((r, c), (r, c + 1)) for r in (0, rows - 1) for c in range(cols if closed else cols - 1)]
+    if not closed:
+        edges += [((r, c), (r + 1, c)) for c in (0, cols - 1) for r in range(rows - 1)]
+    # the rim is a few millimetres wide: both windings, so it is never a see-through slit
+    rim = [[at(0, *a), at(1, *a), at(1, *b), at(0, *b)] for a, b in edges]
+    faces += rim + [list(reversed(q)) for q in rim]
+    return verts, faces
+
+
+def party_hat(base, rig, hair=()):
+    """A paper crown of six points, purple, round the top of the head and carried by the head bone. The band follows the head and
+    hair angle by angle: an oval stood off the forehead and let the hair poke out at the back and sides."""
+    skin = body_points(base)
+    z0 = skin[:, 2].max() - 0.085
+    ring0 = skin[np.abs(skin[:, 2] - z0) < 0.008]
+    cx, cy = ring0[:, 0].mean(), ring0[:, 1].mean()
+    pts = np.vstack([skin, *(body_points(o) for o in hair)])
+    # everything the band and its flare pass: from 1 cm under the band to 3 cm over it
+    near = pts[(pts[:, 2] > z0 - 0.01) & (pts[:, 2] < z0 + 0.03)]
+    ang, dist = np.arctan2(-(near[:, 0] - cx), near[:, 1] - cy), np.hypot(near[:, 0] - cx, near[:, 1] - cy)
+    n = 24
+    r = np.zeros(n)
+    for k in range(n):
+        off = (ang - 2 * math.pi * k / n + math.pi) % (2 * math.pi) - math.pi
+        r[k] = dist[np.abs(off) < 1.5 * math.pi / n].max()
+    r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2) + 0.005
+    ring = lambda d, z: [(cx - (r[k] + d) * math.sin(2 * math.pi * k / n), cy + (r[k] + d) * math.cos(2 * math.pi * k / n), z(k)) for k in range(n)]
+    # a point every fourth vertex, a notch halfway between
+    rim = lambda k: z0 + 0.045 + 0.055 * abs(1 - (k % 4) / 2)
+    outer = [ring(0, lambda k: z0), ring(0.008, rim)]
+    inner = [ring(-0.003, lambda k: z0), ring(0.005, rim)]
+    verts, faces = shell(outer, inner, True)
+    tex = np.ones((8, 8, 3), np.float32) * (0.52, 0.22, 0.78)
+    return rigid_part("partyhat", rig, verts, faces, [[(0.5, 0.5)] * len(f) for f in faces], {"head": [1.0] * len(verts)}, tex)
+
+
+def skin_like(base, rig, points):
+    """Bone weights for each point, copied from the nearest skin vertex (its four strongest bones), as {bone: [weight per point]}."""
+    from mathutils import kdtree
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = base.evaluated_get(dg).to_mesh()
+    bones, names = set(rig.data.bones.keys()), {g.index: g.name for g in base.vertex_groups}
+    of = lambda v: sorted(((names[e.group], e.weight) for e in v.groups if names.get(e.group) in bones and e.weight > 0), key=lambda t: -t[1])[:4]
+    tree = kdtree.KDTree(len(me.vertices))
+    for v in me.vertices:
+        if of(v):
+            tree.insert(base.matrix_world @ v.co, v.index)
+    tree.balance()
+    out = {}
+    for k, p in enumerate(points):
+        ws = of(me.vertices[tree.find(p)[1]])
+        total = sum(w for _, w in ws)
+        for b, w in ws:
+            out.setdefault(b, [0.0] * len(points))[k] = w / total
+    return out
+
+
+def lava(w, h, seed=22):
+    """molten rock: cells hot yellow at the middle, orange to their edges, dark red cracks between; tiles both ways"""
+    rng = np.random.default_rng(seed)
+    pts = rng.random((90, 2)) * (w, h)
+    yy, xx = np.mgrid[0:h, 0:w] + 0.5
+    dx = np.abs(xx[..., None] - pts[:, 0])
+    dy = np.abs(yy[..., None] - pts[:, 1])
+    dist = np.sort(np.hypot(np.minimum(dx, w - dx), np.minimum(dy, h - dy)), axis=-1)
+    f1, edge = dist[..., 0], dist[..., 1] - dist[..., 0]
+    heat = np.clip(1 - f1 / 15, 0, 1)[..., None]
+    hot, warm, crack = np.array([1.0, 0.86, 0.3]), np.array([0.95, 0.42, 0.08]), np.array([0.32, 0.06, 0.03])
+    col = warm + (hot - warm) * heat
+    k = np.clip((edge - 0.8) / 2.2, 0, 1)[..., None]
+    return (crack + (col - crack) * k).astype(np.float32)
+
+
+def fire_cape(base, rig):
+    """A cape from the shoulders to the knees, hanging clear of the back and wrapping a little round the sides, carried by the spine."""
+    pts = body_points(base)
+    neck, knee = bone_at(rig, "neck_01").z, bone_at(rig, "calf_l").z
+    rows, cols = 14, 9
+    top, bottom = neck, knee - 0.2
+    outer, inner = [], []
+    back, clear = 0.0, np.full(cols, -np.inf)
+    for r in range(rows):
+        t = r / (rows - 1)
+        z = top + (bottom - top) * t
+        band = pts[(np.abs(pts[:, 2] - z) < 0.04) & (np.abs(pts[:, 0]) < 0.13)]
+        # hangs straight down from the furthest the back has reached so far
+        reach = band[:, 1].max() if len(band) else back
+        back = reach if r == 0 else max(back, reach)
+        half = 0.27 - 0.15 * (1 - t) ** 6
+        row = []
+        for c in range(cols):
+            s = 2 * c / (cols - 1) - 1
+            # and every column stays off the body behind it, or the shoulder blades poke through where it wraps
+            under = pts[(np.abs(pts[:, 2] - z) < 0.04) & (np.abs(pts[:, 0] - s * half) < 0.04) & (np.abs(pts[:, 0]) < 0.25)]
+            if len(under):
+                clear[c] = max(clear[c], under[:, 1].max())
+            fold = 0.012 * t * math.cos(2 * math.pi * s)
+            row.append((s * half, max(back + 0.035 - (0.11 - 0.07 * t) * s * s + fold, clear[c] + 0.05), z))
+        outer.append(row)
+        inner.append([(x, y - 0.005, z) for x, y, z in row])
+    verts, faces = shell(outer, inner, False)
+    # each vertex moves as the skin in front of it does, so the posed back (arms down, shoulder blades out) stays under the cape;
+    # below the hips it takes the buttocks' weights, or the hem would split and follow the legs
+    hip = bone_at(rig, "pelvis").z + 0.06
+    weights = skin_like(base, rig, [(x * 0.6, y - 0.05, max(z, hip)) for x, y, z in verts])
+    # u across, v down the cape; the inside and rim reuse the outside's
+    uvc = lambda k: ((k % cols) / (cols - 1), 1 - (k // cols % rows) / (rows - 1))
+    uvs = [[uvc(k) for k in f] for f in faces]
+    return rigid_part("firecape", rig, verts, faces, uvs, weights, lava(128, 256))
+
+
 def export_person(i, p, objs, base, parts):
     """One skinned GLB per person: shape keys baked, hidden skin removed, about TRIS triangles, small textures.
 
@@ -490,6 +789,9 @@ def export_person(i, p, objs, base, parts):
             o.modifiers.new("weld", "WELD").merge_threshold = 0.0002
             o.modifiers.new("decimate", "DECIMATE").ratio = ratio
         freeze(o)
+    for o, role, kind, name in parts:
+        if name in p.get("cut", {}):
+            smooth_rims(o)
     if HAIR_KEEP < 1 or p.get("hair") in HAIR and HAIR[p["hair"]][1] < 1:
         for o in wearing("hair"):
             o.modifiers.new("decimate", "DECIMATE").ratio = HAIR_KEEP if HAIR_KEEP < 1 else HAIR[p["hair"]][1]
@@ -551,16 +853,18 @@ def export_person(i, p, objs, base, parts):
                     n.image = img
             w, h = img.size
             # the face lives on the skin texture, so it keeps more pixels than clothes, hair and eyes
-            cap = {"skin": 512, "eyeball": 128, "brow": 128, "lash": 128}.get(role, 256)
+            cap = {"skin": 512, "eyeball": 128, "brow": 128, "lash": 128}.get(role, 1024 if name in p.get("decals", {}) else 256)
             if max(w, h) > cap:
                 img.scale(max(1, w * cap // max(w, h)), max(1, h * cap // max(w, h)))
             # always rewritten: the exporter copies an unchanged .webp from disk, ignoring the scaling (a size change is not "dirty")
-            seen = HAIR_COLOURS[p["haircol"]] if role == "hair" and p.get("haircol") else DYES[p["dye"][name]] if name in p.get("dye", {}) else None
+            seen = HAIR_COLOURS[p["haircol"]] if role == "hair" and p.get("haircol") else DYES.get(p["dye"][name], p["dye"][name]) if name in p.get("dye", {}) else None
             # the game's brightening burns MakeHuman's light skins out to white
             repaint(img, seen, gain=p["tone"] if role == "skin" and p.get("tone") else 1.0)
+            if name in p.get("decals", {}):
+                paint(img, o, p["decals"][name], chest_box(rig), p.get("trim", {}).get(name, 0.0))
             img.name = label
         if name in WEAR and role in ("top", "legs", "full") and (role != "legs" or WEAR[name]["flags"] & {"skirt", "dye"}) \
-                and not WEAR[name]["flags"] & {"formal"} and "suit" not in name:
+                and not WEAR[name]["flags"] & {"formal"} and "suit" not in name and not p.get("who"):
             tint.append(label)
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -586,6 +890,9 @@ def export_person(i, p, objs, base, parts):
             + [{"asset": name, "author": META[(kind, name)]["author"], "license": META[(kind, name)]["license"]} for _, _, kind, name in parts if kind],
             "wear": p["wear"], "dye": p.get("dye", {}), "hair": p.get("hair"), "hair_colour": p.get("haircol"),
             "tris": {o.name: tris_of(o) for o, *_ in parts}}
+    if p.get("who"):
+        # the party hat is drawn near only; flagged, the far figure would wear the crowd's dark hat
+        meta.update(who=p["who"], hat=False)
     with open(out[:-4] + ".json", "w") as fh:
         json.dump(meta, fh)
     after = sum(meta["tris"].values())
@@ -638,11 +945,23 @@ for i, p in enumerate(PEOPLE):
                 for link in list(node.inputs[socket].links):
                     mat.node_tree.links.remove(link)
                 node.inputs[socket].default_value = value
+        if role_of(name) == "legs" and name in p.get("loose", {}):
+            # baggy shorts, pushed out less than the top so the waistband stays under the hem
+            push = garment.modifiers.new("loose", "DISPLACE")
+            push.strength, push.mid_level = 0.012 * (p["loose"][name] - 1), 0.0
         if role_of(name) == "top" and any(role_of(c) == "legs" for c in p["wear"]):
             # a top worn over separate trousers is pushed out a centimetre so the waistband does not poke through its hem
             push = garment.modifiers.new("over", "DISPLACE")
-            push.strength, push.mid_level = 0.012, 0.0
+            push.strength, push.mid_level = 0.012 * p.get("loose", {}).get(name, 1), 0.0
         parts.append((garment, role_of(name), "clothes", name))
+        if EXPORT and name in p.get("cut", {}):
+            neck, depth = bone_at(base.parent, "neck_01"), p.get("vneck", {}).get(name)
+            knee, hem = bone_at(base.parent, "calf_l"), p.get("hem", {}).get(name)
+            # a V at the front of the neck, `depth` below the neck bone at the middle; a level hem `hem` above the knee
+            cut(garment, *p["cut"][name], lambda c: depth and c.y < neck.y and c.z > neck.z - depth + 0.75 * abs(c.x - neck.x)
+                or hem is not None and c.z < knee.z + hem)
+    if EXPORT and p.get("who"):
+        parts += [(party_hat(base, base.parent, [o for o, role, *_ in parts if role == "hair"]), "hat", None, "partyhat"), (fire_cape(base, base.parent), "cape", None, "firecape")]
     mine = [o for o in bpy.data.objects if o not in before]
     if EXPORT:
         export_person(i, p, mine, base, parts)

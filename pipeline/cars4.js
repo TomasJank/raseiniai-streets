@@ -97,7 +97,7 @@ function cars4Model(key,M){
   const flat=(P,C,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.length),3));
     g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(C),3));g.setIndex(I);g.userData.keep=true;return g;};
   const lamps=flat(lp,lc,li),trim=flat(new Array(9).fill(0),new Array(9).fill(1),[0,1,2]);
-  const img=(id,type)=>{const t=new THREE.Texture();t.flipY=false;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src='data:'+type+';base64,'+document.getElementById(id).textContent.trim();return t;};
+  const img=(id,type)=>{const t=new THREE.Texture();t.flipY=false;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=ASSETS.src(id,type);return t;};
   const tex=img('asset_cars4_'+key+'_tex','image/jpeg');tex.anisotropy=4;const mask=M.mask?img('asset_cars4_'+key+'_mask','image/png'):null;
   G.paint.userData.cars4=G.lot.userData.cars4=key;
   const F={paint:G.paint,trim,lamps,wheel:G.wheel||trim,axles:M.axles,track:M.track,r:M.r,glb:true,key,tex,mask,cars4:true,base:new THREE.Color(...(M.base||M.paint)),own:M.own,
@@ -216,7 +216,7 @@ function cars4Parked(){
 // close-up versions: unpacked off the main path, then swapped in by distance (bodies and wheels of moving cars here, parked cars in cars4Parked)
 // phones keep the distant versions only
 if(CARS4.on){const lod=[...Object.values(CARS4.models),...(CARS4.police?[CARS4.police]:[])].filter(F=>F.M.lod&&!PHONE);
-  Promise.all(lod.map(async F=>{const u=new Uint8Array(await new Response(new Blob([cars4Bytes('agz_cars4_'+F.key)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  Promise.all(lod.map(async F=>{const u=new Uint8Array(await new Response(new Blob([await ASSETS.bytes('agz_cars4_'+F.key)]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     const G=cars4Geos(u,F.M);G.lot.userData.cars4hi=F.key;F.hi=G;
     F.instHi=new THREE.InstancedMesh(G.wheel||F.trim,F.mat,4*24);F.instHi.count=0;F.instHi.frustumCulled=false;F.instHi.userData.keep=true;scene.add(F.instHi);})).then(()=>{
     if(!lod.length)return;CARS4.hi=true;if(IM2&&PARKED2.length){for(const m of PARKED2)m.dispose();parked2Build();}

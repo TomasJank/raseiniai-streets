@@ -1,0 +1,62 @@
+== house5a
+{"check":"two builds byte-identical","ok":true,"info":[28143537,28143537]}
+{"check":"model loaded, Lambert, glow windows","ok":true,"info":{"meshes":7,"tris":4446,"lambert":true,"glow":1}}
+{"check":"fence, gate and drive drawn","ok":true,"info":{"house5a_f_post":11,"house5a_f_bay":9,"house5a_f_gate":2}}
+{"check":"code-built house not drawn","ok":true,"info":{"vertsInside":0,"who":[]}}
+{"check":"generated yard fence and gap gone from the plot","ok":true,"info":{"yardSegs":0,"gaps":0}}
+{"check":"walking into the house is blocked","ok":true,"info":[9.5,-0.35]}
+{"check":"walking into the fence is blocked","ok":true,"info":{"right":[10,-3.05],"left":[-6.6,-3.05]}}
+{"check":"walking into the hedge is blocked","ok":true,"info":[-2.57,-2.05]}
+{"check":"walking into the bay is blocked","ok":true,"info":[5.75,-1.35]}
+{"check":"walking through the gateway is not blocked","ok":true,"info":{"gate":[-3.8,2.95],"drive":[-2.7,13.97]}}
+{"check":"no console errors","ok":true,"info":[]}
+PASS
+== solid
+PASS peds clear of solids {"checked":990,"nearWorldSolids":0,"offenders":[]}
+PASS walking into each new solid {"tried":809,"of":813,"offenders":[]}
+PASS pole falls at 12 m/s {"at":[-110.4,-87.4],"down":true,"falling":1,"tilt":1.26,"hp":0.924,"closest":0.07}
+PASS signal falls at 12 m/s {"at":[-306,-222.8],"down":true,"falling":1,"tilt":1.5,"hp":0.925,"closest":0.06}
+PASS bus-stop sign falls at 12 m/s {"at":[-273.6,-187.8],"down":true,"falling":1,"tilt":1.48,"hp":0.925,"closest":0.07}
+PASS pole stays up at 3 m/s {"at":[-277.6,-204.2],"down":false,"falling":0,"tilt":0,"hp":1,"closest":2.46}
+PASS no page errors []
+all passed
+== props2
+PASS two builds are byte-identical {"a":28143537,"b":28143537}
+PASS every model has its asset block []
+PASS every props2 mesh loaded and shown []
+PASS instances drawn = places collected, per model []
+PASS replaced box objects are not drawn as well {"boxShown":[],"doubled":[],"n":0}
+PASS collision tops = model heights (jump), street kinds use the model size {"solidPlaces":1773,"bad":[],"n":0}
+PASS no console errors from props2 []
+instances {"signal_3000":12,"bollard_3011":22,"lamp_389":27,"lamp_383":37,"lamp_384":49,"bench_401":94,"bench_355":82,"bin_371":53,"bin_379":69,"planter_3012":11,"bush":180,"box_3010":42,"stopsign":16,"shelter_333":2,"shelter_332":2,"shelter_336":2,"shelter_237":1,"shelter_247":1,"bell_g":23,"bell_y":23,"bell_b":22,"sign_crossing":128,"sign_giveway":78,"sign_main":168,"kiosk_392":4,"play_397":8,"play_398":10,"play_399":8,"play_400":11,"play_405":11,"play_3013":11,"play_3014":10,"well_492":57,"well_489":43,"mailbox":284,"dumpster_380a":5,"dumpster_380b":5,"dumpster_375":7,"dumpster_374":3,"doghouse":257,"logs":274,"bale_a":34,"bale_b":28,"fhedge_3002":916,"fpicket_477":589,"fpanel_470":38} sites 3316 unused models []
+== tex
+node:fs:3675
+    getValidatedPath(src, 'src'),
+    ^
+
+TypeError [ERR_INVALID_ARG_TYPE]: The "src" argument must be of type string or an instance of Buffer or URL. Received undefined
+    at Object.copyFileSync (node:fs:3675:5)
+    at built (file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_tex.mjs:10:54)
+    at file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_tex.mjs:11:10
+    at ModuleJob.run (node:internal/modules/esm/module_job:447:25)
+    at async node:internal/modules/esm/loader:646:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+
+Node.js v26.4.0
+== facades
+node:fs:1652
+    getValidatedPath(path),
+    ^
+
+TypeError [ERR_INVALID_ARG_TYPE]: The "path" argument must be of type string or an instance of Buffer or URL. Received undefined
+    at Object.mkdirSync (node:fs:1652:5)
+    at file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_facades.mjs:6:52
+    at ModuleJob.run (node:internal/modules/esm/module_job:447:25)
+    at async node:internal/modules/esm/loader:646:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  code: 'ERR_INVALID_ARG_TYPE'
+}
+
+Node.js v26.4.0

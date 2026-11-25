@@ -1,0 +1,13 @@
+{"check":"two builds byte-identical","ok":true,"info":[30551079,30551079]}
+{"check":"top-level names defined once","ok":true,"info":[["LPU",1],["lpuOn",1],["lpuHere",1],["lpuFrame",1],["lpuBuild",1]]}
+{"check":"model loaded, Lambert, night windows and sign","ok":true,"info":{"tris":3736,"lambert":true,"glow":2}}
+{"check":"nothing else drawn inside the outline","ok":true,"info":{"n":0,"who":[]}}
+{"check":"step solids clear of roads","ok":true,"info":{"onRoad":[],"walls":1}}
+{"check":"station blocked from Maironio g., the SW lane and both car parks","ok":true,"info":{"front":[15,-0.35],"sw":[-0.36,6.99],"back":[10.01,13.95],"ne":[35.53,20.04]}}
+{"check":"walk from Maironio g. under the canopy to the doors","ok":true,"info":[27.2,-0.35]}
+{"check":"ramp rail and flagpoles solid","ok":true,"info":{"rail":[33.43,-1.2],"poles":[0.55,0.55,0.55]}}
+{"check":"streets step POLICIJA sign replaced by the model","ok":true,"info":0}
+{"check":"police label kept, a road node for deliveries near it","ok":true,"info":{"name":"Policijos komisariatas","node":13.1,"nodeFree":true}}
+{"check":"health centre (not modelled) still drawn and labelled, road node near it","ok":true,"info":{"drawn":19,"label":{"name":"Pirminės sveikatos priežiūros…","node":12.5,"nodeFree":true}}}
+{"check":"no console errors","ok":true,"info":[]}
+PASS

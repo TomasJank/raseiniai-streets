@@ -1,0 +1,160 @@
+{
+ "dish": {
+  "kind": "dish",
+  "aim": [
+   0.45,
+   0.62,
+   0.64
+  ],
+  "sup": [
+   -0.078,
+   0.436
+  ],
+  "far": 110,
+  "s": [
+   0.73,
+   0.708,
+   0.75
+  ],
+  "faces": 1099,
+  "bytes": 33820,
+  "src": {
+   "i": 3500,
+   "name": "Rusty House Satellite Dish",
+   "user": "TomasKiniulis",
+   "lic": "CC Attribution",
+   "uid": "929f056abe02416da19d7b1aa805d235"
+  }
+ },
+ "ac_a": {
+  "kind": "ac",
+  "far": 110,
+  "s": [
+   0.8,
+   0.55,
+   0.3
+  ],
+  "faces": 100,
+  "bytes": 10856,
+  "src": {
+   "i": 3501,
+   "name": "Lowpoly Air Conditioner Outdoor Unit",
+   "user": "l0wpoly",
+   "lic": "CC Attribution",
+   "uid": "cbb20b6c0e0f4312bce9ceb0a6bedcd8"
+  }
+ },
+ "ac_b": {
+  "kind": "ac",
+  "far": 110,
+  "s": [
+   0.8,
+   0.55,
+   0.3
+  ],
+  "faces": 348,
+  "bytes": 16756,
+  "src": {
+   "i": 3502,
+   "name": "AC Outdoor Unit - Low Poly",
+   "user": "Samad.Ahmed",
+   "lic": "CC Attribution",
+   "uid": "314f9f270cbe4920bdb002afa937bcf5"
+  }
+ },
+ "hoop": {
+  "kind": "hoop",
+  "post": [
+   0,
+   -0.425
+  ],
+  "far": 150,
+  "s": [
+   1.799,
+   3.95,
+   2.246
+  ],
+  "faces": 1018,
+  "bytes": 33640,
+  "src": {
+   "i": 3504,
+   "name": "Basketball Hoop",
+   "user": "s4shko_",
+   "lic": "CC Attribution",
+   "uid": "1dd4866650fa4aa18927e0834af132b1"
+  }
+ },
+ "table_a": {
+  "kind": "gtable",
+  "far": 90,
+  "s": [
+   1.8,
+   0.75,
+   1.55
+  ],
+  "faces": 224,
+  "bytes": 19532,
+  "src": {
+   "i": 3505,
+   "name": "Picnic Table - Low Poly",
+   "user": "derek_flanagan",
+   "lic": "CC Attribution",
+   "uid": "fe35acda3a5245da8459d1a062e28190"
+  }
+ },
+ "table_b": {
+  "kind": "gtable",
+  "far": 90,
+  "s": [
+   1.5,
+   0.75,
+   2
+  ],
+  "faces": 532,
+  "bytes": 17504,
+  "src": {
+   "i": 3506,
+   "name": "Garden Wooden Chair & Garden wooden Table",
+   "user": "Ykc",
+   "lic": "CC Attribution",
+   "uid": "02633251bccf486099021286a8069333"
+  }
+ },
+ "barrel": {
+  "kind": "rainbarrel",
+  "far": 70,
+  "s": [
+   0.573,
+   0.9,
+   0.525
+  ],
+  "faces": 400,
+  "bytes": 23596,
+  "src": {
+   "i": 3507,
+   "name": "Plastic barrel",
+   "user": "BlackMike",
+   "lic": "CC Attribution",
+   "uid": "36eed80bde5b4346be3c8de19c15a006"
+  }
+ },
+ "gas": {
+  "kind": "gasbottle",
+  "red": true,
+  "far": 60,
+  "s": [
+   0.6,
+   0.6,
+   0.28
+  ],
+  "faces": 400,
+  "bytes": 18112,
+  "src": {
+   "i": 3508,
+   "name": "Gas Bottle [Low Poly Realist]",
+   "user": "Islide",
+   "lic": "CC Attribution",
+   "uid": "f80255e95a90479c88bad16c8a16dcab"
+  }
+ }
+}

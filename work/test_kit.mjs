@@ -35,8 +35,9 @@ const REC=`window.__GFX={auto:false};window.__k={ev(s){return eval(s)}};{const a
   facadeRec=function(W,w,...a){const v0=LB?LB.pos.length/3:0,k0=kn(),r=fr.call(this,W,w,...a);if(LB&&__rec[w.id]&&(LB.pos.length/3>v0||kn()>k0))__rec[w.id].push([v0,LB.pos.length/3,k0,kn()]);return r;};
   addWall=function(...a){__walls.push(a);return aw.apply(this,a);};
   if(typeof p2Build==='function'){const pb=p2Build;window.__yh=[];p2Build=function(){__yh.push(...P2.yh.map(q=>[q[0][0],q[0][1],q[1][0],q[1][1]]));return pb.apply(this,arguments);};}}\n`;
-const prep=(f,extra)=>{let h=fs.readFileSync(f,'utf8');const b='// ---------- boot ----------';if(h.split(b).length!==2)throw new Error('boot anchor');
-  h=h.replace(b,REC+b);if(extra)h=extra(h);const o=path.join(path.dirname(path.resolve(f)),'_kt_'+path.basename(f));fs.writeFileSync(o,h);return o;};
+// the kit's defaults for undescribed houses are switched off on pages compared with builds without them (def=true keeps them)
+const prep=(f,extra,def)=>{let h=fs.readFileSync(f,'utf8');const b='// ---------- boot ----------';if(h.split(b).length!==2)throw new Error('boot anchor');
+  h=h.replace(b,'window.__SLIM=false;'+(def?'':'window.__kitNoDef=true;')+REC+b);if(extra)h=extra(h);const o=path.join(path.dirname(path.resolve(f)),'_kt_'+path.basename(f));fs.writeFileSync(o,h);return o;};
 let fillIds=[],K2ID=null,K3A=null,K3B=null;
 const kitPage=prep(kitF,h=>{const m=h.match(/const KIT=(\{.*?\});\n/);const K=JSON.parse(m[1]);
   const looks=['stonu','jurbarko','dubysos','gintaro'].flatMap(s=>Object.entries(JSON.parse(fs.readFileSync(`${ST}/${s}.json`,'utf8')).looks||{}));
@@ -235,7 +236,7 @@ const ck=await cost(kit);await kit.p.close();
 const added=(ck.bld-cb.bld)+ck.kit,per=added/(ck.houses-1);
 ok('cost',ck.meshes-cb.meshes===1&&per<150&&ck.kitShadow===false&&ck.kitStatic,{meshesAdded:ck.meshes-cb.meshes,addedTris:added,perHouse:+per.toFixed(1),kitMeshTris:ck.kit,houses:ck.houses-1});
 // every described house of the real build (street looks and kit entries, unmodified page): roofs rest on their walls (c2707, 2026-11-15)
-{const rp=await open(prep(kitF)),sw=await run(rp,src=>{const ids=[...new Set([...Object.keys(LOOK),...Object.keys(typeof KIT==='undefined'?{}:KIT)])];
+{const rp=await open(prep(kitF,null,true)),sw=await run(rp,src=>{const ids=[...new Set([...Object.keys(LOOK),...Object.keys(typeof KIT==='undefined'?{}:KIT)])];
     return{n:ids.filter(id=>__rec[id]).length,bad:eval('('+src+')')(ids)};},roofSweep.toString());
   await rp.p.close();ok('roofsRestOnWalls',sw.n>400&&!Object.keys(sw.bad).length,{houses:sw.n,bad:sw.bad});}
 // every description that was valid for the kit before kit 2 draws the same triangles with the live kit (frozen fixture)

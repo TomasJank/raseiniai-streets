@@ -19,7 +19,7 @@ view(from,to,tod=13){
 // colour under world points, read in the same task as the render
 probe(pts){const c=camera,W=renderer.domElement.width,H=renderer.domElement.height,t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');g.drawImage(renderer.domElement,0,0);
   return pts.map(([x,y,z])=>{const v=new c.position.constructor(x,y,z).project(c),px=Math.round((v.x+1)/2*W),py=Math.round((1-v.y)/2*H);return Array.from(g.getImageData(px,py,1,1).data.slice(0,3));});}};`;
-fs.writeFileSync(page,h.replace(o,api+o));
+fs.writeFileSync(page,h.replace(o,'window.__SLIM=false;'+api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:1100,height:640}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(m.text().slice(0,300))});

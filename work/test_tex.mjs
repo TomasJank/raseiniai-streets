@@ -29,7 +29,7 @@ const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist
 const errs=[];
 async function load(f,name){
   const h=fs.readFileSync(f,'utf8');if(h.split(o).length!==2)throw new Error('hook');
-  const tmp=dir+'_tex_'+name+'.html';fs.writeFileSync(tmp,h.replace(o,api+o));
+  const tmp=dir+'_tex_'+name+'.html';fs.writeFileSync(tmp,h.replace(o,'window.__SLIM=false;'+api+o));
   const p=await b.newPage({viewport:{width:900,height:600},deviceScaleFactor:1});
   p.on('pageerror',e=>errs.push(name+': '+(e.stack||e.message).slice(0,300)));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(name+': '+m.text().slice(0,300))});
   await p.goto('file://'+tmp);await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&(!__t.TEX||__t.TEX.loaded),null,{timeout:180000});await p.waitForTimeout(1500);

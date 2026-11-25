@@ -1,0 +1,758 @@
+# Greetings, closers for people who met (bye) and closers for companions and parent with kid (go).
+
+# ---------- greet ----------
+
+== greet
+A: Labas!
+B: Labas.
+
+== greet
+A: Sveik{as|a}.
+B: Sveik{as|a}.
+
+== greet
+A: O, labas!
+B: Labas, labas!
+
+== greet
+A: Labas. Kaip sekasi?
+B: Visaip. O tau?
+A: Gyvenam, ką darysi.
+
+== greet
+A: Sveik{as|a}! Kaip gyvuoji?
+B: Nieko, gyvuoju. Tu kaip?
+A: Taip pat, pamažu.
+
+== greet
+A: Ooo, kas čia! Seniai bematyt{as|a}!
+B: Labas! Va, ir susitikom.
+A: Raseiniuose vis tiek visi susitinkam.
+
+== greet
+A: Žiūrėk, kas eina!
+B: Labas! Nesitikėjau tavęs čia sutikt.
+
+== greet
+A: Ooo, kokie žmonės!
+B: Kokie ten žmonės. Labas.
+
+== greet
+A: Labas. Ar mane dar pažįsti?
+B: Kaip tai nepažinsiu! Labas!
+
+== greet A=adult
+A: Sveik{as|a}! Kur ding{ęs|usi}?
+B: Niekur nedingau, dirbu kaip arklys.
+A: Nu, darbas ne vilkas.
+
+== greet A=adult B=adult
+A: Labas. Kaip šeimyna?
+B: Visi sveiki, ačiū. Tavo kaip?
+A: Irgi nieko, vaikai auga.
+
+== greet morning
+A: Labas rytas!
+B: Labas rytas. Jau ant kojų?
+A: O ką darysi, reikia.
+
+== greet morning
+A: Labas rytas.
+B: Rytas tai rytas, ar labas, dar pamatysim.
+
+== greet morning
+A: Labas rytas! Iš kur taip anksti?
+B: Ai, visokių reikalų turiu.
+
+== greet morning A=old
+A: Labas rytas, kaimyne.
+B: Labas rytas. Kaip naktis praėjo?
+A: Ramiai, ačiū Dievui.
+
+== greet morning A=young B=old
+A: Labas rytas!
+B: Labas, labas. Anksti tu šiandien.
+A: Reikia, darbai laukia.
+
+== greet morning cold
+A: Labas rytas. Šaltukas šiandien.
+B: Labas. Spaudžia, nieko nesakysi.
+
+== greet day
+A: Laba diena!
+B: Laba diena.
+
+== greet day
+A: Labas.
+B: Laba diena. Kaip reikalai?
+A: Reikalai kaip reikalai. Juda.
+
+== greet afternoon
+A: Laba diena. Kaip sekasi?
+B: Nesiskundžiu. O tau?
+A: Irgi po senovei.
+
+== greet afternoon A=adult
+A: Labas. Pietų pertrauka?
+B: Jo, trumpam išėjau oro įkvėpt.
+
+== greet A=young B=old
+A: Laba diena, kaip sveikata?
+B: Ai, kokia ten sveikata. Tai čia skauda, tai ten.
+A: Svarbiausia, kad vaikštot.
+B: Vaikštau, vaikštau, kol kojos neša.
+
+== greet A=young B=old
+A: Sveiki, kaip laikotės?
+B: Laikomės, vaikeli, laikomės.
+
+== greet A=young B=old
+A: Laba diena!
+B: Laba diena, vaikeli. Kaip mama?
+A: Ačiū, gerai. Perduosiu, kad klausėt.
+
+== greet A=old B=young
+A: Sveik{as|a} gyv{as|a}!
+B: Laba diena. Kaip jūs?
+A: Dar krutu, ačiū Dievui.
+
+== greet A=old B=young
+A: Ooo, kaip užaugai! Nebepažinau.
+B: Laba diena. Visi taip sako.
+
+== greet A=old B=old
+A: Sveik{as|a} gyv{as|a}!
+B: Sveik{as|a}! Seniai bematyt{as|a}.
+A: Tai kad vis namie sėdžiu.
+B: Ir aš. Kojos jau nebe tos.
+
+== greet A=old B=old
+A: Garbė Jėzui Kristui.
+B: Per amžių amžius. Amen.
+
+== greet A=young B=young
+A: Labukas!
+B: Labukas. Kas gero?
+A: Nieko ypatingo.
+
+== greet A=young B=young
+A: Ei, labas!
+B: Labas, labas. Kaip gyveni?
+A: Normaliai. Gyvenu.
+
+== greet A=young B=young A=m B=m
+A: Sveikas, broliuk! Kiek metų, kiek žiemų!
+B: Sveikas! Gal pusmetį nesimatėm.
+A: Ne mažiau, velnias.
+
+== greet A=young B=young A=m B=m
+A: Ką, seni, kaip reikalai?
+B: Normaliai, seni. Sukamės.
+
+== greet evening
+A: Labas vakaras!
+B: Labas vakaras. Iš darbo?
+A: Iš darbo. Pagaliau.
+
+== greet evening
+A: O, labas vakaras.
+B: Labas. Ir tu dar ne namie?
+A: Nu va, dar ne.
+
+== greet evening winter
+A: Labas vakaras. Ketvirtą jau tamsu.
+B: Žiema gi. Kitaip nebūna.
+
+== greet night
+A: O, ko dar nemiegi?
+B: Tai kad nesimiega. O tu?
+A: Ir man tas pats.
+
+== greet night
+A: Labas. Vėlu gi jau.
+B: Vėlu. Bet naktį miestas ramus, gera paeit.
+
+== greet night A=young B=young
+A: Ooo, nakties paukštis!
+B: Kas čia kalba. {Pats toks|Pati tokia}.
+
+== greet rain
+A: Labas! Tai lyja, ar ne?
+B: Lyja ir lyja, nuo pat ryto.
+
+== greet rain
+A: O, labas. Be skėčio?
+B: Namie palikau, kaip visada.
+
+== greet snow
+A: Labas! Matai, kiek prisnigo?
+B: Mačiau. Pusvalandį mašiną kasiau.
+
+== greet snow A=old
+A: Sveik{as|a}! Atsargiai, slidu.
+B: Labas. Žiūriu, žiūriu po kojom.
+
+== greet cold
+A: Labas! Nesušalai?
+B: Dar ne, bet jau beveik.
+
+== greet warm
+A: Labas! Gražu šiandien.
+B: Labas. Tai bent saulutė.
+
+== greet shop
+A: O, labas! Ir tu apsipirkt?
+B: Nu jo, duona baigėsi.
+
+== greet shop
+A: Labas. Ką, pilni krepšiai?
+B: Krepšiai pilni, tik piniginė tuščia.
+
+== greet stop
+A: Labas! Irgi lauki?
+B: Laukiu, ką darysi.
+
+== greet stop A=young B=old
+A: Laba diena. Seniai čia stovit?
+B: Ai, vaikeli, jau koks ketvirtis valandos.
+
+== greet center
+A: Labas! Ką, ir tu į centrą?
+B: Nu, reikalų turiu.
+
+== greet center
+A: O, labas! Kur žmonės, ten ir tu.
+B: O kaip gi be manęs.
+
+== greet weekend
+A: Labas! Savaitgalis, o tu vis lakstai.
+B: Kas gi už mane nulakstys.
+
+# ---------- bye ----------
+# A leaves first.
+
+== bye c:hurry
+A: Oi, aš gi skubu. Atleisk, bėgu.
+B: Bėk, bėk. Paskui pasikalbėsim.
+A: Iki!
+
+== bye c:hurry
+A: Žinai ką, nelaikysiu tavęs, matau, kad skubi.
+B: Tai jo, lekiu. Iki!
+A: Sėkmės!
+
+== bye c:hurry A=young
+A: Velnias, jau vėluoju. Ate!
+B: Ate, lėk.
+
+== bye c:hurry
+A: Nu, nesulaikysiu tavęs ilgiau.
+B: Tikrai turiu lėkt. Kitą kartą ilgiau pakalbėsim.
+A: Būtinai. Iki!
+
+== bye c:bus
+A: Va, mano autobusas atvažiuoja, bėgu!
+B: Bėk, nepražiopsok!
+A: Iki!
+
+== bye c:bus
+A: Ai, jau mano autobusas. Nu, laikykis.
+B: Gero kelio!
+
+== bye c:bus
+A: Nu gerai, eisiu į stotį, kad nepavėluočiau.
+B: Gero kelio. Paskambink, kai nuvažiuosi.
+A: Paskambinsiu. Iki!
+
+== bye c:bus
+A: Žiūrėk, autobusas jau posūkyje. Lekiu!
+B: Lėk, kitas tik po valandos.
+
+== bye c:shop
+A: Nu, einu, kol parduotuvė dar atidaryta.
+B: Eik, vakare ten eilės prie kasų.
+A: Tai va. Iki!
+
+== bye c:shop
+A: Gerai, einu į Maximą, kol pieno dar yra.
+B: Nupirk ir man duonos, vakare atiduosiu.
+A: Nupirksiu. Iki vakaro!
+
+== bye c:shop
+A: Nu, bėgu, sąrašas ilgas, o laiko mažai.
+B: Tik nepamiršk, ko atėjai.
+A: Turiu sąrašą, nepamiršiu. Iki!
+
+== bye c:shop
+A: Ai, maišai sunkūs, nešiu namo.
+B: Padėt nereikia?
+A: Ne, ne, susitvarkysiu. Ačiū!
+B: Tai laikykis!
+
+== bye c:work
+A: Na, man jau į darbą laikas.
+B: Gero darbo!
+A: Kur ten gero, bet ačiū. Iki!
+
+== bye c:work
+A: Gerai, nelaikysiu tavęs, darbas nelaukia.
+B: Darbas tai palauktų, viršininkas nelauks.
+A: Tai va. Sėkmės!
+B: Ir tau.
+
+== bye c:work evening
+A: Nu, einu namo, po pamainos kojos nebeneša.
+B: Pailsėk. Gero vakaro!
+A: Ir tau.
+
+== bye c:work morning
+A: Bėgu, pamaina prasideda aštuntą.
+B: Tai lėk. Gražios dienos!
+A: Ir tau gražios.
+
+== bye c:home
+A: Nu, einu namo, puodas ant viryklės.
+B: Tai bėk, kol nepridegė!
+A: Iki!
+
+== bye c:home
+A: Nu gerai, eisiu. <Žmona|Vyras> laukia su vakariene.
+B: Eik, kol vakarienė neatšalo.
+A: Tai va. Iki!
+
+== bye c:home
+A: Gerai, einu namo, šuo dar nevedžiotas.
+B: Eik, kol jis ten kilimo nesugraužė.
+A: Tai jo. Iki!
+
+== bye c:home night
+A: Nu, laikas namo, rytoj anksti keltis.
+B: Labos nakties!
+A: Labanakt.
+
+== bye c:kids
+A: Bėgu, vaikus iš darželio reikia pasiimt.
+B: Eik, eik. Pasveikink mažuosius.
+A: Būtinai. Iki!
+
+== bye c:kids
+A: Einu, vaikai vieni namie, dar ką nors iškrės.
+B: Tai jau tikrai. Bėk!
+
+== bye c:kids
+A: Nu, reikia mažąjį iš mokyklos parsivest.
+B: Eik. Linkėjimų saviškiams.
+A: Perduosiu. Ate!
+
+== bye c:kids A=old B=young
+A: Eisiu, anūkai atvažiuos, o pyragas neiškeptas.
+B: Tai sėkmės su pyragu!
+A: Ačiū, vaikeli. Su Dievu.
+
+== bye c:doctor
+A: Nu, einu, man pas gydytoją dešimtą.
+B: Tegu viskas būna gerai.
+A: Ačiū. Iki!
+
+== bye c:doctor
+A: Gerai, dar į vaistinę reikia užsukt.
+B: Eik. Ir pasveik greičiau.
+A: Pasistengsiu. Iki!
+
+== bye c:doctor A=old B=young
+A: Na, eisiu, kol poliklinikoj eilė nedidelė.
+B: Eikit, eikit. Sveikatos jums!
+A: Ačiū, vaikeli. Sudie.
+
+== bye c:doctor
+A: Saugok save, girdi? Nesirk.
+B: Stengsiuos. Ačiū, kad paklausei.
+A: Tai būk sveik{as|a}. Iki!
+
+== bye c:church
+A: Nu, eisiu, mišios tuoj prasidės.
+B: Eik. Ir už mane pasimelsk.
+A: Pasimelsiu. Su Dievu.
+B: Su Dievu.
+
+== bye c:church A=old B=young
+A: Na, vaikeli, einu į bažnyčią, kol varpai dar neskambino.
+B: Eikit su Dievu.
+A: Ir tu sveik{as|a} būk.
+
+== bye c:church
+A: Tai sekmadienį bažnyčioj ir pasimatysim.
+B: Pasimatysim. Iki sekmadienio!
+
+== bye c:church
+A: Einu, dar prie kapų užsuksiu, žvakutę uždegsiu.
+B: Gerai darai. Iki!
+
+== bye c:late night
+A: Oho, jau tiek valandų. Laikas namo.
+B: Tai jo, užsiplepėjom.
+A: Labos nakties!
+B: Ir tau.
+
+== bye c:late
+A: Užsiplepėjom mes čia. Bėgu.
+B: Aha, laikas lekia. Iki kito karto!
+
+== bye c:late night
+A: Nu ką, jau tikrai vėlu. Einam miegot.
+B: Einam. Labanakt!
+A: Labanakt, labanakt.
+
+== bye c:late A=old B=young
+A: Ai, sutemo jau. Senam žmogui laikas namo.
+B: Pareikit atsargiai.
+A: Pareisiu, pareisiu. Labos nakties.
+
+== bye c:late evening
+A: Nu, va ir vakaras. Gero vakaro tau.
+B: Ir tau. Neužsibūk lauke.
+
+== bye c:club
+A: Nu, einu persirengt, vakare klube pasimatysim.
+B: Pasimatysim. Tik nevėluok.
+A: Aš niekada nevėluoju. Ate!
+
+== bye c:club A=young
+A: Gerai, lekiu, dar reikia išsimiegot prieš vakarą.
+B: Išsimiegok, išsimiegok. Šiąnakt nemiegosi.
+A: Nu jo. Iki vakaro!
+
+== bye c:club night
+A: Nu, aš į klubą. Ateisi vėliau?
+B: Gal ir ateisiu. Žiūrėsiu.
+A: Ateik, nebūk rūgšt{us|i}.
+B: Gerai jau. Iki!
+
+== bye c:club A=young
+A: Nu, aš dar pasėdėsiu klube. Ate!
+B: Ate. Tik nesusimušk.
+
+== bye c:cops
+A: Einu namo, kol vėl sirenos nekaukia.
+B: Tai jo, namie saugiau.
+A: Iki!
+
+== bye c:cops
+A: Gerai, bėgu. Saugokis kelyje, durnių pilna.
+B: Ir tu žiūrėk į abi puses.
+A: Žiūrėsiu. Iki!
+
+== bye c:cops A=old B=young
+A: Na, kokie laikai. Einu namo, užsirakinsiu.
+B: Nebijokit, policija gi pagaus.
+A: Duok Dieve. Sudie.
+
+== bye c:cops
+A: Nu va, ir policija jau čia. Einu, nesimaišysiu.
+B: Teisingai. Aš irgi einu.
+A: Iki!
+
+== bye c:weather rain
+A: Nu, bėgu, kol nesušlapau.
+B: Bėk, bėk, tuoj pils.
+A: Iki!
+
+== bye c:weather cold
+A: Nu, einu, kol visai nesušalau.
+B: Eik, eik. Kitą kartą šilčiau apsirenk.
+A: Tai jo. Iki!
+
+== bye c:weather
+A: Gerai, nelaikysiu tavęs lauke.
+B: Tai jo, oras ne koks. Iki!
+
+== bye c:weather snow
+A: Einu, dar takelį prie namų reikia nukast.
+B: Sėkmės su kastuvu!
+A: Ačiū. Iki!
+
+== bye c:weather warm
+A: Nu, einu, kol saulutė, gal žolę nupjausiu.
+B: Gerai sumanei. Gražios dienos!
+A: Ir tau.
+
+== bye c:later
+A: Tai sutarta, paskambinsiu vakare.
+B: Gerai, lauksiu.
+A: Iki!
+
+== bye c:later
+A: Nu gerai, dar pasikalbėsim. Dabar bėgu.
+B: Pasikalbėsim. Iki!
+
+== bye c:later
+A: Žinai ką, užeik kada pas mane, kavos išgersim.
+B: Užeisiu, tikrai užeisiu.
+A: Tai lauksiu. Iki!
+
+== bye c:later
+A: Tai rytoj susimatom, kaip sakėm?
+B: Kaip sakėm. Iki rytojaus!
+
+== bye
+A: Nu gerai, nelaikysiu tavęs.
+B: Ir aš jau eisiu. Iki!
+A: Iki, iki.
+
+== bye
+A: Nu, buvo malonu pasikalbėt.
+B: Ir man. Susimatysim!
+
+== bye
+A: Gerai, einu aš. Perduok linkėjimų mamai.
+B: Perduosiu. Ji tave dažnai prisimena.
+A: Tai va. Laikykis!
+
+== bye
+A: Žinai ką, eisiu, dar į paštą reikia užbėgt.
+B: Eik. Iki!
+
+== bye
+A: Nu, gerai pasišnekėjom.
+B: Gerai. Kitą kartą ilgiau.
+A: Sutarta. Ate!
+
+== bye
+A: Tai va taip. Eisiu.
+B: Eik sveik{as|a}.
+
+== bye
+A: Na, nėra kada stovėt, darbai laukia.
+B: Tai jo. Laikykis!
+A: Tu irgi.
+
+== bye
+A: Gerai, nebetrukdysiu.
+B: Tu netrukdai. Bet ir man jau laikas.
+A: Tai iki!
+
+== bye
+A: Nu, sveik{as|a}. Gal kada dar susitiksim.
+B: Susitiksim, miestas mažas.
+
+== bye
+A: Nu, eisiu. Pasveikink savuosius.
+B: Ačiū, pasveikinsiu. Ir tu savuosius pasveikink.
+
+== bye A=adult
+A: Gerai, nelaikysiu. Paskambink, jei ko reikės.
+B: Paskambinsiu. Ačiū.
+A: Nėra už ką. Iki!
+
+== bye morning
+A: Nu, bėgu. Gražios dienos!
+B: Ir tau gražios.
+
+== bye morning
+A: Gerai, nelaikysiu, dar visa diena prieš akis.
+B: Tai jo. Geros dienos!
+A: Ačiū, ir tau.
+
+== bye morning A=old B=young
+A: Na, eik, vaikeli, nevėluok.
+B: Einu. Viso gero!
+A: Su Dievu.
+
+== bye afternoon
+A: Nu, žiūrėk, jau po pietų. Bėgu.
+B: Lėk. Iki!
+
+== bye evening
+A: Nu, gero vakaro!
+B: Ir tau.
+
+== bye evening
+A: Gerai, einu vakarienės virt.
+B: Gero apetito!
+A: Ačiū. Gero vakaro!
+
+== bye evening
+A: Nu, eisiu, serialas tuoj prasidės.
+B: Tai jau negalima praleist.
+A: Nu va. Iki!
+
+== bye night
+A: Nu, labos nakties.
+B: Labos nakties. Pareik saugiai.
+
+== bye night
+A: Einu miegot, akys jau limpa.
+B: Ir aš. Labanakt!
+
+== bye night A=young B=young
+A: Nu, ate. Parašyk, kai pareisi.
+B: Parašysiu. Ate!
+
+== bye A=old
+A: Na, sudie.
+B: Sudie, sudie. Sveikatos!
+
+== bye A=old B=old
+A: Eisiu, kojos jau nebeneša.
+B: Ir mano. Su Dievu.
+A: Su Dievu, su Dievu.
+
+== bye A=old B=young
+A: Na, vaikeli, eik. Ką aš tave čia laikau.
+B: Nieko, buvo smagu. Viso gero!
+A: Sudie. Mamai linkėjimų.
+
+== bye A=young B=old
+A: Na, aš eisiu. Sveikatos jums!
+B: Ačiū, vaikeli. Su Dievu.
+
+== bye A=young B=young
+A: Nu, ate. Paskui parašysiu.
+B: Ate!
+
+== bye A=young B=young A=m B=m
+A: Nu, velnias, gerai pakalbėjom. Lekiu.
+B: Lėk, broliuk. Laikykis.
+
+== bye rain
+A: Bėgu, kol visai nesušlapau.
+B: Bėk! Iki!
+
+== bye rain
+A: Nu, einu, lietus tik stiprėja.
+B: Tai jo, eik. Žiūrėk, neperšlapk.
+
+== bye snow
+A: Nu, einu. Žiūrėk, neparslysk.
+B: Ir tu atsargiai. Iki!
+
+== bye cold
+A: Gerai, einu, nosis jau nušalo.
+B: Tai jo, eik į šilumą. Iki!
+
+== bye warm
+A: Nu, einu, kol saulė, dar pasivaikščiosiu.
+B: Gera mintis. Iki!
+
+== bye weekend
+A: Nu, gero savaitgalio!
+B: Ir tau. Pailsėk.
+
+# ---------- go ----------
+# comp: two companions walk on together. kid: A is the parent, B the kid.
+
+== go comp
+A: Nu, užtenka stovėt.
+B: Tai einam.
+
+== go comp
+A: Tai kur dabar?
+B: Kur ėjom, ten ir einam.
+
+== go comp
+A: Užsiplepėjom. Einam.
+B: Einam, o tai nieko nespėsim.
+
+== go comp
+A: Žinai ką, einam per parką.
+B: Per parką tai per parką.
+
+== go comp
+A: Tai ką, toliau?
+B: Toliau. Eik {pirmas|pirma}.
+
+== go comp cold
+A: Judinam kojas, o tai sušalsim.
+B: Judinam.
+
+== go comp rain
+A: Bėgam, kol visai nesušlapom.
+B: Bėgam!
+
+== go comp snow
+A: Slidu, imk mane už parankės.
+B: Gerai. Tik eik lėčiau.
+
+== go comp evening
+A: Nu, namo?
+B: Namo, kur daugiau.
+
+== go comp night
+A: Vėlu jau. Einam, nestovėkim.
+B: Einam, einam.
+
+== go comp shop
+A: Nu, einam į tą parduotuvę ar ne?
+B: Einam, tik nešvaistyk pinigų.
+
+== go comp stop
+A: Einam prie stotelės, gal jau atvažiuoja.
+B: Einam.
+
+== go comp A=young A=m
+A: Nu, velnias, ko stovim?
+B: Tai ir aš sakau. Einam.
+
+== go comp A=old
+A: Na, pajudėsim pamažu.
+B: Pamažu ir toliau nueisi.
+
+== go comp
+A: Pakalbėjom, ir užteks. Pirmyn.
+B: Pirmyn.
+
+== go kid
+A: Duok ranką, einam.
+B: O ledų nupirksi?
+A: Pamatysim, jei gražiai eisi.
+
+== go kid
+A: Einam, zuikeli.
+B: Paneši mane?
+A: Tu jau didel{is|ė}. {Pats|Pati} eik.
+
+== go kid
+A: Neatsilik, einam.
+B: Aš neatsilieku, aš žiūriu.
+
+== go kid
+A: Einam, <mama|tėtis> namie laukia.
+B: Su vakariene?
+A: Su vakariene.
+
+== go kid rain
+A: Einam greičiau, lyja.
+B: Galima per balas?
+A: Negalima.
+B: Na, {tėti|mama}, tik per vieną.
+
+== go kid snow
+A: Einam, kieme sniego senį nulipdysim.
+B: Didelį?
+A: Didžiausią.
+
+== go kid evening
+A: Einam namo, jau tamsu.
+B: Dar truputį!
+A: Ne, jau vėlu. Einam.
+
+== go kid
+A: Kas pirmas iki kampo?
+B: Aš!
+A: Tik nebėk į gatvę!
+
+== go kid shop
+A: Einam, dar į parduotuvę reikia.
+B: Nupirksi saldainių?
+A: Vieną.
+B: Du!
+
+== go kid cold
+A: Užsisek striukę ir einam.
+B: Man nešalta.
+A: Užsisek, sakiau.
+
+== go kid morning
+A: Einam, nes pavėluosi į mokyklą.
+B: Tai gal ir gerai.
+A: Ne, negerai. Einam.

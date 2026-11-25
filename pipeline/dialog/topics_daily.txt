@@ -1,0 +1,872 @@
+# Everyday topics: weather, prices, work, kids, health, gardens, holidays, neighbours.
+# A topic sits between a greeting and a closer; then: steers the closer.
+
+# weather
+
+== topic rain
+A: Vėl lyja.
+B: Ir rytoj žada.
+A: O aš skalbinius lauke palikau.
+B: Tai jau išsiskalbė antrą kartą.
+then: home
+
+== topic snow
+A: Matei, kiek prisnigo per naktį?
+B: Mačiau. Pusvalandį mašiną kasiau.
+A: O aš iš viso neišvažiavau.
+B: Ir teisingai, kelių dar niekas nevalė.
+then: weather
+
+== topic cold winter
+A: Kiek šiandien laipsnių?
+B: Minus penkiolika rodė.
+A: Tai ko aš be pirštinių išėjau?
+B: Nu, užtat greičiau namo grįši.
+then: home
+
+== topic warm summer
+A: Tvanku šiandien, nėra kuo kvėpuot.
+B: Vakare perkūniją žada.
+A: Tai gal bent atvės.
+B: Atvės, ir vėl savaitę lis.
+then: weather
+
+== topic spring
+A: Varnėnai jau grįžo.
+B: Tai ir šalnų nebebus.
+A: Pernai gegužę dar pašalo.
+B: Nu tai pomidorų dar nesodinsiu.
+then: home
+
+== topic autumn
+A: Lapų tiek prikrito, kad kiemo nematyt.
+B: Negrėbk, vis tiek dar kris.
+A: Tai kada tada?
+B: Kai visi nukris. Arba pavasarį.
+then: home
+
+== topic cold autumn morning
+A: Ryte ant mašinos jau šerkšnas buvo.
+B: Pas mane irgi. Laikas žiemines dėt.
+A: Servise eilė iki kitos savaitės.
+B: Kaip kasmet, žiema vėl užklups netikėtai.
+then: weather
+
+== topic snow
+A: Kas šiandien šaligatvius valė?
+B: Niekas, kaip matai.
+A: Vos nenugriuvau prie laiptinės.
+B: Nešiokis smėlio kišenėj, aš taip darau.
+then: weather
+
+== topic comp winter clear
+A: Kokia diena, saulė ant sniego.
+B: Net akis skauda.
+A: Gal vakare su rogėm nuo kalno?
+B: Mes? Su rogėm? Paskui kaulų nesurinksim.
+
+== topic warm spring
+A: Šilta šiandien, net striukę atsisegiau.
+B: Neskubėk, balandis dar parodys.
+A: Nu, ką čia jis parodys.
+B: Pernai per Velykas snigo, prisimeni?
+then: weather
+
+== topic rain A=young B=young
+A: Žiūrėk, šlap<ias|ia> kaip šuo.
+B: O skėtis kur?
+A: Skėtis? Aš ne pensinink<as|ė>.
+B: Tai ir varvėk dabar.
+then: home
+
+== topic warm
+A: Kaip tau šita šiluma?
+B: Gerai, tik naktį neužmiegu.
+A: Atsidaryk langą.
+B: Atsidariau, tai uodai suėdė.
+then: weather
+
+== topic
+A: Kiek dabar ta duona kainuoja, matei?
+B: Mačiau. Greit <pats|pati> kepsiu.
+A: Tai ir aš pas tave pavalgyt ateisiu.
+B: Ateik, tik miltų atsinešk.
+then: shop
+
+== topic A=old B=old autumn
+A: Gavai sąskaitą už šildymą?
+B: Gavau. Net akiniai nukrito.
+A: O tikri šalčiai dar neprasidėjo.
+B: Tai sausį nė voko neatplėšiu.
+then: home
+
+== topic
+A: Turguj dešimt kiaušinių jau keturi eurai.
+B: Kaimiški?
+A: Sako, kaimiški. Tik dėžutė iš Maximos.
+B: Nu, bent plunksną prilipdė, kad tikriau atrodytų.
+then: shop
+
+== topic A=old B=old
+A: Pensiją pakėlė, girdėjai?
+B: Girdėjau. Dešimt eurų.
+A: Ir ką su jais veiksi?
+B: Vaistinėj paliksiu, kaip ir visus kitus.
+then: shop
+
+== topic
+A: Elektra nuo Naujųjų vėl brangs.
+B: Tai žvakių prisipirksiu.
+A: Ir žvakės brangsta.
+B: Nu tai sėdėsiu tamsoj ir pikt<as|a>.
+then: home
+
+# work, commuting
+
+== topic morning
+A: Vėl į Kauną?
+B: Kur dingsi, kasdien.
+A: Neatsibosta?
+B: Atsibosta, bet Raseiniuose tiek nemoka.
+then: work
+
+== topic evening
+A: Iš darbo?
+B: Jo. Kaune iki šešių, paskui dar valanda kelio.
+A: Tai kada gyvent?
+B: Savaitgaliais. Kai išsimiegu.
+then: home
+
+== topic
+A: Kaip tas naujas viršininkas?
+B: Jaunas. Viską nori keist.
+A: Ir ką jau pakeitė?
+B: Kavos aparatą. Dabar ir kava neskani.
+then: work
+
+== topic
+A: Girdėjau, gamykloj vėl žmones atleidinėja.
+B: Mūsų skyriaus kol kas neliečia.
+A: Tai gerai.
+B: Gerai. Dabar visi tylim ir dirbam.
+then: work
+
+== topic day
+A: Pietų pertrauka?
+B: Jo, bėgu ko nors užkąst.
+A: Kas šiandien valgykloj?
+B: Kotletai. Kaip vakar. Ir užvakar.
+then: work
+
+== topic afternoon
+A: Vos trečia, o aš jau pavarg<ęs|usi>.
+B: Per sotūs pietūs.
+A: Gal. Cepelinai buvo.
+B: Po cepelinų tik miegot, ne dirbt.
+then: work
+
+== topic
+A: Ko {toks linksmas|tokia linksma}?
+B: Nuo rytojaus atostogos.
+A: Kur važiuosi?
+B: Niekur. Dvi savaites miegosiu.
+then: work
+
+# kids, school, grandchildren
+
+== topic
+A: Kaip tavo pirmokas?
+B: Pirmą savaitę verkė, dabar namo nenori.
+A: Mokytoja gera?
+B: Gera. Jos klauso labiau nei manęs.
+then: kids
+
+== topic evening
+A: Tavo vaikai jau pamokas padarė?
+B: Kur ten. Sako, nieko neuždavė.
+A: Mano irgi taip sako.
+B: Tai visi kartu ir meluoja.
+then: kids
+
+== topic
+A: Sūnus šiemet egzaminus laiko.
+B: Ir kaip, mokosi?
+A: Sako, mokosi. Telefone.
+B: Dabar visi telefone mokosi.
+then: kids
+
+== topic autumn
+A: Vaikams žieminius batus jau pirkai?
+B: Pirkau. Pernykščiai jau maži.
+A: Kaip jie taip greit auga?
+B: Kaip grybai po lietaus. Tik brangiau.
+then: shop
+
+== topic A=old B=old
+A: Anūkas skambino iš Vilniaus.
+B: Ko norėjo?
+A: Pinigų, ko daugiau.
+B: Nu, bent paskambino.
+then: home
+
+== topic A=old B=old weekend
+A: Anūkė atvažiavo, visą dieną telefone.
+B: Mano irgi. Nė žodžio neištaria.
+A: Paprašiau, kad man žinutę parašytų.
+B: Ir ką?
+A: Parašė. Iš kito kambario.
+then: home
+
+== topic
+A: Ar tik ne tavo sūnų Kaune mačiau?
+B: Galėjo būt, jis ten studijuoja.
+A: Su kažkokia mergina buvo.
+B: Va kaip. O man sako, kad tik mokosi.
+then: kids
+
+# health
+
+== topic A=old B=old
+A: Kaip tavo spaudimas?
+B: Šokinėja kaip oras.
+A: O gydytoja ką sako?
+B: Mažiau druskos ir nesinervint.
+A: Druskos dar gal, o nervų kur dėsi?
+then: doctor
+
+== topic meet morning
+A: Kur taip anksti?
+B: Į polikliniką, kraują duot.
+A: Nevalg{ęs|iusi}?
+B: Nuo vakaro nieko. Paskui iškart bandelės.
+then: doctor
+
+== topic
+A: Užsiregistravau pas akių gydytoją.
+B: Kada priims?
+A: Po trijų mėnesių.
+B: Nu, iki tol gal ir praeis.
+then: doctor
+
+== topic A=old B=old
+A: Nugara vėl neleidžia pasilenkt.
+B: Tai nesikapstyk darže.
+A: O kas tada ravės?
+B: Vaikai. Paskambink, tegu atvažiuoja.
+A: Jie tik bulvių pasiimt atvažiuoja.
+then: home
+
+== topic cold
+A: Ko taip kosti?
+B: Peršalau. Visa darbovietė serga.
+A: Arbatos su medum ir į lovą.
+B: O kas tada už mane dirbs?
+then: doctor
+
+== topic
+A: Ar jau pasiskiepijai nuo gripo?
+B: Ne, aš česnaką valgau.
+A: Ir padeda?
+B: Padeda. Niekas prie manęs nesiartina.
+then: doctor
+
+# gardens, potatoes, mushrooms, berries, fishing
+
+== topic spring
+A: Bulves jau sodinai?
+B: Dar ne, žemė šalta.
+A: O kaimynas jau pasodino.
+B: Tegu. Rudenį pažiūrėsim, kieno didesnės.
+then: home
+
+== topic autumn A=old B=old
+A: Kiek bulvių šiemet prikasei?
+B: Kokius dvidešimt maišų.
+A: Kam tiek, jūs gi tik dviese?
+B: Vaikai iš Kauno atvažiuos. Su tuščia bagažine.
+then: home
+
+== topic summer
+A: Kaip tavo pomidorai?
+B: Jau raudonuoja. O tavo?
+A: Mano dar žali kaip varlės.
+B: Tai ateik, duosiu porą, kol savų sulauksi.
+then: home
+
+== topic summer
+A: Vėl kažkas braškes iš daržo vagia.
+B: Kas?
+A: Varnėnai. Ir kaimyno vaikai.
+B: Nuo varnėnų tinklas, nuo vaikų šuo.
+then: home
+
+== topic autumn
+A: Grybaut buvai?
+B: Buvau, Ariogalos miške.
+A: Ir kaip?
+B: Du baravykai ir šlapios kojos.
+then: home
+
+== topic autumn A=old B=old
+A: Kur tu tuos baravykus renki?
+B: Kur renku, ten ir renku.
+A: Nu pasakyk, aš niekam.
+B: Grybautojas savo vietų nesako nė žmonai.
+then: later
+
+== topic
+A: Ką pagavai prie Dubysos?
+B: Slogą.
+A: O žuvies?
+B: Žuvis protingesnė, namie sėdėjo.
+then: home
+
+== topic meet summer morning
+A: Kur su meškerėm taip anksti?
+B: Prie Dubysos, kol karšta nepasidarė.
+A: Kibs šiandien?
+B: Nekibs, tai bent ramiai pasėdėsiu.
+then: hurry
+
+== topic A=old B=old
+A: Žentas lydeką pagavo, sako, per metrą.
+B: Matei?
+A: Nuotrauką mačiau.
+B: Nu, nuotraukoj ir mano visos per metrą.
+then: later
+
+# basketball
+
+== topic evening
+A: Šiandien Žalgiris žaidžia.
+B: Su kuo?
+A: Su Madrido Real.
+B: Tai reikia alaus nusipirkt, kitaip nervai neišlaikys.
+then: shop
+
+== topic
+A: Matei tą tritaškį paskutinę sekundę?
+B: Mačiau! Visa laiptinė rėkė.
+A: Mano tėvas nuo sofos nukrito.
+B: Dėl tokių ir žiūrim.
+then: later
+
+== topic A=old B=old
+A: Krepšinis dabar jau ne tas.
+B: Ne tas. Sabonio nebėra.
+A: Ir Marčiulionio.
+B: Ir mūsų jaunystės, ko jau čia.
+then: home
+
+# church and holidays
+
+== topic winter
+A: Kūčioms ką darysi?
+B: Kaip visada, dvylika patiekalų.
+A: Ir silkę?
+B: Silkės trejopos, be jų kokios Kūčios.
+then: shop
+
+== topic winter
+A: Eglutę jau pasistatėt?
+B: Dar ne, vaikai tikros nori.
+A: Tai ir statyk tikrą.
+B: Paskui iki Velykų spyglius renku.
+then: home
+
+== topic spring
+A: Kiaušinius jau dažei?
+B: Svogūnų lukštuose, kaip mama mokė.
+A: O mano anūkai nori su lipdukais.
+B: Nu, kiti laikai.
+then: home
+
+== topic summer
+A: Joninėms kur važiuosit?
+B: Prie ežero, kaip kasmet.
+A: Paparčio žiedo ieškosit?
+B: Uodų ten daugiau nei paparčių.
+then: later
+
+== topic autumn
+A: Kapus prieš Vėlines jau sutvarkei?
+B: Sutvarkiau, ir žvakių nupirkau.
+A: Brangios dabar?
+B: Brangios. Bet ką padarysi, savų nepaliksi.
+then: shop
+
+== topic
+A: Klebonas sekmadienį ilgai sakė pamokslą.
+B: Ilgai. Aš net užsnūdau.
+A: Mačiau, ir knarkei.
+B: Netiesa. Tik giliai meldžiausi.
+then: church
+
+== topic weekend morning A=old B=old
+A: Į mišias eini?
+B: Einu, į dešimtą.
+A: Palauk, ir aš su tavim.
+B: Tai greičiau, varpai jau skamba.
+then: church
+
+== topic winter
+A: Per Kalėdas vaikai parvažiuos?
+B: Sūnus iš Norvegijos žadėjo.
+A: Seniai matei?
+B: Nuo pernykščių Kalėdų. Tik per telefoną.
+then: home
+
+# neighbours, home
+
+== topic
+A: Kaimynas vėl gręžia nuo septynių ryto.
+B: Kiek galima remontuot?
+A: Jau treti metai.
+B: Tai jau ne remontas, o pomėgis.
+then: home
+
+== topic
+A: Matei, kas į trečią butą įsikraustė?
+B: Jauni kažkokie. Su šunim.
+A: Bent pasisveikina?
+B: Pasisveikina. Šuo net garsiau už juos.
+then: home
+
+== topic
+A: Kaimynė vėl pyrago atnešė.
+B: Tai gerai gi.
+A: Gerai, tik dabar aš jai turiu nešt.
+B: Taip ir gyvenat, iš lėkštės į lėkštę.
+then: home
+
+== topic evening
+A: Kas pas jus vakar taip triukšmavo?
+B: Ne pas mus, viršuj. Gimtadienis.
+A: Iki trijų nakties?
+B: Iki trijų. O paskui dar giedojo.
+then: home
+
+== topic B=f
+A: Tavo vyras dar tą pirtį stato?
+B: Stato. Jau ketvirtą vasarą.
+A: Tai gal kada ir išsipersim?
+B: Kai pastatys, jau anūkai pers.
+then: home
+
+== topic
+A: Interneto vėl visą dieną nėra.
+B: Pas mus irgi. Kažką prie kelio kasa.
+A: Ir ką dabar veikt?
+B: Nu, gal pasikalbėt, kaip seniau.
+then: home
+
+== topic
+A: Šuo vėl pabėgo.
+B: Ir kur radai?
+A: Prie mėsinės, kur kitur.
+B: Protingas šuo, žino, kur gyvenimas.
+then: home
+
+== topic
+A: Tau irgi skambino iš banko?
+B: Skambino. Sako, kortelę užblokavo.
+A: Ir ką tu?
+B: Sakau, tegu blokuoja, ji vis tiek tuščia.
+then: later
+
+# cars
+
+== topic
+A: Vėl mašina servise?
+B: Vėl. Kažkas bilda.
+A: Ir ką meistras sako?
+B: Sako, viskas bilda, mašina sena.
+then: bus
+
+== topic winter morning
+A: Užsivedė šiandien?
+B: Iš trečio karto.
+A: O mano iš viso ne. Akumuliatorius.
+B: Ateik, pajungsim laidus, mano dar gyvas.
+then: work
+
+== topic A=young B=young
+A: Teises jau išlaikei?
+B: Iš antro karto.
+A: O pirmą kartą kur suklydai?
+B: Prie žiedo. Sako, ten visi kliūna.
+then: later
+
+== topic A=young B=young
+A: Tėvas duos mašiną savaitgaliui?
+B: Sako, duos, jei su pilnu baku grąžinsiu.
+A: Tai pilk.
+B: Iš ko? Iš stipendijos?
+then: later
+
+# abroad
+
+== topic
+A: Girdėjai, Mantas iš Anglijos grįžo?
+B: Visam laikui?
+A: Sako, visam. Namą statys.
+B: Pernai irgi taip sakė.
+then: later
+
+== topic A=old
+A: Dukra vis kviečia į Norvegiją.
+B: Tai važiuok, fjordus pamatysi.
+A: Ką aš ten veiksiu? Kalbos nemoku.
+B: Anūkus žiūrėsi. Tam ir kviečia.
+then: home
+
+== topic A=young B=young
+A: Vasarą važiuoju į Angliją, į sandėlį.
+B: Ilgam?
+A: Trims mėnesiams. Mašinai užsidirbsiu.
+B: Tik negrįžk su angliškom manierom.
+then: later
+
+# time of day
+
+== topic morning
+A: Kavos jau išgėrei?
+B: Kokia kava, pramiegojau.
+A: Tai kaip tu dar gyv{as|a}?
+B: <Pats|Pati> nežinau. Einu tiesiai į kavinę.
+then: hurry
+
+== topic night meet
+A: Ko taip vėlai vaikštai?
+B: Nemiegu. Tai einu, kol pavargsiu.
+A: Ir padeda?
+B: Kur ten. Tik dar ir alkan<as|a> grįžtu.
+then: home
+
+== topic morning A=old B=old
+A: Tu irgi nuo penkių ant kojų?
+B: Nuo keturių. Miegas nebeima.
+A: O jaunystėj būdavo, neprikelsi.
+B: Tai tada ir išsimiegojom visam gyvenimui.
+
+== topic night clear
+A: Matai, vėl mėnulis pilnas.
+B: Tai todėl nemiegojau.
+A: Ir šunys visą naktį kaukė.
+B: Ne šunys, čia kaimynas dainavo.
+then: home
+
+# young people
+
+== topic A=young B=young
+A: Šeštadienį pas Laurą vakarėlis.
+B: Kas ten bus?
+A: Visa klasė. Ir Justas.
+B: Nu tai ir aš ateisiu.
+then: later
+
+== topic A=young B=young
+A: Matei mano naują tiktoką?
+B: Mačiau. Ko tu ten prie Žemaičio šoki?
+A: Ten šviesa gera.
+B: Žemaitis atrodė nepatenkintas.
+then: later
+
+== topic A=young B=young
+A: Ką veiksi po mokyklos?
+B: Į Vilnių, studijuot.
+A: O jei neįstosi?
+B: Vis tiek į Vilnių. Ką čia veiksiu?
+then: later
+
+== topic A=young B=young
+A: Mama telefoną atėmė.
+B: Už ką?
+A: Už matematiką.
+B: Tai matematika kalta, ne tu.
+A: Va, ir aš jai taip sakiau.
+then: home
+
+== topic A=young B=young A=m B=m
+A: Velnias, rytoj vėl kontrolinis.
+B: Iš ko?
+A: Iš chemijos. Nieko nemoku.
+B: Nusirašysi nuo Lino, kaip visada.
+then: home
+
+== topic A=young B=young A=m B=m night
+A: Po velnių, paskutinis autobusas nuvažiavo.
+B: Į Kauną?
+A: Ne, į mano kaimą.
+B: Tai miegosi pas mane ant sofos.
+then: home
+
+# old and young
+
+== topic A=old B=young
+A: Tu čia Jonaitienės anūk{as|ė}?
+B: Taip, atvažiavau pas močiutę.
+A: Kaip užaugai! Atsimenu tave dar vežimėly.
+B: Jūs jau treči{as|a} šiandien taip sakot.
+then: later
+
+== topic A=old B=young
+A: Gal padėsi krepšį iki laiptinės panešt?
+B: Žinoma, duokit.
+A: Ačiū, vaikeli. Sunkus kaip nelaimė.
+B: Ką jūs ten pripirkot?
+A: Kopūstų. Raugsiu.
+then: home
+
+== topic A=young B=old
+A: Jūs vis dar kasdien į sodą vaikštot?
+B: O kaip kitaip? Kas viską prižiūrės?
+A: Toli gi, kokie trys kilometrai.
+B: Tai ir gerai, kol kojos neša.
+then: home
+
+== topic A=old B=young
+A: Kaip mokslai, vaikeli?
+B: Gerai, šiemet baigiu gimnaziją.
+A: O paskui kur?
+B: Gal į Kauną, į mediciną.
+A: Va, bus savas gydytojas Raseiniuose.
+B: Jei grįšiu, pirmiausia jus apžiūrėsiu.
+then: later
+
+== topic A=old B=young
+A: Ir gatvėj su tuo telefonu eini?
+B: Žinutę rašau, tuoj baigsiu.
+A: Mes jaunystėj laiškus rašydavom.
+B: Ir kiek laukdavot atsakymo?
+A: Savaitę. Ir būdavo ko laukt.
+then: later
+
+# companions
+
+== topic comp
+A: Lėčiau, aš nespėju.
+B: Tai mažiau rūkyk.
+A: Aš jau dveji metai nerūkau.
+B: Tai mažiau kotletų.
+
+== topic comp
+A: Palauk, ar duris užrakinau?
+B: Užrakinai, mačiau.
+A: Tikrai?
+B: Tikrai. Tu kiekvieną kartą klausi.
+
+== topic comp evening
+A: Ką vakare veiksim?
+B: Gal kokį filmą pažiūrėsim.
+A: Tu vėl per pirmas dešimt minučių užmigsi.
+B: Tai ir gerai, tau pultas liks.
+then: home
+
+== topic comp shop
+A: Sąrašą pasiėmei?
+B: Kokį sąrašą?
+A: Tą, ant šaldytuvo.
+B: Nu tai jis ant šaldytuvo ir liko.
+then: shop
+
+== topic meet
+A: Kur taip skubi?
+B: Į banką, kol neuždarė.
+A: Tai jau penkiolika minučių liko.
+B: Va, todėl ir skubu.
+then: hurry
+
+== topic meet B=m
+A: Ko čia stovi?
+B: Žmonos laukiu. Į parduotuvę užėjo, sakė, minutei.
+A: Ir kiek jau?
+B: Pusvalandis. Minutė dar nesibaigė.
+then: shop
+
+== topic
+A: Užsirašiau į sporto klubą.
+B: Tu? Ir kiek kartų buvai?
+A: Vieną. Bet sumokėjau už metus.
+B: Tai jau beveik sportinink{as|ė}.
+then: later
+
+== topic
+A: Ką savaitgalį veiki?
+B: Pas uošvius, tvorą dažyt.
+A: Tai vėl be poilsio.
+B: Užtat uošvienė cepelinų išvirs.
+then: later
+
+== topic
+A: Paskolinsi dviratį sekmadieniui?
+B: Imk, tik padangas pripūsk.
+A: Abi nuleistos?
+B: Abi. Ir grandinė nukrinta. Bet šiaip važiuoja.
+then: later
+
+# parent (A) and kid (B)
+
+== topic kid cold
+A: Kepurę užsidėk.
+B: Man nešalta.
+A: Užsidėk, sakau.
+B: Tada ir tu užsidėk.
+
+== topic kid
+A: Ką šiandien mokykloj valgėt?
+B: Nežinau.
+A: Kaip nežinai?
+B: Nu, kažką rudą su padažu.
+then: home
+
+== topic kid autumn
+A: Kodėl kuprinė tokia sunki?
+B: Ten visi vadovėliai.
+A: Ir kas dar?
+B: Ir kaštonai. Bet tik truputis.
+
+== topic kid
+A: Kiek gavai už diktantą?
+B: Aštuonis.
+A: Visai neblogai.
+B: O Kajus gavo dešimt, nors nusirašė nuo manęs.
+then: home
+
+== topic kid snow
+A: Nesivoliok sniege, šlap{ias|ia} būsi.
+B: Aš sniego angelą darau.
+A: Tavo angelas paskui ant radiatoriaus džius.
+B: Tai ir gerai, bus šiltas angelas.
+then: home
+
+== topic kid
+A: Sakyk, ko norėsi per gimtadienį.
+B: Šuniuko.
+A: O be šuniuko?
+B: Dviejų šuniukų.
+then: home
+
+== topic kid shop
+A: Saldainių nepirksim, nė neprašyk.
+B: Aš ir neprašau.
+A: Tai gerai.
+B: Aš tik sakau, kad jie akcijoj.
+then: shop
+
+== topic kid evening
+A: Namie iškart į vonią.
+B: Galima po multiko?
+A: Po multiko bus dar vienas multikas.
+B: Ne, tik vienas. Prisiekiu.
+then: home
+
+== topic kid rain
+A: Kur tavo skėtis?
+B: Mokykloj pamiršau.
+A: Jau trečias šį mėnesį.
+B: Tai ir neverta naujo pirkt.
+then: home
+
+== topic kid morning
+A: Greičiau, į mokyklą pavėluosim.
+B: Raištelis atsirišo.
+A: Tai rišk greičiau.
+B: Tu užrišk, tu greičiau moki.
+then: late
+
+== topic kid summer
+A: Ledų nori?
+B: Noriu! Dviejų rutulių.
+A: Vieno.
+B: Tada didelio.
+then: shop
+
+== topic kid
+A: Kodėl močiutei nepaskambinai?
+B: Ji vis klausia, ar valgau.
+A: Tai pasakyk, kad valgai.
+B: Tada klausia, ką valgau.
+then: home
+
+== topic kid
+A: Savaitgalį pas senelius važiuojam.
+B: Ar ten bus internetas?
+A: Bus vištos, karvė ir senelis.
+B: Tai ne internetas.
+then: home
+
+# more anyday talk
+
+== topic
+A: Tu irgi tą serialą žiūri?
+B: Kurį? Jų dabar dešimt.
+A: Tą, kur visi vienas kitą apgaudinėja.
+B: Tai jie visi tokie.
+then: home
+
+== topic
+A: Loterijos bilietą nusipirkau.
+B: Ir kiek laimėjai?
+A: Dar vieną bilietą.
+B: Nu, bent ne nuostolis.
+then: shop
+
+== topic
+A: Vėl dietą pradėjau.
+B: Kelintą šiemet?
+A: Šitą tai rimtai.
+B: Tai ko su spurga rankoj?
+then: later
+
+== topic
+A: Matei, kiek dabar kirpykloj kainuoja?
+B: Kiek?
+A: Dvidešimt eurų.
+B: Tai aš jau treti metai <pats|pati> kerpuosi.
+A: Matosi.
+then: later
+
+== topic
+A: Tavo sūnus vis dar Airijoj?
+B: Airijoj. Sako, lyja ten kaip pas mus.
+A: Tai ko ten sėdi?
+B: Algos ne kaip pas mus.
+then: home
+
+== topic
+A: Mašiną nusipirkai?
+B: Ne naują, iš Vokietijos.
+A: Kiek jai metų?
+B: Kaip mano dukrai, penkiolika.
+A: Nu, dar jauna.
+then: later
+
+== topic
+A: Šiandien pirmą kartą per savaitę išsimiegojau.
+B: Kas atsitiko?
+A: Vaikai pas senelius.
+B: Tai ko čia stovi, eik dar pamiegok.
+then: home
+
+== topic
+A: Matei skelbimą ant laiptinės durų?
+B: Apie susirinkimą?
+A: Jo. Stogą remontuos.
+B: Remontuos. Už mūsų pinigus, kaip visada.
+then: home
+
+== topic
+A: Kaip tavo nauja virtuvė?
+B: Graži. Tik dabar gaila joje virt.
+A: Tai ką valgot?
+B: Picas iš Maximos.
+then: shop
+
+== topic
+A: Ko vis į telefoną žiūri?
+B: Siuntinio laukiu.
+A: Iš kur?
+B: Iš Kinijos. Jau trečia savaitė.
+A: Tai dar savaitę žiūrėsi.
+then: later

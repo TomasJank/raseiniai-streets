@@ -1,0 +1,508 @@
+# Town topics: gossip about what the player did, running rumours, places.
+
+# ---------- theft ----------
+== topic ev:theft
+then: home
+A: Girdėjai? Kažkas mašiną nuvarė, tiesiai iš gatvės.
+B: Iš gatvės? Prie visų akių?
+A: Prie visų. Įsėdo ir nuvažiavo, kaip savo.
+B: Tai einu patikrint, ar maniškė dar kieme stovi.
+
+== topic ev:theft A=old
+A: Sako, vėl mašiną pavogė.
+B: Girdėjau. Šeimininkas tik į parduotuvę buvo užėjęs.
+A: Anais laikais mašiną turėjo tik pirmininkas.
+B: Ir tos niekas neliesdavo. Visi žinojo, kieno.
+
+== topic ev:theft A=young
+A: Girdėjai, kažkas mašiną nuvarė?
+B: Girdėjau. Sako, net be rakto užvedė.
+A: Tai kad raktelis viduj buvo paliktas.
+B: Nu, tai čia jau ne vagis kaltas.
+
+== topic saw:theft
+then: cops
+A: Ar tu matei? Įsėdo ir nuvažiavo!
+B: Mačiau. Maniau, kad jo mašina.
+A: Ir aš taip maniau, kol šeimininkas neišbėgo.
+B: Reikės policijai papasakot, ką matėm.
+
+# ---------- busted ----------
+== topic ev:busted
+then: cops
+A: Girdėjai? Pagavo tą, kuris po miestą siautė.
+B: Pagaliau. Kur pagavo?
+A: Sako, pats į tvorą įvažiavo. Liko tik surakint.
+B: Tai bent policijai mažiau darbo.
+
+== topic ev:busted A=old
+A: Girdėjai, sučiupo tą siautėtoją?
+B: Girdėjau. Sako, dabar pasėdės.
+A: Anais laikais tėvas diržu būtų išauklėjęs.
+B: Ir sėdėt nereikėtų, ir mokesčių nereikėtų.
+
+== topic ev:busted A=young
+A: Matei filmuką? Pagavo tą durnių.
+B: Mačiau, visas Raseinių feisbukas dalijasi.
+A: Policininkas jį taip gražiai ant kapoto paguldė.
+B: Va, pagaliau ir mūsų policija išgarsės.
+
+== topic saw:busted
+then: home
+A: Va tai bent! Surakino tiesiai prieš mūsų akis.
+B: Vis<as|a> drebu. Kaip filme.
+A: Matei jo veidą? Visai jaunas.
+B: Jaunas, o jau tokių durnių pridarė.
+
+# ---------- escaped ----------
+== topic ev:escaped
+then: cops
+A: Girdėjai, policija vijosi kažkokį ir pametė?
+B: Sako, net trys mašinos vijosi.
+A: Trys? Tai pusė Raseinių policijos.
+B: O jis vis tiek pabėgo. Gėda ir tiek.
+
+== topic ev:escaped A=young
+A: Girdėjai, tas kaunietis vis dar nepagautas?
+B: Nepagautas. Sako, sraigtasparnį iš Kauno kvietė.
+A: Sraigtasparnį? Dėl Raseinių?
+B: Nu, gal ir ne sraigtasparnį. Bet droną tai tikrai.
+
+== topic ev:escaped A=old
+A: Kas per laikai, vieno durniaus pagaut nebegali.
+B: Anksčiau milicija per dvi minutes būtų sugavusi.
+A: Tai kad mašinos dabar greitos, ne moskvičiai.
+B: Tai tegu ir policijai greitesnių nuperka.
+
+== topic saw:escaped
+then: hurry
+A: Matei? Pralėkė pro šalį, o policija paskui!
+B: Mačiau. Jis į kiemus, o jie tiesiai.
+A: Tai kur jie dabar važiuoja?
+B: Kur važiuoja, ten jo ir nėra.
+
+# ---------- redlight ----------
+== topic ev:redlight
+A: Girdėjai, kažkas per raudoną lėkė?
+B: Pas mus? Pas mus gi tų šviesoforų beveik nėra.
+A: Užtat jis rado vieną ir per jį pralėkė.
+B: Taiklus žmogus, nieko nepasakysi.
+
+== topic ev:redlight A=old
+A: Sako, vėl kažkas per raudoną važiavo.
+B: Jaunimas. Jiems šviesoforas tik papuošimas.
+A: Aš per raudoną net pėsči<as|a> neinu.
+B: Ir teisingai. Ilgiau gyvensi.
+
+== topic saw:redlight
+then: hurry
+A: Matei? Raudona dega, o jis kaip niekur nieko!
+B: Mačiau. Gerai, kad ant perėjos dar nebuvau užėj<ęs|usi>.
+A: Tai ką, dabar ir per žalią bijot reikės?
+B: Dabar žiūrėsiu į abi puses, kokia bebūtų šviesa.
+
+# ---------- runover ----------
+== topic ev:runover
+A: Girdėjai? Kažkas žmogų partrenkė.
+B: Dieve. Gyvas?
+A: Gyvas. Sako, atsistojo ir dar keikėsi.
+B: Nu, jei keikiasi, tai sveikas.
+
+== topic ev:runover A=old
+then: home
+A: Sako, prie perėjos žmogų partrenkė.
+B: Baisu jau iš namų išeit.
+A: Anais laikais vaikai gatvėj kamuolį spardydavo.
+B: O dabar ir suaugęs per gatvę bijo.
+
+== topic ev:runover A=young
+A: Girdėjai, žmogų partrenkė ir net nesustojo?
+B: Girdėjau. Sako, dar ir per gėlyną nuvažiavo.
+A: Per tą prie aikštės? Ten ką tik tulpes sodino.
+B: Tai nei tulpių, nei sąžinės.
+
+== topic saw:runover
+then: cops
+A: Viešpatie, matei? Tiesiai į žmogų!
+B: Mačiau. Net kojos linksta.
+A: Ar jis keliasi? Gal greitąją kviest?
+B: Keliasi, keliasi. Kviesk ir greitąją, ir policiją.
+
+# ---------- fight ----------
+== topic ev:fight
+then: home
+A: Girdėjai, kažkoks durnius gatvėj žmones mušė?
+B: Girdėjau. Sako, be jokios priežasties.
+A: Kažkas jau policiją iškvietė.
+B: Vis tiek aš šiandien namie pasėdėsiu.
+
+== topic ev:fight A=old
+A: Sako, vėl peštynės gatvėje.
+B: Girdėjau. Vienam net akinius sudaužė.
+A: Anais laikais muštis eidavo už daržinės.
+B: Ir paskui kartu alų gerdavo.
+
+== topic ev:fight A=young
+A: Girdėjai apie peštynes?
+B: Girdėjau. Sako, vienas penkis paguldė.
+A: Penkis? Man sakė, kad du.
+B: Iki vakaro bus dešimt, pamatysi.
+
+== topic saw:fight
+then: hurry
+A: Matei? Priėjo ir trenkė žmogui, be jokio žodžio!
+B: Mačiau. Net telefoną iš rankų išmečiau.
+A: Kas nors policiją kvietė?
+B: Kvietė. Tik eikim iš čia, kol ir mums neužvažiavo.
+
+# ---------- clubfight ----------
+== topic ev:clubfight !weekend
+A: Girdėjai, L klube vėl muštynės buvo?
+B: Kaip kiekvieną šeštadienį.
+A: Kad šiandien ne šeštadienis.
+B: Tai jau ir darbo dienom mušasi. Progresas.
+
+== topic ev:clubfight A=young
+then: club
+A: Matei filmuką iš L klubo?
+B: Mačiau. Apsauginis per visą barą skrido.
+A: Sako, net diskžokėjui kliuvo.
+B: Tai dėl to muzika ir nutilo.
+
+== topic ev:clubfight A=old
+A: Vėl tame klube mušėsi.
+B: Kas ten naktį gero bus.
+A: Mes kultūros namuose tik šokdavom.
+B: Šokdavom, šokdavom. Kol Betygalos vyrai neatvažiuodavo.
+
+== topic saw:clubfight
+then: home
+A: Matei? Abu pro duris išvirto, tiesiai ant šaligatvio!
+B: Mačiau. Apsauga net nespėjo.
+A: Kažkas jau filmuoja.
+B: Ryt visas miestas žiūrės. Einam, kol ir mūsų nenufilmavo.
+
+# ---------- sunk ----------
+== topic ev:sunk
+A: Girdėjai? Kažkas su mašina į vandenį nuvažiavo.
+B: Į vandenį? Kaip?
+A: Nežinau kaip, bet tik stogas kyšojo.
+B: Tai dabar žuvys važinės.
+
+== topic ev:sunk A=old
+A: Sako, mašina į vandenį įlėkė.
+B: Girdėjau. Sako, narai iš Kauno atvažiavo.
+A: Narai? Mūsų vyrai su traktorium per valandą ištrauktų.
+B: Ištrauktų. Tik pirma po alų išgertų.
+
+== topic ev:sunk A=young
+A: Matei nuotrauką? Mašina vandeny, tik stogas matosi.
+B: Mačiau. Jau ir juokelių pridarė.
+A: Rašo, kad čia naujas Raseinių povandeninis laivas.
+B: Nu, bent kuo nors išgarsėsim.
+
+== topic saw:sunk
+then: cops
+A: Tu matei? Tiesiai į vandenį, net purslai lėkė!
+B: Mačiau! Ar išlipo kas?
+A: Išlipo, išplaukė ir nubėgo.
+B: Šlapias, bet laisvas. Kol kas.
+
+# ---------- wanted ----------
+== topic wanted
+then: hurry
+A: Girdi sirenas?
+B: Girdžiu. Vėl kažką gaudo.
+A: Kad tik ne pro čia lėktų.
+B: Einam toliau nuo kelio, dėl visa ko.
+
+== topic wanted A=old
+then: home
+A: Vėl tos sirenos. Visą dieną kaukia.
+B: Gaudo kažką.
+A: Anksčiau sirenas tik per gaisrus girdėdavom.
+B: Dabar čia kaip Kaune.
+
+== topic wanted A=young
+then: cops
+A: Klausyk, sirenos! Gal einam pažiūrėt?
+B: Tu durn{as|a}? O jei pro mus atlėks?
+A: Tai nufilmuosim.
+B: Nufilmuosi, kai ant kapoto užskrisi.
+
+== topic wanted night
+then: home
+A: Naktį sirenos. Čia jau nebe Raseiniai.
+B: Sako, iš pat vakaro kažkokį gaudo.
+A: Ir vis nepagauna?
+B: Pagaus. Benzinas baigsis anksčiau nei policijos kantrybė.
+
+# ---------- rumour: Rimas is getting married ----------
+== topic !f:rimo_vestuves
+set: rimo_vestuves 900
+A: Girdėjai? Rimas iš Dubysos gatvės veda!
+B: Rimas? Tas amžinas viengungis?
+A: Tas pats. Sako, rado kažkokią iš Jurbarko.
+B: Nu, sulaukė žmogus savo laimės.
+
+== topic f:rimo_vestuves !f:rimo_vestuves2
+set: rimo_vestuves2 900
+A: Sako, Rimas vestuvėms visą kultūros centrą užsakė.
+B: Visą? Kiek ten svečių bus?
+A: Sako, trys šimtai. Ir orkestras iš Kauno.
+B: Tai iš kur pas jį tiek pinigų?
+
+== topic f:rimo_vestuves2 !f:rimo_vestuves3
+set: rimo_vestuves3 900
+A: Tai girdėjai? Rimas loterijoj milijoną laimėjo.
+B: Va, tai iš kur tos vestuvės.
+A: Ir nuotaka, sako, tik po to atsirado.
+B: Nu, meilė meile, o milijonas milijonu.
+
+== topic f:rimo_vestuves3
+then: shop
+A: Sutikau Rimą prie Norfos.
+B: Na, ir kada vestuvės? Su tuo milijonu?
+A: Jokių vestuvių. Kaimynę į Jurbarką pavežė, ir tiek.
+B: O visas miestas jį jau ir vedė, ir praturtino.
+
+# ---------- rumour: the stork nest ----------
+== topic !f:gandralizdis
+set: gandralizdis 900
+A: Girdėjai, elektrikai nori gandralizdį nuo stulpo nukelt?
+B: Tą prie Stonų gatvės? Ten gandrai kasmet grįžta.
+A: Sako, laidams trukdo.
+B: Tai gandrai jiems trukdo, o ne jie gandrams?
+
+== topic f:gandralizdis !f:gandralizdis2
+set: gandralizdis2 900
+A: Girdėjai, dėl to gandralizdžio jau parašus renka?
+B: Parašus? Ir kiek pririnko?
+A: Sako, jau tris šimtus. Ir mokykla prisidėjo.
+B: Už gandrus daugiau pasirašė nei rinkimuose balsavo.
+
+== topic f:gandralizdis2 !f:gandralizdis3
+set: gandralizdis3 900
+A: Sako, dėl gandralizdžio jau ministrui į Vilnių rašė.
+B: Ministrui? Dėl gandro?
+A: O ką, gandras irgi raseiniškis.
+B: Tai gal ir į tarybą jį išrinkim.
+
+== topic f:gandralizdis3
+A: Tai ką, nukėlė tą gandralizdį?
+B: Ne, palieka. Dar ir naują stulpą šalia pastatė.
+A: Matai, ką žmonės gali, kai susivienija.
+B: O gandrai pavasarį grįš ir nieko nežinos.
+
+# ---------- rumour: a new big store ----------
+== topic !f:parduotuve
+set: parduotuve 1200
+A: Girdėjai, prie Jurbarko gatvės kažką didelio statys?
+B: Girdėjau. Sako, naują prekybos centrą.
+A: Dar vieną? Ir taip Maxima, Norfa, IKI, Lidlas.
+B: Nu, raseiniškiai mėgsta pasirinkt.
+
+== topic f:parduotuve !f:parduotuve2
+set: parduotuve2 1200
+A: Sako, prie Jurbarko gatvės Akropolį statys.
+B: Akropolį? Raseiniuose?
+A: Su čiuožykla ir kinu. Pusbrolis sakė.
+B: Tavo pusbrolis ir pernai baseiną žadėjo.
+
+== topic f:parduotuve2 !f:parduotuve3
+set: parduotuve3 1200
+A: Sako, prie Jurbarko gatvės dar ir oro uostą žada.
+B: Oro uostą? Vakar dar tik prekybos centras buvo.
+A: Ir tas bus. Ir kinas, ir čiuožykla.
+B: Tai Raseiniai greit didesni už Kauną bus.
+
+== topic f:parduotuve3
+then: shop
+A: Nuėjau pažiūrėt, ką ten prie Jurbarko gatvės stato.
+B: Na, ir? Oro uostą?
+A: Plovyklą. Prie degalinės.
+B: Nu, irgi pramoga. Sekmadieniais važiuosim.
+
+# ---------- rumour: the pothole on Kalno ----------
+== topic street:kalno !f:duobe
+set: duobe 900
+A: Matei tą duobę prie posūkio? Vakar tokios nebuvo.
+B: Mačiau. Vienas jau ratą joje paliko.
+A: Ir niekas nelopo.
+B: Užlopys, kai autobusas į ją įkris.
+
+== topic f:duobe !f:duobe2
+set: duobe2 900
+A: Girdėjai apie tą duobę Kalno gatvėj?
+B: Girdėjau. Sako, jau antys joje plaukioja.
+A: Antys? Gal dar ir žuvų prileido?
+B: Žuvų dar ne. Bet meškeriotojas jau sėdi.
+
+== topic f:duobe2 !f:duobe3
+set: duobe3 900
+A: Sako, Kalno gatvės duobėj kažkas eglutę pasodino.
+B: Eglutę? Tai ten jau Kalėdos.
+A: Ir lemputes užkabino. Vaikai fotografuojasi.
+B: Tai dabar turim dvi miesto egles.
+
+== topic f:duobe3
+A: Tai užlopė tą duobę Kalno gatvėj.
+B: Užlopė? Taip greitai?
+A: Kai televizija atvažiavo, tai per valandą.
+B: Reikės ir prie mano namo televiziją pasikviest.
+
+# ---------- rumour: the runaway goat ----------
+== topic !f:ozka
+set: ozka 900
+A: Nematei ožkos? Kaimynės ožka vėl pabėgo.
+B: Ožkos? Mieste?
+A: Nuo Žvyryno gatvės. Virvę nugraužė.
+B: Tai ieškok ten, kur kas nors daržą turi.
+
+== topic f:ozka !f:ozka2
+set: ozka2 900
+A: Girdėjai, ožka po miestą vaikšto?
+B: Mačiau ją prie Norfos. Stovėjo prie durų kaip pirkėja.
+A: Ir ką, įėjo?
+B: Durys pačios atsidarė, tai ir įėjo. Tiesiai prie kopūstų.
+
+== topic f:ozka2 !f:ozka3
+set: ozka3 900
+A: Sako, ta ožka jau ant Žemaičio paminklo užlipo.
+B: Ant paminklo? Prie meškos?
+A: Prie pat meškos. Stovi ir žiūri į visus iš aukšto.
+B: Žemaitiška ožka. Užsispyrusi kaip mes visi.
+
+== topic f:ozka3
+then: home
+A: Tai pagavo tą ožką?
+B: Pagavo. Pati namo parėjo, kai sutemo.
+A: Visas miestas gaudė, o ji pati.
+B: Protingesnė už mus visus.
+
+# ---------- rumour: a car thief gang ----------
+== topic ev:theft !f:gauja
+set: gauja 600
+then: home
+A: Ta mašinų vagystė, sako, ne pirma.
+B: Kaip tai ne pirma?
+A: Sako, visa gauja iš Kauno važinėja.
+B: Tai savo mašiną šiandien į garažą pasistatysiu.
+
+== topic f:gauja !f:gauja2
+set: gauja2 900
+A: Sako, ta gauja jau dešimt mašinų nuvarė.
+B: Dešimt? Ryte buvo viena.
+A: Kol žinia nuo Maximos iki turgaus nueina, ir dešimt.
+B: Iki vakaro visas Raseinių mašinas išvarys.
+
+== topic f:gauja2
+A: Kaimynas dėl tų vagių ratus į butą parsinešė.
+B: Ratus? Į butą?
+A: Sako, be ratų tikrai nenuvarys.
+B: Užtat ir pats niekur nenuvažiuos.
+
+# ---------- places ----------
+== topic stop
+then: bus
+A: Tvarkaraštį vėl pakeitė.
+B: Vėl? Ką tik senąjį išmokau.
+A: Dabar paskutinis į Kauną dar anksčiau.
+B: Tai po šešių iš Raseinių jau neišvažiuosi.
+
+== topic stop cold A=old
+then: bus
+A: Suolelis toks šaltas, kad per paltą jaučiu.
+B: Imkit, pasidėkit mano kuprinę.
+A: Nereikia, vaikeli, autobusas tuoj atvažiuos.
+B: Tuoj tai pagal tvarkaraštį. O tikrai tai kas žino.
+
+== topic stop rain
+then: bus
+A: Stogelis kiauras, ant galvos laša.
+B: Stok į kampą, ten sausiau.
+A: Kampe jau dvi močiutės ir šuo.
+B: Tai glauskis, bent šilčiau bus.
+
+== topic shop
+then: shop
+A: Lidle vėl itališka savaitė.
+B: Tai ką, makaronų nusipirkai?
+A: Ne, kažkokį sūrį. Nežinau, kaip jį valgyt.
+B: Su duona, kaip ir visus kitus.
+
+== topic shop
+then: shop
+A: Norfoj kasininkė naują kasą atidarė, vos užėjau.
+B: Tau sekasi. Aš vakar pusvalandį eilėj stovėjau.
+A: Gal ji mane pažįsta.
+B: Visi tave pažįsta. Todėl ir nori greičiau išleist.
+
+== topic shop morning
+then: work
+A: IKI savitarnos kasoj vėl kažką ne taip nuskenavau.
+B: Ir atėjo ta pardavėja su raktu?
+A: Atėjo. Žiūrėjo į mane kaip į vagį.
+B: Nieko, aš ten kiekvieną kartą vagis.
+
+== topic center
+then: work
+A: Ko čia vaikai prie Žemaičio būriuojasi?
+B: Prie meškos fotografuojasi. Jai jau nosis nublizginta.
+A: Sako, patrynus laimė būna.
+B: Einam ir mes patrinsim. Gal algą pakels.
+
+== topic center weekend day
+then: shop
+A: Aikštėj vėl kažkokia mugė.
+B: Medus, sūriai, vilnonės kojinės. Kaip visada.
+A: Gal paragaut?
+B: Paragaut tai galima. Pirkt jau kita kalba.
+
+== topic center night
+then: home
+A: Vakare aikštė tuščia kaip dykuma.
+B: Tik Žemaitis, balandžiai ir mes.
+A: Gal einam kur nors pasėdėt?
+B: Kur tu čia pasėdėsi, viskas jau uždaryta.
+
+== topic club night
+then: club
+A: Ar šiandien ten kas nors naujo groja?
+B: Tas pats diskžokėjas, tos pačios dainos.
+A: Tai einam ar ne?
+B: Nu, jau atėjom, tai einam.
+
+== topic club night A=young
+then: club
+A: Apsauginis manęs vėl neįleis.
+B: O kodėl?
+A: Praeitą kartą ant baro užlipau.
+B: Tai šiandien stovėk kampe tyl{us|i} ir graž{us|i}.
+
+== topic club night
+then: club
+A: Lauke eilė, o viduj pusiau tuščia.
+B: Specialiai laiko, kad atrodytų populiaru.
+A: Raseiniuose? Čia visi vieni kitus pažįsta.
+B: Užtat ir stovim, kad visi pamatytų.
+
+== topic street:dominikonu day
+then: work
+A: Prie klubo ryte vėl šukės ant šaligatvio.
+B: Penktadienis buvo. Kas savaitę tas pats.
+A: Kad bent kas susišluotų.
+B: Sušluos. Kai pirmadienis ateis.
+
+== topic street:vytauto-didziojo
+then: later
+A: Parke voverės visai įžūlios pasidarė.
+B: Iš rankų riešutus ima.
+A: Viena man vakar į kišenę įlindo.
+B: Vadinasi, žinojo, kur riešutai.
+
+== topic street:kestucio
+A: Kęstučio gatvėj vėl kažkas kelio ženklą nuvertė.
+B: Turbūt tas pats, kuris naktim lekia.
+A: O gal fūra kokia.
+B: Fūra ar durnius, ženklui vis tiek.

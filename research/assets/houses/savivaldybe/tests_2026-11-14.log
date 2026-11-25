@@ -1,0 +1,32 @@
+== facades
+noConsoleErrors {"ok":true}
+errors []
+styKeys {"ok":true,"bad":[],"unresolvedLook":0,"lookCount":472,"atlas":[2048,512]}
+detailCounts {"ok":true,"counts":{"balc":310,"chim":900,"dormer":239,"shop":4}}
+drawCallsAndTris {"ok":true,"drawCalls":8,"extraTris":50658,"names":["fx_balc:310","fx_chim:900","fx_dormB:239","fx_dormR:239","fx_shop:4","fx_fascia:4","fx_cerkve:1","fx_culture:1"]}
+landmarks {"ok":true,"tris":{"church":1066,"cerkve":732,"culture":2526.6666666666665,"maxima":1103.3333333333333}}
+shots church church2 cerkve cerkve_far culture maxima facade_panel facade_plank facade_silicate facade_redbrick detail_balc detail_shop detail_dormer detail_chim
+PASS
+== solid
+== streets
+built {"looks":[["c2936",true],["c2930",true],["c2940",true],["c2932",true],["c2924",true],["c2933",true],["c2926",true],["c2939",true],["c2943",true],["c2937",true],["c7174",true],["c2657",true],["c2659",true],["c2662",true],["c8247",true],["c2668",true],["c2683",true],["c2687",true],["c2678",true]
+pushOut {"pushed":2175,"bad":[]}
+crowd boksto {"peds":33,"solidsNear":10,"wallsNear":0,"samples":198780,"worst":null}
+crowd dominikonu {"peds":33,"solidsNear":30,"wallsNear":40,"samples":593970,"worst":null}
+crowd dubysos {"peds":34,"solidsNear":1,"wallsNear":33,"samples":20090,"worst":null}
+crowd gintaro {"peds":33,"solidsNear":10,"wallsNear":112,"samples":203430,"worst":null}
+crowd jurbarko {"peds":35,"solidsNear":2,"wallsNear":192,"samples":39892,"worst":null}
+crowd kalno {"peds":33,"solidsNear":8,"wallsNear":1,"samples":158752,"worst":null}
+crowd kestucio {"peds":33,"solidsNear":28,"wallsNear":9,"samples":558796,"worst":null}
+crowd maironio {"peds":33,"solidsNear":30,"wallsNear":58,"samples":594000,"worst":null}
+crowd stonu {"peds":33,"solidsNear":8,"wallsNear":78,"samples":158400,"worst":null}
+crowd vaizganto {"peds":33,"solidsNear":34,"wallsNear":47,"samples":687616,"worst":null}
+crowd vilniaus {"peds":33,"solidsNear":24,"wallsNear":37,"samples":478200,"worst":null}
+crowd vytauto-didziojo {"peds":34,"solidsNear":23,"wallsNear":100,"samples":459563,"worst":null}
+crowd zemaiciu {"peds":34,"solidsNear":13,"wallsNear":13,"samples":265200,"worst":null}
+crowd zvyryno {"peds":34,"solidsNear":30,"wallsNear":42,"samples":612000,"worst":null}
+errors []
+PASS boksto dominikonu dubysos gintaro jurbarko kalno kestucio maironio stonu vaizganto vilniaus vytauto-didziojo zemaiciu zvyryno
+== solid (re-run with goto timeout 0; the first run timed out loading under load 40-50)
+all passed (7 PASS lines incl. peds clear of solids, walking into each new solid 806/810, no page errors)
+== test_lmcivic b1 b2: PASS 14 checks; on the page with the addBuilding skip disabled: 'nothing else drawn' fails for both (20 and 7 vertices)

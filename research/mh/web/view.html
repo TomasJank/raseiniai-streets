@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Character viewer</title>
+<style>html,body{margin:0;height:100%;background:#cfd6dc;overflow:hidden}canvas{display:block}
+#info{position:fixed;left:12px;top:10px;font:13px system-ui,sans-serif;color:#223}</style>
+<div id="info">drag to turn · scroll to zoom · right-drag to pan</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+// One exported person, turnable, drawn with the game's material treatment (review.html). view.html?f=glb_npc/gvidas_00.glb
+// Serve research/mh: python3 -m http.server 8818
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const file = new URLSearchParams(location.search).get('f') || 'glb_npc/gvidas_00.glb';
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdde8f2, 0x6d6a52, 2.6));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6);
+sun.position.set(2, 4, 3);
+scene.add(sun);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('../' + file);
+let cape = null;
+g.scene.traverse(o => { if (!o.isMesh) return;
+  const name = o.name + ' ' + (o.material.name || ''), card = /hair|brow|lash/i.test(name), src = o.material;
+  const mat = new THREE.MeshLambertMaterial({map: src.map, color: src.color, alphaTest: card ? .5 : 0, side: card ? THREE.DoubleSide : THREE.FrontSide});
+  if (!/eye/i.test(name)) mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=pow(diffuseColor.rgb,vec3(.6))*1.5;'); };
+  // the fire cape glows and its lava creeps down, as gvidas.js does in the game
+  if (/firecape/.test(name)) { src.map.wrapT = THREE.RepeatWrapping; src.map.needsUpdate = true; mat.emissive.setRGB(1, 1, 1); mat.emissiveMap = src.map; mat.emissiveIntensity = .45; cape = src.map; }
+  o.material = mat; o.frustumCulled = false; });
+scene.add(g.scene);
+const box = new THREE.Box3().setFromObject(g.scene), H = box.max.y - box.min.y;
+controls.target.set(0, box.min.y + H * .55, 0);
+camera.position.set(H * .6, box.min.y + H * .65, H * 1.9);
+controls.update();
+const size = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+addEventListener('resize', size); size();
+// for scripted shots: put the camera at x y z, looking at the head
+window.cam = (x, y, z) => { controls.target.set(0, box.max.y - .15, 0); camera.position.set(x, box.max.y - .1 + y, z); controls.update(); };
+window.model = g.scene;
+window.ready = true;
+let t = performance.now();
+renderer.setAnimationLoop(now => { if (cape) cape.offset.y = (cape.offset.y + (now - t) / 1000 * .05) % 1; t = now; controls.update(); renderer.render(scene, camera); });
+</script>

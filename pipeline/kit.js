@@ -262,6 +262,143 @@ function kitHalfHip(B,v0,p,s,f){
 }
 // While a described house's walls are drawn: gable colour, no automatic chimney/dormers, wing roofs, and where its triangles start.
 // Its parts are added once the whole building is drawn (facadeRec), on the OSM outline, so outlines split into rectangles work too.
+// ---------- kit defaults: rules for the houses nobody described (Phase 2 of reports/Better houses without memory cost.md) ----------
+// Windows per wall n = round(L / 4.2) (fitted to the walls of the described houses; one per 3.2 m bay was 0.7 too many on average),
+// sheds floor(L / 5), garages none. One-storey walls (winFix sizes their windows in metres) spread n windows by widening the atlas
+// bay: no new triangles. Taller walls keep their bays and blank the spare ones at one end: one quad more. Then an attic window in
+// each open gable of a house roof with room under it, a door and step on the long wall facing the street, garage doors, a shed door,
+// and barge boards and fascia on every pitched roof. Attic windows are atlas quads in the merged mesh (glow at night); doors, steps
+// and boards are quads of one instanced mesh without shadow. A house with a KIT entry keeps what it says and only gets the roof boards.
+// window.__kitNoDef turns all of it off (tests that compare against builds without it).
+const DEF={on:true,B:null,walls:new Map(),gab:new Map(),q:[],n:{}};
+const DEF_DOOR=[[.36,.23,.15],[.47,.33,.22],[.24,.17,.12],[.86,.86,.83],[.30,.34,.30],[.52,.22,.16],[.62,.6,.55]];
+const DEF_GAR=[[.34,.40,.31],[.40,.29,.2],[.5,.52,.51],[.47,.25,.18],[.32,.37,.43],[.74,.74,.71],[.26,.27,.26]];
+const defPick=(id,k,a)=>a[Math.floor(hash(id+k)*a.length)],defN=k=>DEF.n[k]=(DEF.n[k]||0)+1;
+// one instance: origin O, width vector X, height vector Y, outward unit normal Z, colour c (a quad is turned to face Z)
+function defInst(A,O,X,Y,Z,c){const f=(X[1]*Y[2]-X[2]*Y[1])*Z[0]+(X[2]*Y[0]-X[0]*Y[2])*Z[1]+(X[0]*Y[1]-X[1]*Y[0])*Z[2]<0?1:0;
+  A.push(O[0]+f*X[0],O[1]+f*X[1],O[2]+f*X[2],X[0]-2*f*X[0],X[1]-2*f*X[1],X[2]-2*f*X[2],Y[0],Y[1],Y[2],Z[0],Z[1],Z[2],c[0],c[1],c[2]);}
+// the walls addBuilding just drew for spec s (2 triangles per edge from v0, as the core draws them): window count rule, and a record
+// of each wall (ends, outward normal, top, window centres) for doors; null when the triangles are not where the core puts them
+function defWalls(B,v0,p,s){
+  const P=polyArea(p)>0?p.slice().reverse():p,n=P.length,yb=s.yb||0,h=(s.y0||0)+s.h,v1=Math.max(1,Math.round((h-yb)/3)),out=[];let t=v0;
+  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
+    if(t*3+2>=B.pos.length||Math.abs(B.pos[t*3]-a[0])>1e-3||Math.abs(B.pos[t*3+1]-yb)>1e-3||Math.abs(B.pos[t*3+2]-a[1])>1e-3)return null;
+    const ux=dx/L,uz=dz/L,T=t,st=B.sty?B.sty[T]:-1;let ta=yb,tb=yb;t+=6;
+    for(let v=T;v<T+6;v++)if(B.pos[v*3+1]>yb+1e-4){if((B.pos[v*3]-a[0])*ux+(B.pos[v*3+2]-a[1])*uz<L/2)ta=B.pos[v*3+1];else tb=B.pos[v*3+1];}
+    const w={a,b,L,u:[ux,uz],n:[-uz,ux],yb,ta,tb,wins:[],hw:0,masked:!(st>=0&&st<16)};out.push(w);
+    if(w.masked)continue;
+    const u1=Math.max(1,Math.round(L/3.2)),nn=s.gar?0:s.kind==='shed'?Math.floor(L/5):Math.max(1,Math.round(L/4.2)),one=B.uv[T*2]>=WIN_U/2;
+    if(nn===0){for(let v=T;v<T+6;v++)B.sty[v]=st+16;w.masked=true;defN('blankWall');continue;}
+    const bw=L/u1;w.hw=one?.65:.27*bw+.05;
+    if(!WIN_FIX[st]||v1>3||s.balcony===true||nn>=u1){for(let j=0;j<u1;j++)w.wins.push((j+.5)*bw);continue;}
+    if(one){for(let v=T;v<T+6;v++){const u=B.uv[v*2],o=u>=WIN_U/2?WIN_U:0;B.uv[v*2]=o+(u-o)*nn/u1;}
+      for(let j=0;j<nn;j++)w.wins.push((j+.5)*L/nn);defN('widened');continue;}
+    // taller walls: bays [0,nn) keep their windows, the spare ones at one end take the blank tiles
+    const end=hash(s.rid+'e'+i)<.5,s0=end?nn*bw:L-nn*bw,yt=q=>ta+(tb-ta)*q/L;let vt=0;
+    for(let v=T;v<T+6;v++){vt=Math.max(vt,B.uv[v*2+1]);const q=(B.pos[v*3]-a[0])*ux+(B.pos[v*3+2]-a[1])*uz;
+      if(end?q>L-1e-3:q<1e-3){B.pos[v*3]=a[0]+ux*s0;B.pos[v*3+2]=a[1]+uz*s0;if(B.pos[v*3+1]>yb+1e-4)B.pos[v*3+1]=yt(s0);B.uv[v*2]=s0/bw;}}
+    let tn=NOTONE;for(let k=B.tr.length-5;k>=0&&B.tr[k]>=v0;k-=5)if(B.tr[k]===T){tn=B.tr.slice(k+1,k+5);break;}
+    const sa=end?s0:0,sb=end?L:s0,c=[B.col[T*3],B.col[T*3+1],B.col[T*3+2]],nr=[B.nor[T*3],B.nor[T*3+1],B.nor[T*3+2]],Q=(q,y)=>[a[0]+ux*q,y,a[1]+uz*q],n0=B.pos.length/3;
+    B.cs=st+16;B.tn=tn;
+    addTri(B,Q(sa,yb),Q(sb,yb),Q(sb,yt(sb)),c,[sa/bw,0],[sb/bw,0],[sb/bw,vt],nr);addTri(B,Q(sa,yb),Q(sb,yt(sb)),Q(sa,yt(sa)),c,[sa/bw,0],[sb/bw,vt],[sa/bw,vt],nr);
+    B.cs=-1;B.tn=NOTONE;if(B.tx&&B.tx[T]!=null)for(let v=n0;v<n0+6;v++)B.tx[v]=B.tx[T];
+    for(let j=0;j<nn;j++)w.wins.push((end?j+.5:u1-nn+j+.5)*bw);defN('blankBays');}
+  return out;
+}
+// the pitched roof addBuilding just drew (recomputed as the core does, then found in B): barge boards on the gable rakes and fascia on
+// the eaves, hanging .18-.22 m below the roof edge; and the open gables of an undescribed house, for attic windows once it is whole
+function defRoof(B,v0,p,s,K){
+  if(!s.pitched||p.length!==4||s.tops||s.front||K&&K.halfHip)return;
+  const P=polyArea(p)>0?p.slice().reverse():p,[a,b,c,d]=pitchOrder(P,s),h=(s.y0||0)+s.h,shortL=Math.hypot(c[0]-b[0],c[1]-b[1]),run=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const rh=s.rh!=null?Math.min(s.rh,shortL*.7):Math.min(shortL*.42,s.kind==='church'?8:4),cx=(a[0]+b[0]+c[0]+d[0])/4,cz=(a[1]+b[1]+c[1]+d[1])/4,ux=(b[0]-a[0])/run,uz=(b[1]-a[1])/run;
+  const e=s.noEave?0:s.kind==='shed'?.25:.5,ye=h-e*rh/(shortL/2),k=s.hip?Math.min(shortL,run)/2:-e;
+  const grow=q=>{const rx=q[0]-cx,rz=q[1]-cz,su=Math.sign(rx*ux+rz*uz),sv=Math.sign(rz*ux-rx*uz);return[q[0]+e*(su*ux-sv*uz),ye,q[1]+e*(su*uz+sv*ux)];};
+  const [A2,B2,C2,D2]=[a,b,c,d].map(grow),mA=[(d[0]+a[0])/2,(d[1]+a[1])/2],mB=[(b[0]+c[0])/2,(b[1]+c[1])/2],rA=[mA[0]+ux*k,h+rh,mA[1]+uz*k],rB=[mB[0]-ux*k,h+rh,mB[1]-uz*k];
+  let ok=false;for(let v=v0,N=B.pos.length/3;v<N&&!ok;v++)ok=Math.abs(B.pos[v*3]-A2[0])<1e-3&&Math.abs(B.pos[v*3+1]-A2[1])<1e-3&&Math.abs(B.pos[v*3+2]-A2[2])<1e-3;
+  if(!ok)return;
+  const u=hash(s.rid+'bb'),col=u<.7?s.roof.map(x=>x*.62):u<.92?[.28,.2,.15]:[.78,.77,.73];
+  for(const [Pq,Q] of s.hip?[[A2,B2],[B2,C2],[C2,D2],[D2,A2]]:[[A2,B2],[C2,D2],[B2,rB],[rB,C2],[D2,rA],[rA,A2]]){
+    const dx=Q[0]-Pq[0],dz=Q[2]-Pq[2],l=Math.hypot(dx,dz);if(l<.05)continue;let nx=-dz/l,nz=dx/l;if(((Pq[0]+Q[0])/2-cx)*nx+((Pq[2]+Q[2])/2-cz)*nz<0){nx=-nx;nz=-nz;}
+    const t=Math.abs(Q[1]-Pq[1])>.05?.22:.15;defInst(DEF.q,[Pq[0]+nx*.02,Pq[1]+.03,Pq[2]+nz*.02],[dx,Q[1]-Pq[1],dz],[0,-t-.03,0],[nx,0,nz],col);defN('boards');}
+  if(K||s.hip||s.kind!=='house'||s.gar||rh<2.3||shortL<5.5||!(s.sty>=0))return;
+  const gc=s.gable||(s.wall2&&(s.yb||0)+.3+(s.band==null?3:s.band)<=h+.01?s.wall2:s.wall),wm=typeof texWall==='function'?texWall(s):-1,G=DEF.gab.get(s.rid)||[];
+  for(const [q1,q2,m,sg] of [[b,c,mB,1],[d,a,mA,-1]])G.push({q1,q2,m,o:[ux*sg,uz*sg],h,rh,W:shortL,sty:s.sty%16,gc,wm});
+  DEF.gab.set(s.rid,G);
+}
+// attic windows in the gables of a finished house: not between its rectangles, not over a wall a look left blank, where they fit
+function defAttic(id,pts){
+  const G=DEF.gab.get(id),Wl=DEF.walls.get(id);DEF.gab.delete(id);if(!G||!Wl)return;const B=DEF.B,same=(p,q)=>Math.abs(p[0]-q[0])<1e-3&&Math.abs(p[1]-q[1])<1e-3;
+  G.forEach((g,gi)=>{if(pip(g.m[0]+g.o[0]*.4,g.m[1]+g.o[1]*.4,pts))return;
+    const w=Wl.find(w=>same(w.a,g.q1)&&same(w.b,g.q2)||same(w.a,g.q2)&&same(w.b,g.q1));if(!w||w.masked)return;
+    const two=g.W>=8.5&&g.rh>=3.4&&hash(id+'a2'+gi)<.6,ww=two?.8:.9,room=y=>g.W/2*(1-(y-g.h)/g.rh)-.4;
+    let y0=g.h+.35,hd=1.15;if(room(y0+hd)<(two?.75:0)+ww/2){y0=g.h+.2;hd=.95;}if(room(y0+hd)<(two?.75:0)+ww/2)return;
+    const F=kitFrame(w.a,w.b),j=2+Math.floor(hash(id+'aj'+gi)*60);B.cs=g.sty;
+    for(const sm of two?[F.L/2-.75,F.L/2+.75]:[F.L/2]){kitQuad(B,[F.P(sm-ww/2,.03,y0),F.P(sm+ww/2,.03,y0),F.P(sm+ww/2,.03,y0+hd),F.P(sm-ww/2,.03,y0+hd)],g.gc,F.out,g.wm,
+      [[j+.22,1.2],[j+.78,1.2],[j+.78,1.86],[j+.22,1.86]]);defN('attic');}
+    B.cs=-1;});
+}
+// a spot for a door dw wide on wall w: the middle of a stretch free of windows (inner stretches first), or null
+// (windows of other rectangles' walls on the same line count too: a split outline can draw two walls there)
+function defGap(w,dw,id,Wl){const ws=[];for(const o of Wl)if(o===w||!o.masked&&o.n[0]*w.n[0]+o.n[1]*w.n[1]>.99&&Math.abs((o.a[0]-w.a[0])*w.n[0]+(o.a[1]-w.a[1])*w.n[1])<.3)
+    for(const c of o.wins){const s=(o.a[0]+o.u[0]*c-w.a[0])*w.u[0]+(o.a[1]+o.u[1]*c-w.a[1])*w.u[1];if(s>-o.hw&&s<w.L+o.hw)ws.push([s-o.hw,s+o.hw]);}
+  ws.sort((p,q)=>p[0]-q[0]);const iv=[];let s0=.45;for(const [x,y] of ws){iv.push([s0,x]);s0=Math.max(s0,y);}iv.push([s0,w.L-.45]);
+  const ok=iv.filter(q=>q[1]-q[0]>=dw+.46),inner=ok.filter(q=>q[0]>.45&&q[1]<w.L-.45),pk=inner.length?inner:ok;if(!pk.length)return null;
+  const q=pk[Math.floor(hash(id+'dg')*pk.length)];return(q[0]+q[1])/2;}
+// a door (frame and leaf quads, and a step when it stands above the ground) centred sm along wall w
+function defDoor(W,w,sm,dw,dh,col,frame,step,lift){
+  const x=w.a[0]+w.u[0]*sm,z=w.a[1]+w.u[1]*sm,g=GY(x,z),top=w.ta+(w.tb-w.ta)*sm/w.L,yd=Math.max(w.yb+.02,g+lift);
+  if(yd+dh+.15>top||W.inBuilding(x+w.n[0]*1.2,z+w.n[1]*1.2))return false;
+  const U=[w.u[0],0,w.u[1]],N=[w.n[0],0,w.n[1]],at=(s,o,y)=>[w.a[0]+w.u[0]*s+w.n[0]*o,y,w.a[1]+w.u[1]*s+w.n[1]*o],fw=dw+(step?.16:.12);
+  if(frame)defInst(DEF.q,at(sm-fw/2,.03,yd-.02),U.map(v=>v*fw),[0,dh+.08,0],N,frame);
+  defInst(DEF.q,at(sm-dw/2,.045,yd),U.map(v=>v*dw),[0,dh,0],N,col);
+  // the step: front, top and both ends, four more quads
+  if(step&&yd-g>.12){const sw=dw+.6,sh=yd-g+.12,c=[.62,.62,.6],up=[0,sh,0],X=U.map(v=>v*sw),D=N.map(v=>v*.85);
+    defInst(DEF.q,at(sm-sw/2,.85,g-.12),X,up,N,c);defInst(DEF.q,at(sm-sw/2,.85,yd),X,D.map(v=>-v),[0,1,0],c);
+    defInst(DEF.q,at(sm-sw/2,0,g-.12),D,up,U.map(v=>-v),c);defInst(DEF.q,at(sm+sw/2,0,g-.12),D,up,U,c);}
+  return true;}
+// once the town is built: house doors facing the street, garage doors, shed doors; then the instanced mesh
+function defPost(W){
+  for(const r of FX.W===W?FX.recs:[]){const Wl=DEF.walls.get(r.id);if(!Wl)continue;const sp=r.specs[0][1],id=r.id;
+    const ext=Wl.filter(w=>w.L>=2&&!pip(w.a[0]+w.u[0]*w.L/2+w.n[0]*.3,w.a[1]+w.u[1]*w.L/2+w.n[1]*.3,r.pts));if(!ext.length)continue;
+    let cx=0,cz=0;for(const q of r.pts){cx+=q[0]/r.pts.length;cz+=q[1]/r.pts.length;}
+    // nearest road (service roads and tracks count 15 m further than streets)
+    let rd=null;for(const q of W.roadSegs(cx,cz)){const R=q[4];if(!R||R.cls>3)continue;const dx=q[2]-q[0],dz=q[3]-q[1],l2=dx*dx+dz*dz||1,t=clamp(((cx-q[0])*dx+(cz-q[1])*dz)/l2,0,1),x=q[0]+dx*t,z=q[1]+dz*t,dd=Math.hypot(x-cx,z-cz);
+      if(!rd||dd+(R.cls>1?15:0)<rd.k)rd={k:dd+(R.cls>1?15:0),d:dd,x:(x-cx)/(dd||1),z:(z-cz)/(dd||1)};}
+    const face=w=>rd?w.n[0]*rd.x+w.n[1]*rd.z:hash(id+w.L.toFixed(2))-.5,mx=Math.max(...ext.map(w=>w.L)),mn=Math.min(...ext.map(w=>w.L));
+    if(sp.kind==='house'&&!sp.gar){
+      for(const w of ext.filter(w=>w.L>=Math.max(3,mx*.7)).sort((p,q)=>face(q)-face(p)).slice(0,2)){const sm=defGap(w,.95,id,Wl);
+        if(sm!=null&&defDoor(W,w,sm,.95,2,defPick(id,'dc',DEF_DOOR),[.88,.88,.85],true,.3)){defN('door');break;}}
+      continue;}
+    if(sp.kind!=='shed'||sp.sty===STY.glass)continue;
+    // garages: OSM garage(s) and cadastre garages, and sheds of a garage's size whose short wall faces a road within 25 m
+    const four=r.pts.length===4,gl=!sp.gar&&four&&mn>=2.8&&mn<=4.6&&mx>=5&&mx<=8.5&&rd&&rd.d<25&&hash(id+'gl')<.7;
+    if(sp.gar||gl){const row=mx>=9&&mx>=mn*2,cand=row?ext.filter(w=>w.L>=mx*.9):ext.filter(w=>w.L>=2.6&&(!gl||w.L<=mn+.1));
+      const walls=row&&mn>=9?cand:cand.sort((p,q)=>face(q)-face(p)).slice(0,1);let k0=0;
+      for(const w of walls){const nb=row?Math.max(1,Math.round(w.L/3.3)):1,bw=w.L/nb,dw=Math.min(2.5,bw-.5);if(dw<2)continue;
+        for(let j=0;j<nb;j++){const top=w.ta+(w.tb-w.ta)*(j+.5)/nb,g=GY(w.a[0]+w.u[0]*(j+.5)*bw,w.a[1]+w.u[1]*(j+.5)*bw),dh=Math.min(2.1,top-Math.max(w.yb+.02,g+.02)-.3);
+          if(dh>=1.7&&defDoor(W,w,(j+.5)*bw,dw,dh,defPick(id,'g'+(row?j:0)+k0,DEF_GAR),[.24,.24,.23],false,.02))defN('garage');}k0++;}
+      continue;}
+    // other sheds: a plank door on the longest wall, either end
+    const w=ext.reduce((p,q)=>q.L>p.L?q:p),sm=defGap(w,.85,id,Wl);
+    if(sm!=null&&defDoor(W,w,sm,.85,1.85,[.38,.27,.18],null,false,.05))defN('shedDoor');}
+  const mk=(A,geo,name)=>{if(!A.length)return;const n=A.length/15,m=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial(),n),M=new THREE.Matrix4(),C=new THREE.Color();
+    for(let i=0;i<n;i++){const o=i*15;M.set(A[o+3],A[o+6],A[o+9],A[o],A[o+4],A[o+7],A[o+10],A[o+1],A[o+5],A[o+8],A[o+11],A[o+2],0,0,0,1);m.setMatrixAt(i,M);m.setColorAt(i,C.setRGB(A[o+12],A[o+13],A[o+14]));}
+    m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true;m.name=name;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;m.matrixAutoUpdate=false;m.updateMatrix();worldGroup.add(m);};
+  const quad=new THREE.BufferGeometry();
+  quad.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,1,1,0,0,1,0],3));quad.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));quad.setIndex([0,1,2,0,2,3]);
+  mk(DEF.q,quad,'def_quads');
+  DEF.last={n:DEF.n,quads:DEF.q.length/15};DEF.walls.clear();DEF.gab.clear();DEF.q=[];
+}
+// garages known from OSM (garage, garages) or the cadastre (bld2 class g)
+{const bs=buildingSpec;buildingSpec=(w,pts,area)=>{const sp=bs(w,pts,area);if(/^garages?$/.test(w.tags.building)||typeof BLD2!=='undefined'&&(BLD2.get(w.id)||{}).c==='g')sp.gar=true;return sp;};}
+{const prev=addBuilding;addBuilding=function(B,p,s){
+  const v0=B.pos.length/3,r=prev(B,p,s);
+  if(!DEF.on||!s||!s.rid||B.pos.length/3===v0)return r;
+  const K=typeof KIT!=='undefined'&&KIT[s.rid];
+  if(!K&&(s.kind==='house'||s.kind==='shed')){const W=defWalls(B,v0,p,s);if(W){DEF.B=B;DEF.walls.set(s.rid,(DEF.walls.get(s.rid)||[]).concat(W));}}
+  defRoof(B,v0,p,s,K);
+  return r;};
+  const fr=facadeRec;facadeRec=function(W,w,t,pts,...a){fr(W,w,t,pts,...a);if(DEF.on)defAttic(w.id,pts);};}
 const KIT_AT=new Map();let KIT_B=null;
 {const prev=addBuilding;addBuilding=function(B,p,s){
   const K=s&&s.rid&&typeof KIT!=='undefined'&&KIT[s.rid];
@@ -340,8 +477,9 @@ const KIT_AT=new Map();let KIT_B=null;
         for(let j=v;j<v+3;j++){if(Q.col)B.col.splice(j*3,3,...Q.col);if(Q.sty&&B.tx)B.tx[j]=TEXI[Q.sty];}}}
     kitHouse(B,P,Object.assign({},sp,{gable:K.gable||sp.gable}),K,prev,rev,R,big?EG:null,RE,big?(i=>OFa[i]):null,XE,big?(i=>PTa[i]):null);};}
 {const bw=buildWorld;buildWorld=function(ways,meta){
-  for(const k of ['pos','col','nor','uv','sty','tr','tx'])KIT_S[k]=[];KIT_DONE.clear();KIT_AT.clear();KIT_PI.clear();KIT_WARN.length=0;KIT_LOOKW.clear();KIT_TREES=0;
+  DEF.on=!window.__kitNoDef;DEF.n={};DEF.walls.clear();DEF.gab.clear();DEF.q=[];for(const k of ['pos','col','nor','uv','sty','tr','tx'])KIT_S[k]=[];KIT_DONE.clear();KIT_AT.clear();KIT_PI.clear();KIT_WARN.length=0;KIT_LOOKW.clear();KIT_TREES=0;
   const W=bw(ways,meta);
+  if(DEF.on)defPost(W);
   if(KIT_WARN.length&&!kitWarned){kitWarned=true;console.warn('kit: ignored '+KIT_WARN.join('; '));}
   if(KIT_LOOKW.size)console.warn('kit: looks that pitch a roof their walls do not carry (LiDAR single slope or 5+ corners; delete pitched/h/rh or describe the parts): '+[...KIT_LOOKW].join(' '));
   const bm=(worldGroup.children.find(o=>o.geometry&&o.geometry.attributes.sty&&o.castShadow)||{}).material;

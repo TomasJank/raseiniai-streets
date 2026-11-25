@@ -1,0 +1,17 @@
+# 2026-11-15, page = build.sh chain with lmpost before perf2 (tools/build_final.sh), two builds f1/f2
+## test_lmpost.mjs f1 f2
+{"check":"two builds byte-identical","ok":true,"info":[30590182,30590182]}
+{"check":"step names defined once in the page","ok":true,"info":[1,1,1,1,1,1,1,1]}
+{"check":"model loaded, Lambert, lit windows","ok":true,"info":{"tris":5446,"lambert":true,"glow":1}}
+{"check":"nothing else drawn inside or beside the outline","ok":true,"info":{"verts":0,"who":[]}}
+{"check":"block dressing and playground gone","ok":true,"info":{"unblk":1,"play":0}}
+{"check":"step solids clear of roads","ok":true,"info":{"onRoad":[],"walls":19}}
+{"check":"blocked from the front, back and both ends","ok":true,"info":{"front":[35,-0.95],"back":[25.01,12.74],"ne":[-0.37,7.99],"sw":[50.52,6.05]}}
+{"check":"up the steps to the glass doors","ok":true,"info":[22.1,-0.95]}
+{"check":"through the wall gap and up the ramp to the landing","ok":true,"info":{"ramp1":[5,-1.35],"ramp2":[19.4,-1.3]}}
+{"check":"fieldstone wall and stair tower solid","ok":true,"info":{"wall":[12,-3.75],"tower":[-1.6,0.65]}}
+{"check":"no console errors","ok":true,"info":[]}
+PASS
+## negative: test_lmpost.mjs on f1 with the buildTown skip removed -> FAIL 2 (204 loggia instances, 3 playground pieces)
+## fps.mjs: with step 60.3 fps (Metal), load 9.9 s; build.sh without step 60.3 fps, load 8.6 s (machine load ~25)
+## test_solid f1: all passed; test_facades f1: PASS (landmarks church/cerkve/culture/maxima present)

@@ -31,7 +31,7 @@ await p.evaluate(()=>{const T=__t,L=T.world.labels.find(q=>/maxima/i.test(q.text
   T.watch=(g,max=4000)=>{const said=[];let last=null,k=0;
     for(;k<max&&T.pedGroups.includes(g);k++){T.steps(1);if(g.i!==last&&g.i>=0&&g.i<g.script.length){said.push(g.text);last=g.i;}
       for(const x of T.pedGroups)T.seen.add(x);for(const x of T.seen)if(!T.pedGroups.includes(x)){T.seen.delete(x);if(x.end<=0&&x.i<x.script.length-2)T.badEnds.push([x.i,x.script.length]);}}
-    const bye=said.slice(-2),isBye=T.TALK_BYE.some(([a,c])=>a===bye[0]&&c===bye[1]);
+    const cl=g.script.slice(g.script.bye??g.script.length-2).map(x=>x[1]),bye=said.slice(-cl.length),isBye=cl.every((t,i)=>bye[i]===t);
     return{done:!T.pedGroups.includes(g),i:g.i,n:g.script.length,end:+g.end.toFixed(1),isBye,bye,s:+(k*.033).toFixed(1),mem:g.mem.length};};
   T.active=()=>T.peds.filter(q=>q.mode!=='hide').length;});
 
