@@ -14,6 +14,8 @@ CACHE = os.path.join(ROOT, 'work', 'voice')
 FFMPEG = '/opt/homebrew/bin/ffmpeg'
 # (female, male); a None male means the female clip played at MALE_RATE
 EDGE = ('edge:lt-LT-OnaNeural', 'edge:lt-LT-LeonasNeural')
+# Gvidas: Gemini's Orus voice, made and checked by research/voice_audition/gvidas_orus.py, which also copies the clips into the cache
+GEMINI_ORUS = 'gemini:Orus'
 SAY = ('say:Ona', None)
 MALE_RATE = .82
 # displayed line -> text sent to the voice; the cache key stays the displayed line. Each one was checked with

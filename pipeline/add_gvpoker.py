@@ -1,5 +1,6 @@
-"""Gvidas's poker mission (gvpoker.js) and his lines in the Edge Leonas voice. Missing clips are made with edge-tts into the
-voice cache (work/voice), so the first build needs the network; later builds reuse them.
+"""Gvidas's poker mission (gvpoker.js) and its lines: Gvidas in Gemini's Orus voice where research/voice_audition/gvidas_orus.py
+has put a clip in the voice cache (work/voice), everything else (the police loudspeaker) in Edge Leonas, made with edge-tts
+when missing, so the first build needs the network; later builds reuse them.
 
 usage: add_gvpoker.py page.html   (edits in place; run after add_gvidas.py)
 """
@@ -13,7 +14,7 @@ h = open(path, encoding='utf-8').read()
 js = open(os.path.join(here, 'gvpoker.js'), encoding='utf-8').read()
 LEONAS = voice.EDGE[1]
 # what the voice is sent instead of the subtitle: slang it would spell out letter by letter
-voice.SPOKEN.update({'Eik tu nx, viską prapisau.': 'Eik tu nachui, viską prapisau.', "Pisiu all in'ą.": 'Pisiu, ol iną.',
+voice.SPOKEN.update({'Eik tu nx, viską prapisau.': 'Eik tu nachui, viską prapisau.', "Pisiu all in'ą.": 'Pisiu, ol iną.', 'Pisiu all in.': 'Pisiu ol in.',
                      'Gazuok, gazuok!': 'Gazuok! Gazuok!',
                      'Uo, ačiū, seneliukai, įkalsiu vieną ir eisim voidveikeriu po Wildą pabarstyt.': 'Uo, ačiū, seneliukai. Įkalsiu vieną, ir eisim void veikeriu po Vildą pabarstyt.'})
 
@@ -28,8 +29,13 @@ assert 'const GV={' in h, 'run add_gvidas.py first'
 block = js[js.index('const GVP_LINES={'):js.index('};', js.index('const GVP_LINES={'))]
 lines = [m.group(1).replace("\\'", "'") for m in re.finditer(r"'((?:[^'\\]|\\.)*)'", block) if not re.fullmatch(r'\w+', m.group(1))]
 data = {}
+orus = 0
 for t in lines:
-    f = voice.clip(LEONAS, t)
+    f = voice.clip(voice.GEMINI_ORUS, t)
+    if os.path.exists(f):
+        orus += 1
+    else:
+        f = voice.clip(LEONAS, t)
     if not os.path.exists(f):
         print('gvpoker: making', t)
         voice.make(LEONAS, t)
@@ -39,4 +45,4 @@ for t in lines:
 rep('</body>', '<script type="application/json" id="gvpVoice">%s</script>\n</body>' % json.dumps(data, ensure_ascii=False, separators=(',', ':')))
 rep('// ---------- boot ----------', js + '\n// ---------- boot ----------')
 open(path, 'w', encoding='utf-8').write(h)
-print('gvpoker ok: %d lines voiced' % len(data))
+print('gvpoker ok: %d lines voiced, %d in Orus' % (len(data), orus))
