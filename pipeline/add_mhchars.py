@@ -28,16 +28,11 @@ for k, f in enumerate(files):
 KEYS = ('sex', 'age', 'desc', 'height', 'player', 'hair', 'pal', 'skirt', 'bare_legs', 'long_hair', 'hat', 'tint', 'who')
 assert js.count('/*MH_META*/[]') == 1
 js = js.replace('/*MH_META*/[]', json.dumps([{k: m[k] for k in KEYS if k in m} for m in meta], separators=(',', ':')))
-# the phone people hold: the Sketchfab model of research/assets/sketchfab/phone_download.json once downloaded, else mhchars.js draws a box
-PHONE = os.path.join(here, '..', 'research', 'assets', 'sketchfab', 'glb', '3100.glb')
-if os.path.exists(PHONE):
-    blocks.append('<script type="application/octet-stream" id="asset_mh_phone">%s</script>\n' % base64.b64encode(open(PHONE, 'rb').read()).decode())
 rep('</body>', ''.join(blocks) + '</body>')
 rep('\n// ---------- boot ----------', '\n' + js + '\n// ---------- boot ----------')
 # authors of the CC BY clothes and hair the crowd wears: from the models' own credits, or the list for the crowd of 2026-11-11
 by = sorted({c['author'] for m in meta for c in m.get('credits', []) if 'BY' in c.get('license', '')}, key=str.lower)
 a = ' (modified)</div>'  # the end of the cars4 credit
-phone = ' · Phone: "Free Low Poly Smartphone" by warcool (CC BY 4.0)' if os.path.exists(PHONE) else ''
-rep(a, a[:-6] + ' · Townsfolk made with MakeHuman (MPFB); clothes and hair CC BY: %s%s</div>' % (', '.join(by or ['Elvaerwyn', 'Mindfront', 'punkduck', 'culturalibre']), phone))
+rep(a, a[:-6] + ' · Townsfolk made with MakeHuman (MPFB); clothes and hair CC BY: %s</div>' % (', '.join(by or ['Elvaerwyn', 'Mindfront', 'punkduck', 'culturalibre'])))
 open(path, 'w', encoding='utf-8').write(h)
 print('mhchars ok: %d people, %d KB' % (len(files), sum(os.path.getsize(f) for f in files) // 1024))

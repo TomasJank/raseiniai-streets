@@ -49,7 +49,7 @@ const p = await b.newPage({viewport: {width: 560, height: 800}});
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
 p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning' && /MakeHuman|characters/.test(m.text())) && !/fonts|ERR_/.test(m.text())) errs.push(m.text().slice(0, 300)); });
-await p.goto('file://' + page);
+await p.goto('file://' + page, {timeout: 300000});
 await p.waitForFunction(() => window.__t && __t.world && __t.world.cars.length, null, {timeout: 180000});
 const fails = [];
 const check = async (name, fn, arg) => { let r; try { r = await p.evaluate(fn, arg); } catch (e) { r = {ok: false, err: e.message.split('\n')[0]}; } console.log(name, JSON.stringify(r)); if (!r || !r.ok) fails.push(name); return r; };

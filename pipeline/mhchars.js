@@ -132,7 +132,6 @@ async function mhInit(){
       o.material=mat;o.castShadow=true;o.frustumCulled=false;}
     MH.vars.push(v);
     if(m.player){mhStripes(g.scene);MH.player=v;}else v.F=F;});
-  if(ASSETS.has('mh_phone'))mhPhoneModel((await ASSETS.load('mh_phone')).scene);
   MH.ready=true;
   peds.forEach((p,i)=>mhApply(p.look,i));
 }
@@ -296,24 +295,14 @@ function mhPose(e){
 // by the cheek while standing and by the thigh while walking (the walk clip has no phone). A MakeHuman person with a phone instead
 // looks down at it: right upper arm down, forearm bent up across the front, palm up, head bowed; the far figure (pedAct) already
 // stands like that. The phone sits on that palm. MH_PHONE_GEO is a real phone's size in metres, centred, screen towards +z.
-const MH_PHONE_GEO=new THREE.BoxGeometry(.07,.15,.008);
-const MH_PHONE=new THREE.InstancedMesh(MH_PHONE_GEO,new THREE.MeshLambertMaterial({color:0x2b2e34}),PED_ALL);
+// a dark body with a dimly lit screen on its +z face (the downloaded phone glowed cyan all over and read as a neon bar)
+const MH_PHONE_GEO=new THREE.BoxGeometry(.07,.15,.009);
+const MH_PHONE_BODY=new THREE.MeshLambertMaterial({color:0x1d1f23});
+const MH_PHONE=new THREE.InstancedMesh(MH_PHONE_GEO,[MH_PHONE_BODY,MH_PHONE_BODY,MH_PHONE_BODY,MH_PHONE_BODY,
+  new THREE.MeshLambertMaterial({color:0x2a3440,emissive:0x5f7890}),MH_PHONE_BODY],PED_ALL);
 MH_PHONE.frustumCulled=false;for(let i=0;i<PED_ALL;i++)MH_PHONE.setMatrixAt(i,ZERO_M);scene.add(MH_PHONE);
 const _pa=new THREE.Vector3(),_pb2=new THREE.Vector3(),_pf=new THREE.Vector3(),_pr2=new THREE.Vector3(),_pu=new THREE.Vector3(),_pt2=new THREE.Vector3(),_pn=new THREE.Vector3(),_hw=new THREE.Vector3(),_hx=new THREE.Vector3(),
   _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hid=new THREE.Quaternion(),_pm=new THREE.Matrix4();
-// a downloaded phone (add_mhchars.py embeds it when the file is there): its biggest mesh, turned so its width is x, its length y
-// and its thickness z, and stretched to MH_PHONE_GEO's size. If its screen comes out facing the palm, set MH_PHONE_FLIP.
-const MH_PHONE_FLIP=false;
-function mhPhoneModel(root){
-  root.updateMatrixWorld(true);let m=null;root.traverse(o=>{if(o.isMesh&&(!m||o.geometry.attributes.position.count>m.geometry.attributes.position.count))m=o;});if(!m)return;
-  const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.computeBoundingBox();
-  const sz=g.boundingBox.getSize(new THREE.Vector3()).toArray(),c=g.boundingBox.getCenter(new THREE.Vector3());
-  const [L,W,T]=[0,1,2].sort((a,b)=>sz[b]-sz[a]),ax=k=>new THREE.Vector3().setComponent(k,1),M=new THREE.Matrix4().makeBasis(ax(W),ax(L),ax(T)).transpose();
-  if(M.determinant()<0)M.premultiply(new THREE.Matrix4().makeScale(1,1,-1));// a turn, never a mirror
-  g.translate(-c.x,-c.y,-c.z).applyMatrix4(M).scale(.07/sz[W],.15/sz[L],.008/sz[T]);if(MH_PHONE_FLIP)g.rotateY(Math.PI);
-  MH_PHONE.geometry=g;const src=m.material;// the screen glows through its emissive map
-  MH_PHONE.material=new THREE.MeshLambertMaterial({map:src.map||null,color:src.map?0xffffff:src.color,emissiveMap:src.emissiveMap||null,emissive:src.emissiveMap?0xffffff:0});
-  for(const t of[src.map,src.emissiveMap])if(t)t.colorSpace=THREE.SRGBColorSpace;}
 // turn bone b by the world rotation q (blended in by w), keeping its children attached
 function mhTurn(b,q,w){
   _hq2.copy(_hid).slerp(q,w).multiply(b.getWorldQuaternion(_mq));
@@ -328,9 +317,10 @@ function mhPhone(e,i){
   if(!w||!B.hand_r||!B.middle_01_r||!B.index_01_r||!B.pinky_01_r){MH_PHONE.setMatrixAt(i,ZERO_M);return;}
   // the body's own frame: forward, up and its right-hand side
   const f=_pf.set(Math.sin(st.o.rotation.y),0,Math.cos(st.o.rotation.y)),u=_pu.set(0,1,0),r=_pr2.crossVectors(f,u);
-  mhAim(B.upperarm_r,B.lowerarm_r,_pt2.set(0,-1,0).addScaledVector(f,.25).addScaledVector(r,-.05).normalize(),w);
-  mhAim(B.lowerarm_r,B.hand_r,_pt2.copy(f).multiplyScalar(.75).addScaledVector(u,.42).addScaledVector(r,-.5).normalize(),w);
-  mhAim(B.hand_r,B.middle_01_r,_pt2.copy(f).multiplyScalar(.85).addScaledVector(u,.15).addScaledVector(r,-.3).normalize(),w);
+  // elbow by the side, forearm level and forward, a little in: the hand ends in front of the stomach, not up by the collarbone
+  mhAim(B.upperarm_r,B.lowerarm_r,_pt2.set(0,-1,0).addScaledVector(f,.12).addScaledVector(r,.04).normalize(),w);
+  mhAim(B.lowerarm_r,B.hand_r,_pt2.copy(f).multiplyScalar(.9).addScaledVector(u,.18).addScaledVector(r,-.32).normalize(),w);
+  mhAim(B.hand_r,B.middle_01_r,_pt2.copy(f).multiplyScalar(.9).addScaledVector(u,.05).addScaledVector(r,-.2).normalize(),w);
   // roll the hand about its length until the palm faces up and back, towards the eyes
   const h=_pb2.setFromMatrixPosition(B.hand_r.matrixWorld),a=_pa.setFromMatrixPosition(B.middle_01_r.matrixWorld).sub(h),len=a.length();a.divideScalar(len);
   // the hand's length crossed with the line across the knuckles, pinky to index: the palm side (signs settled by looking at the
