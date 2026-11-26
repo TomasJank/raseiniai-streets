@@ -23,7 +23,10 @@ function cars4Paint(tex,mask,base,inst,col=0xffffff){
   return m;
 }
 // a Lithuanian car park around 2005-2015: silver, greys, black and dark blue first; 0xffffff keeps the model's own colour
-const CARS4_PALETTE=[[0xb7bbbf,6],[0x8d9196,3],[0x5e6268,4],[0x17181a,5],[0x1e2d4f,4],[0xe6e6e1,2],[0x2b3b31,2],[0x5a181c,2],[0xa6976f,2],[0x9b2420,1],[0x2c6fb4,1],[0xffffff,4]];
+// [colour, weight]: silver, greys and black lead as on a real street, then the 1990s-2000s metallics (teal, emerald, plum, deep blue,
+// copper, olive) and the odd bright one; 0xffffff keeps the model's own photo paint
+const CARS4_PALETTE=[[0xb7bbbf,5],[0x8d9196,3],[0x5e6268,3],[0x17181a,4],[0x1e2d4f,3],[0xe6e6e1,3],[0x2b3b31,2],[0x5a181c,2],[0xa6976f,1],[0x9b2420,2],[0x2c6fb4,1],[0xffffff,3],
+  [0x1f4a4f,2],[0x1d5a3a,1],[0x4a1c33,1],[0x2a4b8d,1],[0x7f97ad,1],[0x8a4a26,1],[0x5d5a3a,1],[0x3b2a4a,1],[0xc9a227,.5]];
 const cars4Colour=h=>{let t=CARS4_PALETTE.reduce((a,c)=>a+c[1],0)*h;for(const[c,w]of CARS4_PALETTE)if((t-=w)<0)return c;return 0xffffff;};
 // a model whose photo paint only takes dark (or light) colours cleanly shows its own colour instead of the others
 const cars4Tone=(F,c)=>{const t=F.M&&F.M.tone,l=((c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11)/255;return t==='dark'&&l>.45||t==='light'&&l<.3?0xffffff:c;};
