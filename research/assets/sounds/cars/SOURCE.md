@@ -35,3 +35,14 @@ Clip names carry the measured rpm (firing frequency x 30 for a four-cylinder; `m
 | bump | a car over a speed bump, Helsinki, https://freesound.org/people/menfa/sounds/837875/ | menfa | fs837875_13669249.ogg | 241c50b2e6677c83dbeb50036430f600ed992c7f0a74b3fe953d48ae10f95d5f |
 
 Not used: the Escort's turn-signal relay (`escortmarius/240127`, `240128`) is CC BY 4.0 and the game has no indicators.
+
+## Candidates (audition page only, 2026-11-25)
+
+Not in the game unless CS_PICK names them. Engine sets r and b are cut by make.py like the others; `excerpts/*.ogg` are 20 to 60 s excerpts of the raw files (48 kbit/s Opus) for the audition page. All CC0 except the Golf TDI.
+
+| set | clips | source | author | file in raw/ | sha256 |
+|---|---|---|---|---|---|
+| r (candidate) | r_* | Renault 19 1.4 carburetted (Cleon C2J), the owner driving: pulls to 6000 rpm and coast-downs, https://freesound.org/people/lovretta/sounds/141245/ | lovretta | fs141245_581937.ogg | 9c4440e57834be1cb573a3143c52767a638ec839831727d8020c524b1a1de85a |
+| b (candidate) | b_* | Mercedes 190D (W201) idle and revs, https://freesound.org/people/ninebilly/sounds/173011/ | ninebilly | fs173011_773642.ogg | fec2ee5d965b64f7d8fa76f5426cfb5f19cbb2ad42e2e7dad363fb552e136484 |
+| audition excerpt only | excerpts/mgb | 1974 MGB, mic on the rear bumper: start, drive, gears, cruise, https://freesound.org/people/sv650nut/sounds/488956/ | sv650nut | fs488956_4391973.ogg | 3c9c09d850cbd28f9c4ee4074795620e7a7d7b782964b4133d487df107307f58 |
+| audition excerpt only | excerpts/golftdi | VW Golf TDI 20-minute town drive, interior (CC BY 4.0: credit SonoRec if ever used in the game), https://freesound.org/people/SonoRec/sounds/262249/ | SonoRec | fs262249_2467044.ogg | 3599c66b4bfbdf2d7a3beb1d519aa665511594382c2264108db6da8166578bbb |

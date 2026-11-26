@@ -16,7 +16,7 @@ alusRing(){return storyMarks.some(m=>m.s.id==='alus');},
 saved(){return JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');},
 st(){return {stage:GVP.stage,cine:GVP.cine,phone:document.getElementById('gvpPhone').classList.contains('on'),msgs:document.querySelectorAll('#gvpPhone p').length,
   ring:!!GVP.ring,ringOn:!!GVP.ring&&GVP.ring.visible,sub:document.getElementById('gvpSub').classList.contains('on')?document.getElementById('gvpSub').textContent:'',
-  stars:stars(),mission:mission&&mission.s&&mission.s.id,busy:GV.busy,fare:fare===GV.f,body:!!(MH.on[FARE_I]&&MH.on[FARE_I].v.meta.who),
+  stars:stars(),mission:mission&&mission.s&&mission.s.id,busy:GV.busy,fare:GV.on,body:!!(MH.on[GV_I]&&MH.on[GV_I].v.meta.who),
   runs:storyRuns('gvpoker'),away:GV.away,carry:GV.carry,mode:player.mode,target:GVP.tx!=null?[GVP.tx,GVP.tz]:null,heard:Object.keys(GVP.data||{}).length};},
 // the car, stopped, at a point; the player in it
 drive(x,z){if(player.mode!=='car'){const c=world.cars.find(c=>!c.ai)||player.car;player.mode='car';player.car=c;}const c=player.car;
@@ -25,6 +25,16 @@ ring(){return [GVP.rx,GVP.rz];},
 dbg(){let err=null;const pre={stage:GVP.stage,m:!!mission,gv:!!(mission&&mission.gv),scene:!!GVP.scene,cine:GVP.cine};try{updateMission(.016);}catch(e){err=String(e.stack).slice(0,500);}return {pre,post:{stage:GVP.stage,scene:!!GVP.scene},src:String(updateMission).slice(0,300),err,um:String(updateMission).slice(0,40),last:Math.round(last),now:Math.round(performance.now()),mission:JSON.stringify(mission&&{k:mission.kind,gv:mission.gv}),scene:GVP.scene&&{i:GVP.scene.i,t:GVP.scene.t,k:GVP.scene.steps[GVP.scene.i].k},loader:document.getElementById('loader').hidden,mapOpen};},
 copNear(){if(!cops.length)spawnCop();const c=cops[0];if(c){c.x=player.x+50;c.z=player.z;c.speed=0;}GVP.copT=0;GVP.lines.length=0;GVP.sub=0;GVP.gap=0;return cops.length;},
 lose(){heat=0;showWanted();while(cops.length)removeCop(cops[0]);},skipChase(){GVP.escT=GVP_CHASE;},
+// every wall, fence or building edge his feet cross between two frames, while he is out (a jump of over 1.5 m is a cut, not a step)
+watch(){const X=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
+  const c0=charTick;let prev=null;this.cross=[];charTick=function(){c0();
+    if(!GV.on||!GV.f){prev=null;return;}const q=[GV.f.x,GV.f.z];
+    if(prev&&Math.hypot(q[0]-prev[0],q[1]-prev[1])<1.5){const segs=new Set();
+      for(const k of[prev,q]){const l=walls.get(Math.floor(k[0]/8)+','+Math.floor(k[1]/8));if(l)for(const w of l)segs.add(w);}
+      for(const w of segs)if(X(prev,q,[w[0],w[1]],[w[2],w[3]]))__t.cross.push({stage:GVP.stage,at:q.map(v=>+v.toFixed(2)),wall:w.map(v=>+v.toFixed(2))});
+      for(const b of world.buildings){if(q[0]<b.mnx-1||q[0]>b.mxx+1||q[1]<b.mnz-1||q[1]>b.mxz+1)continue;
+        for(let i=0;i<b.pts.length;i++){const A=b.pts[i],B=b.pts[(i+1)%b.pts.length];if(X(prev,q,A,B))__t.cross.push({stage:GVP.stage,at:q.map(v=>+v.toFixed(2)),bld:b.name||b.id||'?',edge:[A,B].flat().map(v=>+v.toFixed(2))});}}}
+    prev=q;};},
 shop(){const d=GVP.shopDoor,b=world.buildings.find(b=>b.name==='Baltic Petroleum'),k=gvpKerb(d),gap=Math.hypot(k.x-d.x,k.z-d.z),inside=!!b&&pip(d.x-d.out[0]*1.6,d.z-d.out[1]*1.6,b.pts);
   return[inside&&gap<7,{inside,gap:+gap.toFixed(1)}];}};`;
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--enable-gpu-rasterization','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
@@ -39,6 +49,7 @@ fs.unlinkSync(tmp);
 const st=()=>p.evaluate(()=>__t.st());
 const until=async(fn,ms,label)=>{const t0=Date.now();for(;;){const s=await st();if(fn(s))return s;if(Date.now()-t0>ms){console.log('timeout',label,JSON.stringify(s));return s;}await p.waitForTimeout(250);}};
 const shot=async n=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:`${shots}/gvp_${n}.png`});}};
+await p.evaluate(()=>__t.watch());
 let s=await st();
 check('nothing before the beer run',!s.phone&&!s.ring&&!s.stage,s);
 await p.evaluate(()=>__t.beerRun());
@@ -121,5 +132,6 @@ s=await until(s=>!s.mission&&s.runs===1,30000,'done');
 check('the mission completes once, he is back on his street and the ring is gone',s.runs===1&&!s.busy&&!s.ringOn&&!s.cine,s);
 await p.waitForTimeout(1000);
 s=await st();check('and he has gone indoors: not on the street while the player is near',s.away&&!s.fare,s);
+{const c=await p.evaluate(()=>__t.cross);check('he never walks through a wall, fence or hedge (doorways are the only edges he crosses)',!c.some(x=>x.wall),c.filter(x=>x.wall).slice(0,5));}
 check('no page errors',!errs.length,errs.slice(0,5));
 await b.close();process.exit(fails?1:0);

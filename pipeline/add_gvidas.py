@@ -14,6 +14,7 @@ def rep(a, b):
 
 
 assert 'const MH={ready' in h, 'run add_mhchars.py first'
+rep('FARE_I=PED_N+1,PED_ALL=PED_N+2', 'FARE_I=PED_N+1,GV_I=PED_N+2,PED_ALL=PED_N+3')
 rep('// ---------- boot ----------', js + '\n// ---------- boot ----------')
 open(path, 'w', encoding='utf-8').write(h)
 print('gvidas ok')

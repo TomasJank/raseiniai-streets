@@ -1,8 +1,10 @@
 // ---------- carsound: recorded engines and car sounds over the synthesised ones (research/reports/carsound.md) ----------
 // ---- core: no game globals; the audition page (research/assets/sounds/cars/audition.html) runs this part on its own ----
 // Engine sets by clip prefix. The choice of engine is this one line (the build embeds only the sets named here):
-// p = Ford Escort Mk3 1985 petrol, d = VW New Beetle 1.9 TDI; the audition page has the other candidates.
-const CS_PICK={petrol:'p',diesel:'d'};
+// r = Renault 19 1.4 petrol, b = Mercedes 190D, p = Ford Escort Mk3 1985 petrol, d = VW New Beetle 1.9 TDI; the audition page has the other candidates.
+const CS_PICK={petrol:'r',diesel:'b'};
+// played instead when a picked set fails to decode, or when the page is opened with ?engines=old
+const CS_BACKUP={petrol:'p',diesel:'d'};
 // a loop never plays further than this from its own pitch; neighbouring loops are at most 1.6x apart, so the louder of the two stays within 0.8-1.25
 const CS_RATE=[.7,1.4];
 // the game's gear bands (m/s) and rpm model (updateAudio0): first gear pulls from idle, the others drop back to about 2400 rpm
@@ -62,7 +64,8 @@ function csInit(){
   const el=document.getElementById('rasCarSnd');if(!el)return;
   const D=JSON.parse(el.textContent);
   CS.ready=csDecode(AC,D).then(buf=>{CS.buf=buf;
-    for(const[k,p]of Object.entries(CS_PICK))CS.eng[k]=csEngine(D,buf,p);
+    const old=/[?&]engines=old\b/.test(location.search);
+    for(const k in CS_PICK)CS.eng[k]=!old&&csEngine(D,buf,CS_PICK[k])||csEngine(D,buf,CS_BACKUP[k]);
     CS.ok=!!(CS.eng.petrol&&CS.eng.diesel);
     for(const n of['horn','squeal','siren'])if(buf[n]&&Array.isArray(D.meta[n]))CS[n==='squeal'?'sq':n]={b:buf[n],ls:D.meta[n][2],le:D.meta[n][2]+D.meta[n][3]};});}
 const csKey=c=>{const F=c&&c.g&&c.g.userData.car2;return F&&F.key||'';};

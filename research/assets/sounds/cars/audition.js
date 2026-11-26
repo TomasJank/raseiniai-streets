@@ -56,6 +56,14 @@ function drive(c){ensure().then(()=>{stopAll();const v=csVoice(ctx,master);csSet
   const el=document.getElementById('rr_'+c.pre);let id=0;const tick=()=>{const t=ctx.currentTime-t0,f=F[Math.min(F.length-1,Math.max(0,Math.floor(t*60)))];
     el.textContent=f.ph+' · gear '+f.gear+' · '+Math.round(f.v*3.6)+' km/h · '+Math.round(f.rpm)+' rpm'+(f.cut<1?' · shift':'');if(t<F[F.length-1].t)id=requestAnimationFrame(tick);};tick();
   live.drive={stop:()=>{cancelAnimationFrame(id);v.out.gain.cancelScheduledValues(ctx.currentTime);v.out.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>v.out.disconnect(),300);}};});}
+// a traffic car passing the listener at 50 km/h, 4 m away, with csTraffic's rpm model, gain, pan and Doppler
+function passby(c){ensure().then(()=>{stopAll();const v=csVoice(ctx,null),p=ctx.createStereoPanner();v.out.connect(p);p.connect(master);csSetEngine(v,csEngine(D,BUF,c.pre),ctx.currentTime);
+  const s=13.9,g=csGear(0,s),r0=csWant(s,g,false),rpm=c.kind==='diesel'?csDieselRpm(r0):r0,ld=.3,t0=ctx.currentTime+.1,R=70;
+  for(let t=0;t<9;t+=1/60){const x=-62+s*t,d=Math.hypot(x,4),vr=x*s/d,at=t0+t;
+    p.pan.setValueAtTime(Math.max(-1,Math.min(1,x/d))*.8,at);
+    csDrive(v,rpm,ld,.55*csLoud(rpm,ld)/(1+d/8)*Math.max(0,1-d/R),at,Math.max(.9,Math.min(1.1,343/(343+vr))),.05);}
+  csDrive(v,rpm,ld,0,t0+9.1);document.getElementById('rr_'+c.pre).textContent='pass-by · 50 km/h · gear '+(g+1)+' · '+Math.round(rpm)+' rpm';
+  live.pass={stop:()=>{v.out.gain.cancelScheduledValues(ctx.currentTime);v.out.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>p.disconnect(),300);}};});}
 let hold=null;
 function holdLoop(name,on,vol=.5){ensure().then(()=>{if(on){const m=D.meta[name],s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=BUF[name];s.loop=true;s.loopStart=m[2];s.loopEnd=m[2]+m[3];
   g.gain.value=0;g.gain.setTargetAtTime(vol,ctx.currentTime,.01);s.connect(g);g.connect(master);s.start(0,m[2]);hold={s,g};}
@@ -68,9 +76,9 @@ function build(){
     const sec=document.createElement('section');sec.innerHTML=`<h2>${c.name} <small>${c.tag}</small></h2><p>${c.note}</p>
       <div class="row">${names.map(n=>`<button data-loop="${n}">${meta[n][0]} rpm ${meta[n][1]?'pulling':'no load / coasting'}</button>`).join('')}<button data-stop>Stop</button></div>
       <div class="row"><label>rpm (the game's scale) <input type="range" id="rpm_${c.pre}" min="850" max="5600" step="10" value="850"></label>
-      <label><input type="checkbox" id="load_${c.pre}"> throttle (pulling)</label><button data-drive>Simulated drive (22 s)</button></div><p class="rr" id="rr_${c.pre}"></p>`;
+      <label><input type="checkbox" id="load_${c.pre}"> throttle (pulling)</label><button data-drive>Simulated drive (22 s)</button><button data-pass>Traffic pass-by (9 s)</button></div><p class="rr" id="rr_${c.pre}"></p>`;
     sec.querySelectorAll('[data-loop]').forEach(b=>b.onclick=()=>playLoop(b.dataset.loop));sec.querySelector('[data-stop]').onclick=stopAll;
-    sec.querySelector('#rpm_'+c.pre).oninput=()=>slider(c);sec.querySelector('#load_'+c.pre).onchange=()=>slider(c);sec.querySelector('[data-drive]').onclick=()=>drive(c);E.appendChild(sec);}
+    sec.querySelector('#rpm_'+c.pre).oninput=()=>slider(c);sec.querySelector('#load_'+c.pre).onchange=()=>slider(c);sec.querySelector('[data-drive]').onclick=()=>drive(c);sec.querySelector('[data-pass]').onclick=()=>passby(c);E.appendChild(sec);}
   document.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>playShot(b.dataset.shot));
   document.querySelectorAll('[data-hold]').forEach(b=>{const n=b.dataset.hold;b.onpointerdown=()=>holdLoop(n,true);b.onpointerup=b.onpointerleave=()=>holdLoop(n,false);});
   const sir=document.getElementById('siren');sir.onclick=()=>{if(live.siren){live.siren.stop();delete live.siren;sir.textContent='Siren: play';return;}

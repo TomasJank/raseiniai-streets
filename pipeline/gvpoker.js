@@ -5,7 +5,7 @@
 // models (gvhouse.js, aivhouse.js), the petrol station's is a glass leaf made here.
 const GVP_LINES={
   beer:['Uo, ačiū, seneliukai, įkalsiu vieną ir eisim voidveikeriu po Wildą pabarstyt.'],
-  text:['Blė, seni, manau, žinok, yra geras šansas pas Aivarą pokerį laimėt. Jaučiu, kad mano diena.','Pisiu all in\'ą.','Gal nuvežtum mane pas Aivarą?'],
+  text:['Blė, seni, manau, žinok, yra geras šansas pas Aivarą pokerį laimėt. Jaučiu, kad mano diena.','Pisiu all in.','Gal nuvežtum mane pas Aivarą?'],
   ride:['Šiandien iš Aivaro viską išlupsiu, kurva, pamatysi.','Turiu triuką, kurva, jie dar dėkos man, kai pinigus atiduos.','Grįšiu su pilnom kišenėm, blet, Aivaras liks su tuščia pinigine.'],
   lost:['Eik tu nachui, viską prapisau.','Nu kurva kurva kaip neina.','Vežk į degalinę, kurva, be cigaretės numirsiu.'],
   shop:['Blet, pamiršau susimokėt.','Gazuok nachui, gazuok!'],
@@ -101,12 +101,15 @@ function gvpShopDoor(){
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.4,.72),new THREE.MeshBasicMaterial({map:canvasTex(512,84,c=>{c.fillStyle='#163f8c';c.fillRect(0,0,512,84);
     c.fillStyle='#fff';c.font='700 44px Barlow, "Segoe UI", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('BALTIC PETROLEUM',256,44);})}));
   sg.position.set(0,3.2,.05);front.add(sg);
+  // the dark doorway the right leaf uncovers when it swings out (the building has no inside, the wall would show)
+  const hole=new THREE.Mesh(new THREE.PlaneGeometry(.86,2.2),new THREE.MeshBasicMaterial({color:0x101214}));hole.position.set(.45,1.15,.035);front.add(hole);
   front.position.set(f.mx+f.nx*.06,y,f.mz+f.nz*.06);front.rotation.y=th;
   g.position.set(f.mx+f.nx*.1+lx*.88,y,f.mz+f.nz*.1+lz*.88);g.rotation.y=th;
   worldGroup.add(front,g);
   // under the canopy: inBuilding counts its roof, but roof-only footprints have no walls to hit
   const stop={x:d.x+d.out[0]*5,z:d.z+d.out[1]*5};
-  return GVP.shopDoor={node:g,x:d.x,z:d.z,out:d.out,hingeOpen:-1.4,stop};}
+  // the right leaf swings out where it can be seen, and he walks through its half of the doorway, not the fixed left leaf
+  return GVP.shopDoor={node:g,x:d.x+lx*.45,z:d.z+lz*.45,out:d.out,hingeOpen:1.4,stop};}
 // the station is a shop with its front and sign from the start, not a blank box; fuel canopies (building=roof) are not sheds to
 // stack firewood by
 {const bs=buildingSpec;buildingSpec=(w,pts,area)=>{const sp=bs(w,pts,area),t=w.tags;
@@ -125,8 +128,8 @@ function gvpCarDoor(tx,tz){
 // ---- scenes: a list of steps run one after another, each done when it returns true
 function gvpScene(steps,done){
   GVP.scene={steps,i:0,t:0,done};GVP.cine=true;document.body.classList.add('gvpCine');GV.busy=true;}
-function gvpShow(x,z){fare=GV.home();Object.assign(GV.f,{x,z});mhApply(GV.look,FARE_I);}
-function gvpHide(){if(fare===GV.f)fare=null;GV.gait=0;}
+function gvpShow(x,z){GV.home();GV.on=true;Object.assign(GV.f,{x,z});mhApply(GV.look,GV_I);}
+function gvpHide(){GV.on=false;GV.gait=0;}
 // frame a stretch of his walk from the side, 4.5 m out: on the street side (nearer the car), unless that is inside a building
 function gvpFrame(ax,az,bx,bz){
   const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)||1,mx=(ax+bx)/2,mz=(az+bz)/2,c=player.car||player;
@@ -134,11 +137,32 @@ function gvpFrame(ax,az,bx,bz){
   GVP.cam=sides.find(p=>!world.inBuilding(p.x,p.z))||sides[0];}
 // a door from outside, a little to one side
 const gvpFrameDoor=d=>{GVP.cam={x:d.x+d.out[0]*4.5-d.out[1]*1.8,z:d.z+d.out[1]*4.5+d.out[0]*1.8};GVP.look={x:d.x,z:d.z};};
+// his walks go round walls, fences and buildings: a leg that would cut through one becomes a grid search, pulled tight
+function gvpLeg(a,b){
+  const P=6,x0=Math.min(a.x,b.x)-P,z0=Math.min(a.z,b.z)-P,x1=Math.max(a.x,b.x)+P,z1=Math.max(a.z,b.z)+P,S=[];
+  for(let i=Math.floor(x0/8);i<=Math.floor(x1/8);i++)for(let j=Math.floor(z0/8);j<=Math.floor(z1/8);j++)S.push(...(walls.get(i+','+j)||[]));
+  for(const o of world.buildings)if(o.mxx>x0&&o.mnx<x1&&o.mxz>z0&&o.mnz<z1)o.pts.forEach((p,i)=>{const q=o.pts[(i+1)%o.pts.length];S.push([p[0],p[1],q[0],q[1]]);});
+  const free=(x,z)=>!world.inBuilding(x,z)&&S.every(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)>.3;});
+  const see=(p,q)=>{const n=Math.ceil(Math.hypot(q.x-p.x,q.z-p.z)/.2);for(let k=1;k<n;k++)if(!free(p.x+(q.x-p.x)*k/n,p.z+(q.z-p.z)*k/n))return false;return true;};
+  if(see(a,b))return[b];
+  const G=.4,W=Math.ceil((x1-x0)/G)+1,id=(x,z)=>Math.round((x-x0)/G)+Math.round((z-z0)/G)*W,pt=k=>({x:x0+(k%W)*G,z:z0+Math.floor(k/W)*G});
+  const s=id(a.x,a.z),e=id(b.x,b.z),from=new Map([[s,-1]]),q=[s],ok=new Map();
+  for(let h=0;h<q.length&&!from.has(e);h++){const c=pt(q[h]);
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=c.x+dx*G,z=c.z+dz*G;if(x<x0||x>x1||z<z0||z>z1)continue;
+      const n=id(x,z);if(from.has(n))continue;if(n!==e){if(!ok.has(n))ok.set(n,free(x,z));if(!ok.get(n))continue;}from.set(n,q[h]);q.push(n);}}
+  // ponytail: no way round within 6 m of the leg: he walks it straight
+  if(!from.has(e))return[b];
+  const pts=[b];for(let k=from.get(e);k!==s;k=from.get(k))pts.unshift(pt(k));
+  const res=[];let p=a;
+  for(let i=0;i<pts.length;){let j=pts.length-1;while(j>i&&!see(p,pts[j]))j--;res.push(pts[j]);p=pts[j];i=j+1;}
+  return res;}
 const gvpIn=(d,k)=>({x:d.x-d.out[0]*k,z:d.z-d.out[1]*k});
 const GVP_STEP={
   show:(a)=>{gvpShow(a.x,a.z);GV.f.h=Math.atan2(a.tx-a.x,a.tz-a.z);if(a.door)gvpFrameDoor(a.door);else gvpFrame(a.x,a.z,a.tx,a.tz);return true;},
   // walk a path, quick enough to take no more than `max` seconds (a jog when it is long)
   go:(a,t,dt)=>{const f=GV.f;
+    // keep: a step through a doorway, which the house's own wall would block
+    if(t===0&&!a.keep){let p=f;a.path=a.path.flatMap(q=>{const r=gvpLeg(p,q);p=q;return r;});}
     if(t===0){let L=0,p=f;for(const q of a.path){L+=Math.hypot(q.x-p.x,q.z-p.z);p=q;}a.v=Math.min(3.6,Math.max(a.v||1.5,L/(a.max||6)));a.i=0;
       if(!a.keep)gvpFrame(f.x,f.z,a.path[a.path.length-1].x,a.path[a.path.length-1].z);}
     let step=a.v*dt;
@@ -179,7 +203,9 @@ function gvpBeer(){
   const d=gvpHouse(),c=player.car;if(!c||!storyPts.gvidas)return;
   const cd=gvpCarDoor(d?d.x:storyPts.gvidas.px,d?d.z:storyPts.gvidas.pz);
   GVP.stage='beer';GV.carry=false;
-  gvpScene(d?[...gvpExit(d),{k:'go',path:gvpBack(d,cd),max:2},{k:'do',fn:()=>{GV.carry=true;}},{k:'wait',s:.3},{k:'say',lines:GVP_LINES.beer},
+  // standing out by his gate already: he walks over from there instead of coming out of the house he was not in
+  const out=GV.on&&!GV.away&&GV.f;
+  gvpScene(d?[...(out?[{k:'show',x:GV.f.x,z:GV.f.z,tx:cd.x,tz:cd.z},{k:'go',path:[cd],max:2}]:[...gvpExit(d),{k:'go',path:gvpBack(d,cd),max:2}]),{k:'do',fn:()=>{GV.carry=true;}},{k:'wait',s:.3},{k:'say',lines:GVP_LINES.beer},
       {k:'show',...(d.gate||cd),tx:d.x,tz:d.z,door:d},...gvpEnter(d,1.8)]
     :[{k:'show',...cd,tx:c.x,tz:c.z},{k:'do',fn:()=>{GV.carry=true;}},{k:'say',lines:GVP_LINES.beer,wait:true}],
     ()=>{GV.carry=false;GV.busy=false;GV.away=!!d;GVP.stage=null;});
@@ -188,9 +214,10 @@ function gvpBeer(){
 function gvpStart(){
   fare=null;cargo=1;missionCool=0;GVP.busted=false;
   mission={kind:'story',gv:true,s:GVP_S,i:0,pax:true,time:0,x:NaN,z:NaN};
-  const d=gvpHouse(),f=GV.home(),cd=gvpCarDoor(d?d.x:f.x,d?d.z:f.z);GVP.stage='board';
-  // he comes out of his door and through the gate (no house model: he crosses from his place on the street)
-  gvpScene([...(d?gvpExit(d):[{k:'show',x:f.x,z:f.z,tx:cd.x,tz:cd.z}]),{k:'go',path:d?gvpBack(d,cd):[cd],max:4},{k:'hide'}],()=>{
+  const out=GV.on&&!GV.away,d=gvpHouse(),f=GV.home(),cd=gvpCarDoor(d?d.x:f.x,d?d.z:f.z);GVP.stage='board';
+  // indoors: he comes out of his door and through the gate; already out by the gate (or no house model): he walks over from there
+  const inside=d&&!out;
+  gvpScene([...(inside?gvpExit(d):[{k:'show',x:f.x,z:f.z,tx:cd.x,tz:cd.z}]),{k:'go',path:inside?gvpBack(d,cd):[cd],max:4},{k:'hide'}],()=>{
     GV.away=false;GVP.stage='toPoker';const a=gvpAivTarget();gvpTarget(a.x,a.z,'Nuvežk Gvidą','Pas Aivarą');GVP.rideT=4;GVP.rideI=0;});
   $('#mLbl').textContent=GVP_S.title;$('#mTarget').textContent='Gvidas lipa į mašiną';
 }
@@ -282,7 +309,7 @@ function gvpCops(dt){
   const cam0=camFeel;
   camFeel=function(dt){cam0(dt);
     // the camera follows him, or holds on the door he is behind
-    if(GVP.cine&&GVP.cam&&GV.f){const f=fare===GV.f||!GVP.look?GV.f:GVP.look,gy=GY(f.x,f.z);camera.position.set(GVP.cam.x,Math.max(gy,GY(GVP.cam.x,GVP.cam.z))+2.2,GVP.cam.z);camera.lookAt(f.x,gy+1.3,f.z);}};
+    if(GVP.cine&&GVP.cam&&GV.f){const f=GV.on||!GVP.look?GV.f:GVP.look,gy=GY(f.x,f.z);camera.position.set(GVP.cam.x,Math.max(gy,GY(GVP.cam.x,GVP.cam.z))+2.2,GVP.cam.z);camera.lookAt(f.x,gy+1.3,f.z);}};
   const press0=press;
   press=function(code){if(GVP.cine&&code!=='KeyV')return;press0(code);};
   const toast0=toast;

@@ -1,6 +1,6 @@
 """Recorded car sounds: embeds research/assets/sounds/cars/clips/*.ogg (mono 24 kHz Opus, cut by make.py there, sources in
 SOURCE.md) as one rasCarSnd JSON block and splices carsound.js, which wraps updateAudio, enterExit, crashFX, carHitCar,
-breakLamps, tone and burst at run time and adds carBumpSound(strength). Only the engine sets named in CS_PICK go in.
+breakLamps, tone and burst at run time and adds carBumpSound(strength). Only the engine sets named in CS_PICK and CS_BACKUP go in.
 
 usage: add_carsound.py page.html   (edits in place; after drive and every step that wraps those functions, before hud2)
 """
@@ -20,7 +20,8 @@ def rep(a, b):
     h = h.replace(a, b)
 
 
-pick = set(re.search(r"const CS_PICK=\{petrol:'(\w+)',diesel:'(\w+)'\}", js).groups())
+pick = {p for m in re.findall(r"const CS_(?:PICK|BACKUP)=\{petrol:'(\w+)',diesel:'(\w+)'\}", js) for p in m}
+assert len(pick) == 4, pick
 keep = lambda n: not isinstance(meta[n], list) or meta[n][0] == 0 or n.split('_')[0] in pick
 clips = {n: base64.b64encode(open(os.path.join(cdir, n + '.ogg'), 'rb').read()).decode() for n in sorted(meta) if keep(n)}
 for p in pick:

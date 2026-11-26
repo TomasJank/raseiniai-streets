@@ -10,12 +10,19 @@ const PMOVES={jab:{...MOVES.jab,su:.25,rc:.3},cross:{...MOVES.cross,su:.32,rc:.4
 const cmb={t:0,hs:0,hsA:null,hsB:null,mv:null,stage:-1,endT:-9,chain:0,stam:100,sT:-9,blk:0,dodge:null,dodged:0,lunge:null,pk:null,atks:[],nextStart:0,buf:null,hb:0,tap:{},rand:Math.random,hud:0};
 const ORDER=['jab','cross','kick'];
 const arc2=(x,z,h,tx,tz,r)=>{const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz);return d<=r&&d>1e-3&&dx*Math.sin(h)+dz*Math.cos(h)>=d*.766;};
-const foes=()=>[...peds,...(club&&club.grp.visible&&club.bouncers||[])];
+// FOE_X: figures outside peds that can be hit (gvidas.js)
+const FOE_X=[],foes=()=>[...peds,...(club&&club.grp.visible&&club.bouncers||[]),...FOE_X];
 const alive=q=>q.mode!=='hide'&&q.mode!=='down';
 function nearestFoe(r){let best=null,bd=r+1;for(const q of foes()){if(!alive(q))continue;const d=Math.hypot(q.x-player.x,q.z-player.z);if(d<bd&&arc2(player.x,player.z,player.h,q.x,q.z,r)){bd=d;best=q;}}return best;}
 function hitstop(s,a,b){cmb.hs=Math.max(cmb.hs,s);cmb.hsA=a;cmb.hsB=b;}
-// nudge a person or the player, never into a building
-function nudge(o,dx,dz){const nx=o.x+dx,nz=o.z+dz;if(world.inBuilding(nx,nz))return false;o.x=nx;o.z=nz;return true;}
+// does a step from a to b cross a wall, fence or hedge segment
+const wSide=(ax,az,bx,bz,x,z)=>Math.sign((bx-ax)*(z-az)-(bz-az)*(x-ax));
+function wallCut(ax,az,bx,bz){
+  for(let i=Math.floor(Math.min(ax,bx)/8);i<=Math.floor(Math.max(ax,bx)/8);i++)for(let j=Math.floor(Math.min(az,bz)/8);j<=Math.floor(Math.max(az,bz)/8);j++)
+    for(const w of walls.get(i+','+j)||[])if(wSide(ax,az,bx,bz,w[0],w[1])*wSide(ax,az,bx,bz,w[2],w[3])<0&&wSide(w[0],w[1],w[2],w[3],ax,az)*wSide(w[0],w[1],w[2],w[3],bx,bz)<0)return true;
+  return false;}
+// nudge a person or the player, never into a building or through a wall
+function nudge(o,dx,dz){const nx=o.x+dx,nz=o.z+dz;if(world.inBuilding(nx,nz)||wallCut(o.x,o.z,nx,nz))return false;o.x=nx;o.z=nz;return true;}
 
 function attack(key){
   if(!world||player.mode!=='foot'||fight.pDown>0||cmb.dodge)return;

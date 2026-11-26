@@ -8,7 +8,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get snd(){return snd},get AC(){return AC},get drv(){return drv},get bus(){return bus},get cops(){return cops},get muted(){return muted},
-get CS(){return CS},get D3(){return typeof D3!=='undefined'?D3:null},get CS_PICK(){return CS_PICK},get CS_RATE(){return CS_RATE},KEY,csEngine,csWeights,csVoice,csSetEngine,csDrive,get csKind(){return csKind},csUpdate,driveCar,resetToRoad,initAudio,carBumpSound,syncCar,
+get CS(){return CS},get D3(){return typeof D3!=='undefined'?D3:null},get CS_PICK(){return CS_PICK},get CS_BACKUP(){return CS_BACKUP},get CS_RATE(){return CS_RATE},KEY,csEngine,csWeights,csVoice,csSetEngine,csDrive,get csKind(){return csKind},csUpdate,driveCar,resetToRoad,initAudio,carBumpSound,syncCar,
 // wrapped after this object is made: read them when called
 get updateAudio(){return updateAudio},get enterExit(){return enterExit},get crashFX(){return crashFX},
 step(n,dt=.033,each){CS.dtFix=dt;for(let i=0;i<n;i++){driveCar(player.car,dt);this.updateAudio(true);if(each)each(i,dt);}CS.dtFix=0;}};`;
@@ -20,6 +20,7 @@ await p.addInitScript(()=>{const pc=AudioNode.prototype.connect,M=window.__dst=n
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(m.text().slice(0,300))});
 await p.goto('file://'+dir+'_carsound.html',{timeout:300000});
 await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length,null,{timeout:300000});await p.waitForTimeout(1500);
+const __PK=await p.evaluate(()=>__t.CS_PICK),__BK=await p.evaluate(()=>__t.CS_BACKUP);
 let fails=0;
 const check=(name,ok,info)=>{console.log(ok?'ok  ':'FAIL',name,JSON.stringify(info));if(!ok)fails++;};
 const R=x=>+(+x).toFixed(3);
@@ -36,13 +37,18 @@ const fb=await p.evaluate(async()=>{const T=__t,el=document.getElementById('rasC
   document.body.appendChild(el);window.__el=el;return r;function R(x){return+x.toFixed(4);}});
 check('no clips: the synthesised engine plays (fallback)',!fb.ok&&!fb.ready&&!fb.synthOff&&fb.engGain>0&&!fb.voice,fb);
 
-// a block whose diesel clips do not decode: still the synth
-const bad=await p.evaluate(async()=>{const T=__t,el=window.__el,good=el.textContent,D=JSON.parse(good);
-  for(const k in D.clips)if(k.startsWith(T.CS_PICK.diesel+'_'))D.clips[k]=btoa('not an ogg file');
-  el.textContent=JSON.stringify(D);T.CS.ready=null;T.step(2);await T.CS.ready;T.step(2);
-  const r={ok:T.CS.ok,synthOff:T.CS.synthOff,decoded:Object.keys(T.CS.buf).length};
-  el.textContent=good;T.CS.ready=null;T.step(1);await T.CS.ready;T.step(2);r.after=T.CS.ok;return r;});
-check('diesel clips failing to decode: synth stays, real clips then take over',!bad.ok&&!bad.synthOff&&bad.after===true,bad);
+// the picked diesel set does not decode: the backup set plays; neither decodes: still the synth
+const bad=await p.evaluate(async()=>{const T=__t,el=window.__el,good=el.textContent,load=async pres=>{const D=JSON.parse(good);
+    for(const k in D.clips)if(pres.some(x=>k.startsWith(x+'_')))D.clips[k]=btoa('not an ogg file');
+    el.textContent=JSON.stringify(D);T.CS.ready=null;T.step(2);await T.CS.ready;T.step(2);return{ok:T.CS.ok,synthOff:T.CS.synthOff,diesel:T.CS.eng.diesel&&T.CS.eng.diesel.pre};};
+  const r={pickBad:await load([T.CS_PICK.diesel]),bothBad:await load([T.CS_PICK.diesel,T.CS_BACKUP.diesel])};
+  el.textContent=good;T.CS.ready=null;T.step(1);await T.CS.ready;T.step(2);r.after=[T.CS.ok,T.CS.eng.petrol.pre,T.CS.eng.diesel.pre];return r;});
+check('picked diesel set failing to decode: the backup plays; both failing: synth stays; real clips then take over',
+  bad.pickBad.ok&&bad.pickBad.diesel===__BK.diesel&&!bad.bothBad.ok&&!bad.bothBad.synthOff&&bad.after.join()===[true,__PK.petrol,__PK.diesel].join(),bad);
+// ?engines=old plays the backup sets
+const old=await p.evaluate(async()=>{const T=__t;history.replaceState(null,'','?engines=old');T.CS.ready=null;T.step(1);await T.CS.ready;
+  const r=[T.CS.eng.petrol.pre,T.CS.eng.diesel.pre];history.replaceState(null,'',location.pathname);T.CS.ready=null;T.step(1);await T.CS.ready;r.push(T.CS.eng.petrol.pre,T.CS.eng.diesel.pre);return r;});
+check('?engines=old plays the backup sets, without it the picked ones',old.join()===[__BK.petrol,__BK.diesel,__PK.petrol,__PK.diesel].join(),old);
 
 const dec=await p.evaluate(()=>{const T=__t,B=T.CS.buf,D=JSON.parse(document.getElementById('rasCarSnd').textContent),out={};
   // the clip carries the loop's own wrap on both sides: after loopEnd it must continue as from loopStart
@@ -52,14 +58,14 @@ const dec=await p.evaluate(()=>{const T=__t,B=T.CS.buf,D=JSON.parse(document.get
 check('every clip decodes; each loop continues past loopEnd as from loopStart (corr > .9, decoder alignment)',dec.n===dec.clips&&dec.durOk&&dec.worst>.9,dec);
 
 // crossfade: which loops a voice plays at idle, mid and high rpm, gains read back from the nodes after they settle
-const xf=await p.evaluate(async()=>{const T=__t,E=T.CS.eng.petrol,v=T.csVoice(T.AC,T.snd.master),r={};T.csSetEngine(v,E,T.AC.currentTime);
+const xf=await p.evaluate(async()=>{const T=__t,E=T.csEngine(JSON.parse(document.getElementById('rasCarSnd').textContent),T.CS.buf,'p'),v=T.csVoice(T.AC,T.snd.master),r={};T.csSetEngine(v,E,T.AC.currentTime);
   for(const [rpm,load] of [[850,0],[2600,1],[3200,0],[5000,1]]){T.csDrive(v,rpm,load,.001,T.AC.currentTime,1,.01);await new Promise(q=>setTimeout(q,250));
     const g={};v.src.forEach((s,k)=>{if(s&&s.g.gain.value>.1)g[E.L[k].k]=[+s.g.gain.value.toFixed(2),+s.s.playbackRate.value.toFixed(3)];});r[rpm+'/'+load]=g;}
   T.csDrive(v,850,0,0,T.AC.currentTime);v.out.disconnect();
   r.loops=E.L.map(l=>l.k+':'+l.rpm+(l.load?'+':'-'));return r;});
 const names=g=>Object.keys(g).sort().join();
 const near=(g,rpm,cands)=>Object.keys(g).length>=1&&Object.keys(g).length<=2&&Object.keys(g).every(k=>cands.includes(k));
-check('crossfade picks the loops either side: idle -> p_idle; 2600 pulling -> 2500/3000; 3200 coasting -> c2800/c3600; 5000 pulling -> 4800/5600',
+check('crossfade (Escort set) picks the loops either side: idle -> p_idle; 2600 pulling -> 2500/3000; 3200 coasting -> c2800/c3600; 5000 pulling -> 4800/5600',
   near(xf['850/0'],850,['p_idle'])&&near(xf['2600/1'],2600,['p_2500','p_3000'])&&near(xf['3200/0'],3200,['p_c2800','p_c3600'])&&near(xf['5000/1'],5000,['p_4800','p_5600']),xf);
 
 // the player's engine through three gears: rpm drops on every upshift, the voice dips (shift cut), pitch stays in range

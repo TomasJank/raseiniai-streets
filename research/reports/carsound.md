@@ -68,3 +68,10 @@ Final build = `sh pipeline/build.sh` of the live pipeline with `carsound` before
 - The Escort was recorded with a phone in the cabin, so the loops carry some cabin and road noise; the pulling loops come from three different takes (town, motorway, the full-throttle run), so timbre shifts a little between 2300 and 3500 rpm. The diesel has no loaded loops (standing revs only).
 - The 404's loops come from a noisy mix and its pitch tracking wandered (bends up to 18%); kept as an option only.
 - Traffic rpm is a guess from speed and acceleration; parked and abandoned cars are silent.
+
+## 2026-11-25: Renault 19 and Mercedes 190D in, Escort and Beetle kept as backup
+
+- In the game: `CS_PICK={petrol:'r',diesel:'b'}`. **r** = Renault 19 1.4 (freesound 141245, lovretta, CC0), the owner driving: 11 pulling loops 1455 to 5915 rpm, coasting 2241, 3321, 4238, 5582, idle 1075. Cut from slow pulls, so loops are 0.85 to 1.5 s with bends up to 13%. Clearly less cabin and road rumble than the Escort. **b** = Mercedes 190D (freesound 173011, ninebilly, CC0): idle 961 and no-load 1695, 2200, 2475 rpm; still nothing under load, like the Beetle.
+- Backup: `CS_BACKUP={petrol:'p',diesel:'d'}` is embedded too (block 287 -> 446 KB). A picked set that does not decode falls back to its backup, then to the synth; `index.html?engines=old` plays the backup sets without a rebuild.
+- Rejected after cutting: MGB at the exhaust (488956: pulls too fast and octave-ambiguous for loops) and a Golf TDI interior drive (262249, CC BY: engine under road noise). Excerpts of both are on the audition page with the new candidates and a traffic pass-by button. Sources in SOURCE.md.
+- `test_carsound` on v79: 15 of 15 (the crossfade check now builds the Escort set explicitly; new checks for the backup and `?engines=old`). Three high-rpm Renault loops were recut to keep the post-decode seam check above 0.9.
