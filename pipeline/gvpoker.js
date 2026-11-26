@@ -11,6 +11,12 @@ const GVP_LINES={
   shop:['Blet, pamiršau susimokėt.','Gazuok nachui, gazuok!'],
   free:['Pasisekė, kurva. Dabar bent parūkysiu.'],
   home:['Ačiū, seni. Rytoj revanšas, blet, rytoj tikrai mano diena.'],
+  // riding along he reacts to the driving (gvpReact): a crash, real speed, a hard stop, a red light, a pedestrian knocked down
+  crash:['Atsargiau, blet!','Ką tu darai, nachui?!','Mašiną sudaužysi, kurva!'],
+  fast:['Nu va, dabar važiuojam!','Kaip raketa, seni!'],
+  brake:['Ei, lėčiau, blet!','Vos per stiklą neišskridau.'],
+  redlight:['Raudona buvo, seni!','Policija pamatys, durniau.'],
+  ped:['Žmogų partrenkei, blet!','Ar tu aklas, seni?'],
   // the police loudspeaker, angrier with every star
   cops1:['Policija! Sustokite!','Vairuotojau, sustokite prie kelkraščio!','Sumažinkite greitį ir sustokite!'],
   cops2:['Sakau, sustok! Nedaryk nesąmonių!','Stok, kam sakau!','Neapsimetinėk, kad negirdi! Stok!'],
@@ -315,3 +321,22 @@ function gvpCops(dt){
   const toast0=toast;
   toast=function(big,small){if((big==='Busted'||big==='Car towed')&&GVP.stage==='escape')GVP.busted=true;return toast0(big,small);};
 }
+// ---- Gvidas reacts to the driving while he rides along. One line at a time, never over another of his lines, at most one every
+// 6 s and the same kind every 20 s, so he comments rather than nags. The check runs before gvpUpdate, whose chase branch returns early.
+const GVP_RIDE=new Set(['toPoker','toShop','escape','toHome']);
+const GVR={t:0,last:{},sp:0,fastT:0,i:{}};
+function gvpReact(k){
+  if(!GVP_RIDE.has(GVP.stage)||GVP.cine||player.mode!=='car'||GVR.t>0||pedClock-(GVR.last[k]??-1e9)<20||!gvpQuiet())return false;
+  const L=GVP_LINES[k],i=GVR.i[k]=((GVR.i[k]??-1)+1)%L.length;gvpSay([L[i]]);GVR.last[k]=pedClock;GVR.t=6;return true;}
+function gvpReactTick(dt){
+  GVR.t=Math.max(0,GVR.t-dt);
+  if(!GVP_RIDE.has(GVP.stage)||player.mode!=='car'||!(dt>0)){GVR.fastT=0;return;}
+  const s=Math.abs(player.car.speed),acc=(s-GVR.sp)/dt;GVR.sp=s;
+  GVR.fastT=s>23?GVR.fastT+dt:0;// 23 m/s = 83 km/h, held 2 s
+  if(GVR.fastT>2)gvpReact('fast');
+  if(acc<-11&&s>3)gvpReact('brake');}
+{const ci0=carImpact,ro0=runOver,t0=toast,gu0=gvpUpdate;
+  carImpact=function(c,n,closing){const r=ci0(c,n,closing);if(c===player.car&&closing>6)gvpReact('crash');return r;};
+  runOver=function(p){const was=p.mode;ro0(p);if(was!=='down'&&p.mode==='down')gvpReact('ped');};
+  toast=function(big,small){if(String(big).startsWith('Ran a red light'))gvpReact('redlight');return t0(big,small);};
+  gvpUpdate=function(dt){gvpReactTick(dt);return gu0(dt);};}

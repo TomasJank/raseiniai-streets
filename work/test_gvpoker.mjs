@@ -25,6 +25,7 @@ ring(){return [GVP.rx,GVP.rz];},
 dbg(){let err=null;const pre={stage:GVP.stage,m:!!mission,gv:!!(mission&&mission.gv),scene:!!GVP.scene,cine:GVP.cine};try{updateMission(.016);}catch(e){err=String(e.stack).slice(0,500);}return {pre,post:{stage:GVP.stage,scene:!!GVP.scene},src:String(updateMission).slice(0,300),err,um:String(updateMission).slice(0,40),last:Math.round(last),now:Math.round(performance.now()),mission:JSON.stringify(mission&&{k:mission.kind,gv:mission.gv}),scene:GVP.scene&&{i:GVP.scene.i,t:GVP.scene.t,k:GVP.scene.steps[GVP.scene.i].k},loader:document.getElementById('loader').hidden,mapOpen};},
 copNear(){if(!cops.length)spawnCop();const c=cops[0];if(c){c.x=player.x+50;c.z=player.z;c.speed=0;}GVP.copT=0;GVP.lines.length=0;GVP.sub=0;GVP.gap=0;return cops.length;},
 lose(){heat=0;showWanted();while(cops.length)removeCop(cops[0]);},skipChase(){GVP.escT=GVP_CHASE;},
+react(k){GVP.lines.length=0;GVP.sub=0;const ok=gvpReact(k);return[ok,GVP.lines.map(l=>l.t)[0]||null];},speed(v,secs){player.car.speed=v;GVR.sp=v;GVR.t=0;GVP.lines.length=0;GVP.sub=0;for(let t=0;t<secs;t+=.25)gvpReactTick(.25);return GVP.lines.map(l=>l.t);},
 // every wall, fence or building edge his feet cross between two frames, while he is out (a jump of over 1.5 m is a cut, not a step)
 watch(){const X=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0;};
   const c0=charTick;let prev=null;this.cross=[];charTick=function(){c0();
@@ -69,7 +70,7 @@ s=await until(s=>s.msgs>=2,12000,'text2');const t2=Date.now();
 s=await until(s=>s.msgs>=3,12000,'text3');const gap=(Date.now()-t2)/1000;
 check('the texts come one after another, each after the voice of the last (no overlap)',gap>1.2,{gap});
 s=await until(s=>s.ring,6000,'ring');
-check('once all three are in, the ring is at his house',s.msgs===3&&s.ring&&s.heard===24,s);
+check('once all three are in, the ring is at his house',s.msgs===3&&s.ring&&s.heard===35,s);
 await shot('1_phone');
 
 // pick him up
@@ -99,6 +100,10 @@ s=await until(s=>/kurva/.test(s.sub),15000,'kurva');check('"Nu kurva kurva kaip 
 s=await until(s=>/degalinę/.test(s.sub),15000,'smoke');check('"Vežk į degalinę, kurva, be cigaretės numirsiu."',/degalinę/.test(s.sub),s.sub);
 s=await until(s=>s.stage==='toShop'&&!s.cine,20000,'toShop');
 check('then to the petrol station',s.stage==='toShop'&&!!s.target,s);
+// riding along he reacts to the driving, without repeating himself
+{const r=await p.evaluate(()=>{const [a,line]=__t.react('crash'),[again]=__t.react('crash'),fast=__t.speed(28,3),slow=__t.speed(10,3);__t.speed(0,0);return{a,again,line,fast,slow};});
+check('riding along: a crash gets a line, the same kind not again at once, real speed gets its own line',
+  r.a&&!r.again&&/blet|nachui|kurva/i.test(r.line||'')&&r.fast.length===1&&/važiuojam|raketa/.test(r.fast[0])&&r.slow.length===0,r);}
 check('the door is on Baltic Petroleum and the car stops on its forecourt',...await p.evaluate(()=>__t.shop()));
 
 // the shop

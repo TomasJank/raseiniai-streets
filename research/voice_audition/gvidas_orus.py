@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.join(ROOT, 'pipeline'))
 OUT = os.path.join(HERE, 'gvidas', 'orus')
 FFMPEG = '/opt/homebrew/bin/ffmpeg'
 TTS, ASR = 'gemini-3.8-flash-tts', 'gemini-3.8-flash'
-TAG = {'beer': 'cheerful', 'text': 'scheming', 'ride': 'cocky', 'lost': 'furious', 'shop': 'panicked', 'free': 'relieved', 'home': 'tired'}
+TAG = {'beer': 'cheerful', 'text': 'scheming', 'ride': 'cocky', 'lost': 'furious', 'shop': 'panicked', 'free': 'relieved', 'home': 'tired',
+       'crash': 'shouting', 'fast': 'excited', 'brake': 'annoyed', 'redlight': 'nervous', 'ped': 'shocked'}
 TAG_LINE = {'Nu kurva kurva kaip neina.': 'desperate', 'Vežk į degalinę, kurva, be cigaretės numirsiu.': 'desperate'}
 # what the voice is sent instead of the subtitle (add_gvpoker.py's respellings)
 SPOKEN = {'Pisiu all in.': 'Pisiu ol in.', 'Gazuok nachui, gazuok!': 'Gazuok nachui! Gazuok!',
