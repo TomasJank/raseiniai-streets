@@ -40,6 +40,7 @@ function dropTris(A,hit,corners){
   P.length=C.length=N.length=w;
 }
 function water3Build(WA,GR,mm,W,GY){
+  w3Seg=[];
   const nb=WATER3.b.map(rs=>({p:w3Ring(rs[0]),H:rs.slice(1).map(w3Ring)}));for(const b of nb)b.bb=w3Box(b.p);
   w3Index(nb);
   const covered=p=>{const[x0,z0,x1,z1]=w3Box(p),st=Math.max(2,Math.sqrt((x1-x0)*(z1-z0)/200));let n=0,k=0;
@@ -49,7 +50,8 @@ function water3Build(WA,GR,mm,W,GY){
   if(gone.length){dropTris(WA,(x,z)=>gone.some(p=>pip(x,z,p)));mm.water=mm.water.filter(p=>!gone.includes(p));W.ponds=W.ponds.filter(o=>!gone.includes(o.p));}
   for(const b of nb){
     const ys=[];for(const r of[b.p,...b.H])for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/6));for(let k=0;k<n;k++)ys.push(GY(a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n));}
-    ys.sort((u,v)=>u-v);b.L=ys[ys.length*.25|0]+.04;
+    // water stands no higher than its lowest bank; the higher banks slope down to it (w3Shore)
+    ys.sort((u,v)=>u-v);b.L=ys[0]-.06;b.reach=(ys[ys.length-1]-b.L)/W3_BANK+1;
     const all=[...b.p,...b.H.flat()];let tris=[];
     try{tris=THREE.ShapeUtils.triangulateShape(b.p.map(q=>new THREE.Vector2(q[0],q[1])),b.H.map(r=>r.map(q=>new THREE.Vector2(q[0],q[1]))));}catch(e){}
     // split small enough that sinkGround samples every 24 m ground cell the sheet covers
@@ -58,8 +60,16 @@ function water3Build(WA,GR,mm,W,GY){
       WA.pos.push(a[0],b.L,a[1],c[0],b.L,c[1],d[0],b.L,d[1]);for(let i=0;i<3;i++){WA.col.push(...W3_COL);WA.nor.push(0,1,0);}};
     for(const t of tris){let[a,c,d]=t.map(i=>all[i]);if((c[1]-a[1])*(d[0]-a[0])-(c[0]-a[0])*(d[1]-a[1])<0)[c,d]=[d,c];put(a,c,d);}
     mm.water.push(b.p);W.ponds.push({p:b.p,H:b.H});}
-  // grass sheets follow the terrain and would cover a flat pond lying lower
-  dropTris(GR,water3At,true);
+  // every shore gets a bank (w3Shore) and GY follows it (w3Carve); grass sheets follow the raw terrain, so they go
+  // wherever the bank cuts or one of their 8 m triangles could reach over it
+  w3Index(nb);const S={pos:[],col:[],nor:[]};
+  for(const b of nb){const m=W3_RIM+2,near=(x,z)=>x>b.bb[0]-m&&x<b.bb[2]+m&&z>b.bb[1]-m&&z<b.bb[3]+m,hs=W.buildings.filter(o=>o.mxx>b.bb[0]-m&&o.mnx<b.bb[2]+m&&o.mxz>b.bb[1]-m&&o.mnz<b.bb[3]+m),
+      rs=[];for(const o of mm.roads)for(let i=0;i<o.pts.length-1;i++)if(near(...o.pts[i])||near(...o.pts[i+1]))rs.push([o.pts[i],o.pts[i+1],o.w/2+1]);
+    const road=(x,z)=>rs.some(([a,c,w])=>{const dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<w;});
+    for(const r of[b.p,...b.H])w3Shore(S,b,r,r!==b.p,GY,(x,z)=>road(x,z)||hs.some(o=>x>o.mnx-2&&x<o.mxx+2&&z>o.mnz-2&&z<o.mxz+2&&[[0,0],[2,0],[-2,0],[0,2],[0,-2]].some(q=>pip(x+q[0],z+q[1],o.pts))));}
+  w3Carve();
+  dropTris(GR,(x,z)=>{const n=w3Near(x,z);return water3At(x,z)||n&&(n.d<n.s[7]+3||w3Cut(n)<GY(x,z)-.05);},true);
+  for(const k in S)for(const v of S[k])GR[k].push(v);
   const old=mm.waterLines.map(l=>l.pts),nearOld=(x,z)=>old.some(l=>l.some((q,i)=>i&&Math.hypot(x-q[0],z-q[1])<7));
   // a stream drawn across a pond would show through it as a dark stripe: cut it where it enters
   const wet=(p,q)=>{const n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/6);for(let k=0;k<=n;k++)if(water3At(p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n))return true;return false;};
@@ -70,12 +80,51 @@ function water3Build(WA,GR,mm,W,GY){
   w3Index([...nb,...mm.water.filter(p=>!nb.some(b=>b.p===p)).map(p=>({p,H:(W.ponds.find(o=>o.p===p)||{H:[]}).H,bb:w3Box(p)}))]);
   W.w3=w3Bodies;
 }
+// the nearest shore piece within its reach, and the bank level there (Infinity where a wall or road keeps the ground)
+let w3Seg=[],w3SG=new Map();
+function w3Near(x,z){const l=w3SG.get(Math.floor(x/8)*100000+Math.floor(z/8));if(!l)return null;let d=1e9,s=null;
+  for(let i=0;i<l.length;i++){const q=w3Seg[l[i]],dx=q[2]-q[0],dz=q[3]-q[1],t=clamp(((x-q[0])*dx+(z-q[1])*dz)/(dx*dx+dz*dz||1),0,1),e=Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t);if(e<d){d=e;s=q;}}
+  return d>s[6]?null:{d,L:s[4],s};}
+const w3Cut=n=>n.s[5]?Infinity:n.L+.05+W3_BANK*n.d;
+// GY follows the banks, so whoever walks or is placed there stands on them
+function w3Carve(){
+  w3SG=new Map();
+  w3Seg.forEach((s,i)=>{const r=s[6];for(let x=Math.floor((Math.min(s[0],s[2])-r)/8);x<=Math.floor((Math.max(s[0],s[2])+r)/8);x++)for(let z=Math.floor((Math.min(s[1],s[3])-r)/8);z<=Math.floor((Math.max(s[1],s[3])+r)/8);z++){const k=x*100000+z;(w3SG.get(k)||w3SG.set(k,[]).get(k)).push(i);}});
+  const G=GY;GY=(x,z)=>{const g=G(x,z),n=w3Near(x,z);if(!n)return g;const c=w3Cut(n);return c<g&&!water3At(x,z)?c:g;};
+}
+// the visible ground (fix_ground's finer cells) at height g: just under w3Shore's strip along the shore, and a bed under the
+// water that falls faster than the bank rises, so a 6 m cell spanning the shore crosses the water level on the outline or outside it
+function w3Floor(x,z,g){
+  const b=w3Body(x,z),n=w3Near(x,z);if(b&&b.L!=null)return Math.min(g,b.L-.05-Math.min(4,1.2*(n?n.d:9)));
+  return n&&n.d<n.s[7]?g-.25:g;
+}
 function w3Body(x,z){
   const l=w3Grid.get(Math.floor(x/64)*100000+Math.floor(z/64));
   if(l)for(let i=0;i<l.length;i++)if(w3In(w3Bodies[l[i]],x,z))return w3Bodies[l[i]];
   return null;
 }
 const water3At=(x,z)=>!!w3Body(x,z);
+const W3_BANK=.8,W3_RIM=6;
+// the bank along a shore, from under the water up the 1:W3_BANK slope to the ground, so the water ends on the outline;
+// it stops 2 m short of a wall and 1 m short of a road
+function w3Shore(A,b,r,hole,GY,wall){
+  const [x0,z0,x1,z1]=w3Box(r),mh=Math.min(W3_RIM,(Math.min(x1-x0,z1-z0))*.3),o0=-Math.min(1.5,.2*Math.min(x1-x0,z1-z0));
+  let ar=0;for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length];ar+=a[0]*c[1]-c[0]*a[1];}
+  const P=densify([...r,r[0]],3);P.pop();const n=P.length,sg=(ar>0)===hole?1:-1,N=[];if(n<3)return;
+  for(let i=0;i<n;i++){const a=P[(i+n-1)%n],c=P[(i+1)%n],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1;N.push([-dz/l*sg,dx/l*sg]);}
+  // one row where the bank meets the ground, so the strip follows GY's carve (a straight slope, then the terrain); over a
+  // neighbouring pond it dips under that one's water
+  const O=P.map((p,i)=>{let k=Math.max(0,GY(p[0],p[1])-b.L-.05)/W3_BANK;k=Math.max(0,GY(p[0]+N[i][0]*k,p[1]+N[i][1]*k)-b.L-.05)/W3_BANK;const m=hole?mh:W3_RIM;k=clamp(k,.3,m*.8);return[o0,0,k/2,k,(k+m)/2,m];});
+  const bl=P.map((p,i)=>[1.2,O[i][2],O[i][3]].some(d=>wall(p[0]+N[i][0]*d,p[1]+N[i][1]*d)));
+  for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],m=Math.max(O[i][5],O[(i+1)%n][5]);w3Seg.push([a[0],a[1],c[0],c[1],b.L,bl[i]||bl[(i+1)%n],Math.max(b.reach,m)+1,m]);}
+  const V=P.map((p,i)=>O[i].map(d=>{const x=p[0]+N[i][0]*d,z=p[1]+N[i][1]*d,w=d>0&&w3Body(x,z),y=w?w.L-.1:d<0?b.L-.3:d===0?b.L+.01:bl[i]?GY(x,z)-.02:Math.min(GY(x,z)-.02,b.L+.05+W3_BANK*d),k=y<GY(x,z)-.03?W3_BANK:0,l=Math.hypot(k,1);
+    return[x,y,z,-N[i][0]*k/l,1/l,-N[i][1]*k/l];}));
+  const put=(...q)=>{for(const v of q){A.pos.push(v[0],v[1],v[2]);A.col.push(.27,.30,.19);A.nor.push(v[3],v[4],v[5]);}};
+  for(let i=0;i<n;i++){const a=V[i],c=V[(i+1)%n];for(let k=0;k<5;k++){
+    // wound to face up whichever way the ring runs
+    if(sg<0){put(a[k],c[k],c[k+1]);put(a[k],c[k+1],a[k+1]);}else{put(a[k],c[k+1],c[k]);put(a[k],a[k+1],c[k+1]);}}}
+}
+function w3Edge(b,x,z){let d=1e9;for(const r of[b.p,...b.H])for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));}return d;}
 function w3Index(list){
   w3Bodies=list;w3Grid=new Map();
   list.forEach((b,i)=>{for(let x=Math.floor(b.bb[0]/64);x<=Math.floor(b.bb[2]/64);x++)for(let z=Math.floor(b.bb[1]/64);z<=Math.floor(b.bb[3]/64);z++){const k=x*100000+z;(w3Grid.get(k)||w3Grid.set(k,[]).get(k)).push(i);}});
@@ -84,7 +133,7 @@ function w3Index(list){
 function water3Depth(x,z){
   if(!inWater(x,z))return 0;
   let d=0;const b=w3Body(x,z);
-  if(b){d=1e9;for(const r of[b.p,...b.H])for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));}}
+  if(b)d=w3Edge(b,x,z);
   for(const r of world.waterLines)if(r.w>=8)for(let i=0;i<r.pts.length-1;i++){const a=r.pts[i],c=r.pts[i+1],dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);d=Math.max(d,r.w/2-Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t));}
   return d;
 }

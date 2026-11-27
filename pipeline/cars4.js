@@ -42,13 +42,21 @@ function cars4Under(q,M){
   // sill bottom: the lowest body point out at the sides between the arches
   let ys=1e9;for(let i=0;i<S.length;i+=3)if(Math.abs(S[i])>hw*.8&&S[i+2]<zf-r-.2&&S[i+2]>zr+r+.2)ys=Math.min(ys,S[i+1]);
   const yF=Math.min(Math.max(ys<1e9?ys+.04:r*.7,.12),r-.04),dd=Math.min(.12,yF-.08);
-  // the body's half width low down, per 10 cm along the car
-  const z0=-M.dims[0]/2-.1,nb=Math.ceil((M.dims[0]+.2)/.1),wb=new Float32Array(nb);
-  for(let i=0;i<S.length;i+=3)if(S[i+1]<yF+.3){const k=Math.floor((S[i+2]-z0)/.1);if(k>=0&&k<nb)wb[k]=Math.max(wb[k],Math.abs(S[i]));}
-  const wAt=z=>{const k=Math.floor((z-z0)/.1);let w=1e9;for(let j=k-1;j<=k+1;j++)w=Math.min(w,j>=0&&j<nb?wb[j]:0);return w;};
+  // the body's half width low down (wb) and at floor height (wf), per 10 cm along the car, sampled along the triangle edges:
+  // a low-poly sill is one long edge with no vertex in most bins
+  const z0=-M.dims[0]/2-.1,nb=Math.ceil((M.dims[0]+.2)/.1),wb=new Float32Array(nb),wf=new Float32Array(nb),I0=q.I;
+  const put0=(x,y,z)=>{if(y>=yF+.3)return;const k=Math.floor((z-z0)/.1);if(k<0||k>=nb)return;x=Math.abs(x);wb[k]=Math.max(wb[k],x);if(y<yF+.12)wf[k]=Math.max(wf[k],x);};
+  for(let t=0;t<I0.length;t+=3)for(let e=0;e<3;e++){const a=I0[t+e]*3,b=I0[t+(e+1)%3]*3;if(S[a+1]>=yF+.3&&S[b+1]>=yF+.3)continue;
+    const n=Math.ceil(Math.hypot(S[b]-S[a],S[b+1]-S[a+1],S[b+2]-S[a+2])/.05);for(let j=0;j<=n;j++){const u=j/n;put0(S[a]+(S[b]-S[a])*u,S[a+1]+(S[b+1]-S[a+1])*u,S[a+2]+(S[b+2]-S[a+2])*u);}}
+  const wMin=(A,z)=>{const k=Math.floor((z-z0)/.1);let w=1e9;for(let j=k-1;j<=k+1;j++)w=Math.min(w,j>=0&&j<nb?A[j]:0);return w;},wAt=z=>wMin(wb,z);
+  // nothing underneath reaches wider than the body's own vertices within 15 cm along the car (where a sparse side has none, the
+  // narrower neighbour)
+  const hv=new Map();for(let i=0;i<S.length;i+=3){const k=Math.round(S[i+2]/.05);hv.set(k,Math.max(hv.get(k)||0,Math.abs(S[i])));}
+  const hk=[...hv.keys()].sort((a,b)=>a-b),cap=z=>{const k0=Math.round(z/.05);let w=0;for(let k=k0-3;k<=k0+3;k++)w=Math.max(w,hv.get(k)||0);if(w)return w;
+    const lo=hk.filter(k=>k<k0).pop(),hi=hk.find(k=>k>k0);return lo==null||hi==null?0:Math.min(hv.get(lo),hv.get(hi));};
   // arch liner radius: just inside the fender lip (the nearest body point above the hub, out at the wheel)
   const xi=t-.2,arch=M.axles.map(a=>{let d=1e9;for(let i=0;i<S.length;i+=3){const x=Math.abs(S[i]),y=S[i+1],e=Math.hypot(y-r,S[i+2]-a);if(x>t-.15&&y>r&&e>r+.02)d=Math.min(d,e);}
-    const R=Math.min(Math.max(d-.01,r+.03),r+.14),a0=Math.asin(Math.max(-.9,(yF-r)/R));return{a,R,a0,h:R*Math.cos(a0),xo:Math.max(t+.05,wAt(a)-.02)};});
+    const R=Math.min(Math.max(d-.01,r+.03),r+.14),a0=Math.asin(Math.max(-.9,(yF-r)/R));const h=R*Math.cos(a0);let c=9;for(let z=a-h;z<=a+h;z+=.05)c=Math.min(c,cap(z));return{a,R,a0,h,xo:Math.min(Math.max(t+.05,wAt(a)-.02),c-.005)};});
   const put=(v,n,c)=>{P.push(...v);N.push(...n);U.push(2.5+c,.5);};
   // a polygon (fan) whose face points along `out`
   const poly=(V,out,c)=>{const n=new THREE.Vector3().subVectors(new THREE.Vector3(...V[1]),new THREE.Vector3(...V[0])).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...V[2]),new THREE.Vector3(...V[0])));
@@ -58,10 +66,18 @@ function cars4Under(q,M){
   const box=(x0,x1,y0,y1,za,zb,c)=>{const v=(x,y,z)=>[x,y,z];poly([v(x0,y0,za),v(x1,y0,za),v(x1,y0,zb),v(x0,y0,zb)],[0,-1,0],c);
     poly([v(x0,y0,za),v(x0,y1,za),v(x0,y1,zb),v(x0,y0,zb)],[-1,0,0],c);poly([v(x1,y0,za),v(x1,y1,za),v(x1,y1,zb),v(x1,y0,zb)],[1,0,0],c);
     poly([v(x0,y0,za),v(x1,y0,za),v(x1,y1,za),v(x0,y1,za)],[0,0,za<zb?-1:1],c);poly([v(x0,y0,zb),v(x1,y0,zb),v(x1,y1,zb),v(x0,y1,zb)],[0,0,za<zb?1:-1],c);};
-  // floor: stations every 20 cm and at the arch edges, between the ends of the body's low part
+  // floor: stations every 10 cm and at the arch edges, between the ends of the body's low part
   let zA=1e9,zB=-1e9;for(let k=0;k<nb;k++)if(wb[k]>.3){zA=Math.min(zA,z0+k*.1);zB=Math.max(zB,z0+k*.1+.1);}zA+=.12;zB-=.12;
-  const st=[];for(let z=zA;z<zB;z+=.2)st.push(z);st.push(zB);for(const A of arch)st.push(A.a-A.h-.001,A.a-A.h+.001,A.a+A.h-.001,A.a+A.h+.001);
-  const zs=st.filter(z=>z>=zA&&z<=zB).sort((a,b)=>a-b),fw=z=>{let w=wAt(z)-.05;for(const A of arch)if(Math.abs(z-A.a)<A.h)w=Math.min(w,xi);return w;};
+  const st=[];for(let z=zA;z<zB;z+=.1)st.push(z);st.push(zB);for(const A of arch)st.push(A.a-A.h-.001,A.a-A.h+.001,A.a+A.h-.001,A.a+A.h+.001);
+  // the floor reaches the skin at floor height or 5 cm inside the low body, whichever is wider, within 20 cm along the car (no slot
+  // to see into the shell through where a sill rises)
+  // a 10 cm station with no body vertex within 15 cm (a low-poly sill) is skipped: the floor spans it from its neighbours
+  const near=z=>{const k0=Math.round(z/.05);for(let k=k0-3;k<=k0+3;k++)if(hv.has(k))return true;return false;},keep=new Set([zA,zB,...arch.flatMap(A=>[A.a-A.h-.001,A.a-A.h+.001,A.a+A.h-.001,A.a+A.h+.001])]);
+  const zs=st.filter(z=>z>=zA&&z<=zB&&(keep.has(z)||near(z))).sort((a,b)=>a-b),k1=z=>clamp(Math.floor((z-z0)/.1),0,nb-1),fw=z=>{let w=0;for(let j=-2;j<=2;j++){const k=clamp(k1(z)+j,0,nb-1);w=Math.max(w,wf[k]-.01,wb[k]-.05);}w=Math.min(w,cap(z)-.005);for(const A of arch)if(Math.abs(z-A.a)<A.h)w=Math.min(xi,cap(z)-.005);return w;};
+  // a station narrower than both neighbours by 1.5 cm (an inner vertex by a door gap) is skipped too: it notched the floor
+  for(let k=zs.length-2;k>0;k--)if(!keep.has(zs[k])&&fw(zs[k])<Math.min(fw(zs[k-1]),fw(zs[k+1]))-.015)zs.splice(k,1);
+  // and one in line with its neighbours (within 1 cm) adds nothing but triangles
+  for(let k=zs.length-2;k>0;k--){const a=zs[k-1],m=zs[k],c=zs[k+1];if(!keep.has(m)&&Math.abs(fw(m)-fw(a)-(fw(c)-fw(a))*(m-a)/(c-a))<.01)zs.splice(k,1);}
   for(let k=0;k+1<zs.length;k++){const a=zs[k],b=zs[k+1],wa=fw(a),wc=fw(b);if(wa<.2||wc<.2||b-a<1e-4)continue;poly([[-wa,yF,a],[wa,yF,a],[wc,yF,b],[-wc,yF,b]],[0,-1,0],0);}
   // wheel arches: a liner over each wheel and an inner wall facing it
   for(const A of arch)for(const sx of[-1,1]){const n=8,arc=[];for(let k=0;k<=n;k++){const g=A.a0+(Math.PI-2*A.a0)*k/n;arc.push([r+A.R*Math.sin(g),A.a+A.R*Math.cos(g)]);}
@@ -100,7 +116,7 @@ function cars4Model(key,M){
   const flat=(P,C,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.length),3));
     g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(C),3));g.setIndex(I);g.userData.keep=true;return g;};
   const lamps=flat(lp,lc,li),trim=flat(new Array(9).fill(0),new Array(9).fill(1),[0,1,2]);
-  const img=(id,type)=>{const t=new THREE.Texture();t.flipY=false;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=ASSETS.src(id,type);return t;};
+  const img=(id,type)=>{const t=new THREE.Texture();t.flipY=false;const im=new Image();im.onload=()=>{if(t.userData.hi)return;t.image=im;t.needsUpdate=true;};im.src=ASSETS.src(id,type);return t;};
   const tex=img('asset_cars4_'+key+'_tex','image/jpeg');tex.anisotropy=4;const mask=M.mask?img('asset_cars4_'+key+'_mask','image/png'):null;
   G.paint.userData.cars4=G.lot.userData.cars4=key;
   const F={paint:G.paint,trim,lamps,wheel:G.wheel||trim,axles:M.axles,track:M.track,r:M.r,glb:true,key,tex,mask,cars4:true,base:new THREE.Color(...(M.base||M.paint)),own:M.own,
@@ -232,5 +248,14 @@ if(CARS4.on){const lod=[...Object.values(CARS4.models),...(CARS4.police?[CARS4.p
         for(let i=0;i<I.count;i++){const o=i*16;if((a[o+12]-cx)**2+(a[o+13]-cy)**2+(a[o+14]-cz)**2<1764&&k<96){ha.set(a.subarray(o,o+16),k++*16);}else{if(n!==i)a.copyWithin(n*16,o,o+16);n++;}}
         I.count=n;I.visible=n>0;H.count=k;if(H.visible=k>0)H.instanceMatrix.needsUpdate=true;}};
     scene.onAfterRender=function(){post.apply(this,arguments);nest--;};});}
+// near textures (the same layout at 4x the texels, models with M.hiTex): swapped into the shared texture and mask objects one model at a time
+// a few seconds after boot; phones keep the small ones. The size changes, so the old GL texture is dropped first.
+if(CARS4.on&&!PHONE){const fl=[...(CARS4.police?[CARS4.police]:[]),...Object.values(CARS4.models)].filter(F=>F.M.hiTex),
+    swap=(t,id,type)=>new Promise(res=>{const im=new Image();im.onload=()=>{t.dispose();t.userData.hi=1;t.image=im;t.needsUpdate=true;res();};im.onerror=res;im.src=ASSETS.src(id,type);});
+  (async()=>{await new Promise(r=>setTimeout(r,4000));
+    for(const F of fl){await swap(F.tex,'asset_cars4_'+F.key+'_texhi','image/webp');if(F.mask)await swap(F.mask,'asset_cars4_'+F.key+'_maskhi','image/png');await new Promise(r=>setTimeout(r,300));}})();}
+// interiors converted from the downloads (M.int): unpacked a few seconds after boot into F.int (bytes; doors.js builds the cabin); phones go without
+if(CARS4.on&&!PHONE)setTimeout(()=>{for(const F of[...(CARS4.police?[CARS4.police]:[]),...Object.values(CARS4.models)])if(F.M.int)
+  ASSETS.bytes('agz_cars4_'+F.key+'_int').then(b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()).then(a=>{F.int=new Uint8Array(a);});},4500);
 // the flashing red and blue lamps of a cop (spawnCop/makeCop) go to the middle of this roof too
 {const bar=cars2Bar;cars2Bar=function(c){bar(c);const F=c&&c.bar&&c.g.userData.car2;if(F&&F.roofZ!=null)for(const l of c.bar)l.position.z=F.roofZ;};}

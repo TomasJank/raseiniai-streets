@@ -71,3 +71,11 @@ research/assets/combat/raw/
 !work/build/v83.html
 !work/build/v84.html
 !work/build/v85.html
+!work/build/v86.html
+!work/build/v87.html
+!work/build/v88.html
+!work/qa/
+work/qa/*
+!work/qa/*.mjs
+!work/qa/*.js
+!work/qa/spots.json

@@ -10,6 +10,9 @@ carLamps=function(c){
     L.slp=L.sl.map(l=>[l.position.clone(),l.target.position.clone()]);
     if(ffPair){for(const l of L.sl)b.remove(l,l.target);L.sl=ffPair;}else ffPair=L.sl;
   }
+  // a car taken out of the scene (towed, sunk) keeps the pair in it when it is the last one driven: the light count dropped
+  // and every lit material relinked (seconds on a busy machine). The pair stays in the world, off
+  if(!c.g.parent){if(L.sl[0].parent===b)for(const l of L.sl){l.intensity=0;worldGroup.add(l,l.target);}return L;}
   if(L.sl[0].parent!==b)L.sl.forEach((l,i)=>{l.position.copy(L.slp[i][0]);l.target.position.copy(L.slp[i][1]);b.add(l,l.target);});
   return L;
 };

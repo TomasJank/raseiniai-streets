@@ -8,7 +8,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get snd(){return snd},get AC(){return AC},get drv(){return drv},get bus(){return bus},get cops(){return cops},get muted(){return muted},
-get CS(){return CS},get D3(){return typeof D3!=='undefined'?D3:null},get CS_PICK(){return CS_PICK},get CS_BACKUP(){return CS_BACKUP},get CS_RATE(){return CS_RATE},KEY,csEngine,csWeights,csVoice,csSetEngine,csDrive,get csKind(){return csKind},csUpdate,driveCar,resetToRoad,initAudio,carBumpSound,syncCar,
+get CS(){return CS},get CX(){return typeof CX!=='undefined'?CX:null},get cxInit(){return typeof cxInit!=='undefined'?cxInit:null},get D3(){return typeof D3!=='undefined'?D3:null},get CS_PICK(){return CS_PICK},get CS_BACKUP(){return CS_BACKUP},get CS_RATE(){return CS_RATE},KEY,csEngine,csWeights,csVoice,csSetEngine,csDrive,get csKind(){return csKind},csUpdate,driveCar,resetToRoad,initAudio,carBumpSound,syncCar,
 // wrapped after this object is made: read them when called
 get updateAudio(){return updateAudio},get enterExit(){return enterExit},get crashFX(){return crashFX},
 step(n,dt=.033,each){CS.dtFix=dt;for(let i=0;i<n;i++){driveCar(player.car,dt);this.updateAudio(true);if(each)each(i,dt);}CS.dtFix=0;}};`;
@@ -102,16 +102,16 @@ const tv=await p.evaluate(async()=>{const T=__t,c=T.world.cars.find(c=>c.ai&&!c.
 check('no more than N traffic voices (one shared pool, a few sources each)',tv.pool===tv.N&&tv.maxActive<=tv.N&&tv.maxActive>=1&&tv.maxSources<=tv.N*5,tv);
 
 // getting in and out, the crash, the bump: recorded buffers, no oscillators for the crash
-const ev=await p.evaluate(async()=>{const T=__t,AC=T.AC,B=T.CS.buf,name=b=>Object.keys(B).find(k=>B[k]===b)||'?';const log=[];let osc=0;
+const ev=await p.evaluate(async()=>{const T=__t,AC=T.AC,B={...T.CS.buf,...(T.CX?T.CX.buf:{})},name=b=>Object.keys(B).find(k=>B[k]===b)||'?';const log=[];let osc=0;
   const fs=AC.createBufferSource.bind(AC),fo=AC.createOscillator.bind(AC);AC.createBufferSource=()=>{const s=fs(),st=s.start.bind(s);s.start=(...a)=>{log.push(name(s.buffer));return st(...a);};return s;};AC.createOscillator=()=>{osc++;return fo();};
   const r={};const c=T.world.cars.find(c=>!c.ai&&!c.cop&&c!==T.player.car)||T.player.car;
   if(T.player.mode==='car'){T.player.car.speed=0;T.enterExit();}T.player.x=c.x+1.5;T.player.z=c.z+1;log.length=0;T.enterExit();r.in=[...log];log.length=0;
   c.speed=0;T.enterExit();r.out=[...log];await new Promise(q=>setTimeout(q,1200));log.length=0;osc=0;
-  T.crashFX(c,{nx:1,nz:0},22);r.crash=[...log];r.crashOsc=osc;log.length=0;
+  if(T.CX){T.cxInit();await T.CX.ready;}r.cx=!!T.CX;T.crashFX(c,{nx:1,nz:0},22);r.crash=[...log];r.crashOsc=osc;log.length=0;
   r.bump=+T.carBumpSound(.6).toFixed(2);r.bumpClip=[...log];
   AC.createBufferSource=fs;AC.createOscillator=fo;return r;});
-check('in: door + starter; out: switch-off + doors; crash: recorded metal, synth hushed; carBumpSound plays the bump',
-  ev.in.includes('door_close')&&ev.in.some(n=>n.startsWith('start_'))&&ev.out.includes('stop_p')&&ev.out.includes('door_open')&&ev.crash.includes('crash_big')&&ev.crashOsc===0&&ev.bump>0&&ev.bumpClip.includes('bump'),ev);
+check('in: door + starter; out: switch-off + doors; crash: recorded metal (crashsnd\'s clips when present), synth hushed; carBumpSound plays the bump',
+  ev.in.includes('door_close')&&ev.in.some(n=>n.startsWith('start_'))&&ev.out.includes('stop_p')&&ev.out.includes('door_open')&&(ev.cx?ev.crash.some(n=>/^(car|wall|pole)\d$/.test(n))&&!ev.crash.some(n=>/^crash_/.test(n)):ev.crash.includes('crash_big'))&&ev.crashOsc===0&&ev.bump>0&&ev.bumpClip.includes('bump'),ev);
 
 // sound off silences everything: every carsound node ends on the master bus, and V zeroes it
 const off=await p.evaluate(async()=>{const T=__t,P=T.CS.player;

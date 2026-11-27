@@ -9,6 +9,7 @@ if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get cops(){return cops},get fight(){return fight},get PH(){return PH},
   get cash(){return cash},set cash(v){cash=v},get heat(){return heat},set heat(v){heat=v},get worldGroup(){return worldGroup},
   get phFoot(){return phFoot},get hurtCar(){return hurtCar},get updatePolice(){return updatePolice},makeCop,newCar,carLamps,removeCop,
+  get scene(){return scene},get CHAR(){return CHAR},get pedMesh(){return pedMesh},PLAYER_I,get TQ(){return typeof TQ==='undefined'?null:TQ},get fadeEl(){return fadeEl},
   foot(){if(player.mode==='car')enterExit();player.mode='foot';player.car=null;player.x=world.start[0];player.z=world.start[1];player.h=0;fight.pDown=0;fight.pStag=0;player.hp=5;this.PH.cd=0;},
   cop(sp){while(cops.length)removeCop(cops[0]);const c=makeCop(player.x,player.z-1.5,0);cops.push(c);c.speed=sp;return c;}};`;
 fs.writeFileSync(dir+'_policehit.html',h.replace(o,api+o));
@@ -38,6 +39,19 @@ await check('chaseWreckTows',()=>{__t.foot();__t.heat=4;__t.cash=500;const P=__t
     mode:P.mode,cash:__t.cash,heat:__t.heat,hp:P.hp,lights:[n0,nLights()],spots:L.sl.length};});
 await check('towWithNoCash',()=>{__t.foot();__t.heat=2;__t.cash=40;const P=__t.player,c=__t.newCar(P.x,P.z,0,0x74767a);P.mode='car';P.car=c;
   __t.hurtCar(c,2);__t.updatePolice(.016);return{ok:P.mode==='foot'&&__t.cash===0,cash:__t.cash};});
+
+// fixdead: a tow in real frames keeps the fleet's headlamp pair in the scene (walk() re-parented it into the towed body: every lit
+// material relinked, a long freeze on the tow frame), shows 'Car towed' only, swaps behind black, and draws the mannequin at once
+await check('towInRealFrames',()=>new Promise(res=>{__t.foot();while(__t.cops.length)__t.removeCop(__t.cops[0]);
+  const P=__t.player,c=__t.newCar(P.x,P.z,0,0x74767a),spots=()=>{let n=0;__t.scene.traverseVisible(o=>{if(o.isSpotLight)n++;});return n;};
+  P.mode='car';P.car=c;let n=0,n0,fig,fade,at;
+  const f=()=>{n++;
+    if(n===5){n0=spots();if(__t.TQ){__t.TQ.q.length=0;at=__t.TQ.at;}__t.heat=2;__t.hurtCar(c,2);}
+    if(n>5&&fig===undefined&&P.mode==='foot'){const e=__t.pedMesh[1].instanceMatrix.array,o=__t.PLAYER_I*16;fig=__t.CHAR.use[__t.PLAYER_I]===1&&(Math.abs(e[o])+Math.abs(e[o+5])<1e-3||e[o+13]<-100);fade=+(__t.fadeEl&&__t.fadeEl.style.opacity);}
+    if(n<16)return requestAnimationFrame(f);
+    const T=__t.TQ,said=[...(T?T.q.map(a=>a[0]):[]),...(!T||T.at!==at?[document.querySelector('#toast').firstChild.textContent]:[])];
+    res({ok:P.mode==='foot'&&spots()===n0&&n0>0&&fig&&fade>.9&&said.includes('Car towed')&&!said.includes('Engine dead'),spots:[n0,spots()],fig,fade,said});};
+  requestAnimationFrame(f);}));
 
 await p.waitForTimeout(300);
 if(errs.length){console.log('errors',JSON.stringify(errs.slice(0,5)));fails.push('pageErrors');}

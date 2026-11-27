@@ -5,7 +5,7 @@ A browser game set in the real streets of Raseiniai, Lithuania: 8,321 OpenStreet
 **Play:** open `index.html` (same file as the latest `work/build/vNN.html`) in Chrome (desktop recommended). Internet is needed once for three.js and its addons from jsdelivr.
 
 ## Layout
-- `work/build/v37.html` frozen base. `work/build/v85.html` latest = `index.html`. How it all fits together: `ARCHITECTURE.md`.
+- `work/build/v37.html` frozen base. `work/build/v88.html` latest = `index.html`. How it all fits together: `ARCHITECTURE.md`.
 - `pipeline/` the real source: `build.sh` = v37 + one `add_*.py` splice per feature (`cars.js`, `fight.js`, `chars.js`, `facades.js`, `gfx.js`, `drive.js`, ...). `sh pipeline/build.sh out.html` rebuilds deterministically.
 - `work/test_*.mjs` Playwright assertion suites, one per step (Metal or SwiftShader); `work/fps.mjs` real-GPU fps and load time; `work/views.mjs` fixed reference views.
 - `research/` reports, licence report, asset catalogue, repository survey, prototypes. Start at `ARCHITECTURE.md`, then `research/reports/`.

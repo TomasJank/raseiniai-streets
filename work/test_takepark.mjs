@@ -17,7 +17,7 @@ const pick=await E(`(()=>{tod=13;if(player.mode==='car')enterExit();
   player.x=o.x+Math.cos(o.h)*2.5;player.z=o.z-Math.sin(o.h)*2.5;player.h=o.h;window.__o=o;
   return{x:o.x,z:o.z,h:o.h,c:o.c,key:LOT_GEOS[o.k].cars4,parked:PARKED.cars.length,cars:world.cars.length,mode:player.mode};})()`);
 await p.waitForTimeout(800);await p.screenshot({path:dir+'takepark_before.png'});
-await p.keyboard.press('KeyE');await p.waitForTimeout(800);await p.screenshot({path:dir+'takepark_after.png'});
+await p.keyboard.press('KeyE');await p.waitForTimeout(1800);await p.screenshot({path:dir+'takepark_after.png'});
 const got=await E(`(()=>{const c=player.car,F=c&&c.g.userData.car2;return{mode:player.mode,parked:PARKED.cars.length,cars:world.cars.length,gone:!PARKED.cars.includes(__o),
   dx:c?Math.hypot(c.x-__o.x,c.z-__o.z):null,dh:c?Math.abs(c.h-__o.h):null,key:F&&F.key,near:parkedNear(__o.x,__o.z).includes(__o),
   col:c?(m=>m.userData.cars4c!=null?m.userData.cars4c:null)(c.g.userData.body.children[0].material):null,same:c&&F?c.g.userData.body.children[0].material===(F.mask?F.mats.get(cars4Own(F,__o.c)):F.mat):null};})()`);

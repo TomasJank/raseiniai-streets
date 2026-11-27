@@ -19,7 +19,7 @@ function phFoot(dt){
 }
 const phChase=()=>stars()>0||cops.some(c=>!c.dead&&Math.hypot(c.x-player.x,c.z-player.z)<30);
 function phTow(c){
-  const fee=Math.min(cash,150);cash-=fee;money();store();
+  const fee=Math.min(cash,150);cash-=fee;money();
   const lx=Math.cos(c.h),lz=-Math.sin(c.h);let x=c.x+lx*2.2,z=c.z+lz*2.2;
   if(world.inBuilding(x,z)){x=c.x-lx*2.2;z=c.z-lz*2.2;}
   // the fleet's one headlamp pair stays in the scene, or every lit material recompiles (fixfreeze)
@@ -27,10 +27,13 @@ function phTow(c){
   worldGroup.remove(c.g);const i=world.cars.indexOf(c);if(i>=0)world.cars.splice(i,1);
   player.mode='foot';player.x=x;player.z=z;player.h=c.h;player.car=null;player.speed=0;personMesh.visible=true;
   player.hp=2;fight.hurtT=pedClock;
-  heat=0;bustT=0;streak=0;showBonus();showWanted();while(cops.length)removeCop(cops[0]);clearBlocks();
-  fadeT=.8;toast('Car towed',fee?`Police wrecked it. Impound €${fee}, −3 HP.`:'Police wrecked it. −3 HP.');
+  heat=0;bustT=0;streak=0;showBonus();showWanted();while(cops.length)removeCop(cops[0]);clearBlocks();store();
+  // the swap happens behind black: fadeT only starts fading in from the next frame
+  fade(1);fadeT=.8;snapCamera();toast('Car towed',fee?`Police wrecked it. Impound €${fee}, −3 HP.`:'Police wrecked it. −3 HP.');
 }
 // hurtCar runs inside driveCar's wrappers, which still read player.car: tow after the frame's driving, in updatePolice
 {const up0=updatePolice,hc0=hurtCar;
   updatePolice=function(dt){up0(dt);const c=PH.tow;PH.tow=null;if(c&&c===player.car)phTow(c);phFoot(dt);};
-  hurtCar=function(c,v){const was=c.dead;hc0(c,v);if(!was&&c.dead&&c===player.car&&phChase())PH.tow=c;};}
+  hurtCar=function(c,v){const tow=!c.dead&&c===player.car&&phChase();if(!tow)return hc0(c,v);
+    // a car about to be towed gets 'Car towed' only, not 'Engine dead, get out (E)' first
+    const t=toast;toast=()=>{};try{hc0(c,v);}finally{toast=t;}if(c.dead)PH.tow=c;};}

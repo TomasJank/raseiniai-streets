@@ -51,11 +51,11 @@
   ],
   "paint": [
    0.105,
-   0.128,
-   0.198
+   0.127,
+   0.197
   ],
-  "tris": 2100,
-  "wheelTris": 100,
+  "tris": 2099,
+  "wheelTris": 99,
   "uvOut": 0,
   "base": [
    0.043,
@@ -63,7 +63,7 @@
    0.193
   ],
   "lod": {
-   "tris": 8000,
+   "tris": 7999,
    "wheelTris": 899
   },
   "seen": {
@@ -81,10 +81,11 @@
   "parts": 13,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "Tomasoo",
   "credit": "Audi A4 B5.5 Avant",
   "tone": "dark",
-  "pageBytes": 292044
+  "pageBytes": 426752
  },
  "accord7": {
   "key": "accord7",
@@ -306,7 +307,7 @@
   ],
   "images": 1,
   "swatches": 0,
-  "parts": 10,
+  "parts": 6,
   "cut": {
    "fit": [
     [
@@ -326,8 +327,10 @@
   },
   "wheelFrom": "corolla_e100",
   "mask": true,
+  "hiTex": true,
   "author": "xoliul",
-  "credit": "Audi 80"
+  "credit": "Audi 80",
+  "pageBytes": 446076
  },
  "corolla_e100": {
   "key": "corolla_e100",
@@ -449,11 +452,11 @@
    ]
   ],
   "paint": [
-   0.089,
-   0.087,
-   0.086
+   0.091,
+   0.088,
+   0.087
   ],
-  "tris": 2099,
+  "tris": 2100,
   "wheelTris": 100,
   "uvOut": 0,
   "base": [
@@ -496,9 +499,10 @@
    "wheelTris": 396
   },
   "mask": true,
+  "hiTex": true,
   "author": "UVZZZ",
   "credit": "BMW 525i E34",
-  "pageBytes": 238744
+  "pageBytes": 321936
  },
  "e46_roh": {
   "key": "e46_roh",
@@ -553,10 +557,10 @@
   "paint": [
    0.505,
    0.48,
-   0.476
+   0.474
   ],
   "tris": 2099,
-  "wheelTris": 100,
+  "wheelTris": 99,
   "uvOut": 0,
   "base": [
    0.545,
@@ -598,9 +602,10 @@
    "wheelTris": 3040
   },
   "mask": true,
+  "hiTex": true,
   "author": "roh3d",
   "credit": "BMW E46",
-  "pageBytes": 192592
+  "pageBytes": 333964
  },
  "e90": {
   "key": "e90",
@@ -657,8 +662,8 @@
    0.122,
    0.133
   ],
-  "tris": 2100,
-  "wheelTris": 99,
+  "tris": 2099,
+  "wheelTris": 100,
   "uvOut": 0,
   "base": [
    0.502,
@@ -685,9 +690,10 @@
   "parts": 49,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "rifdanzz",
   "credit": "BMW 320i E90",
-  "pageBytes": 168604
+  "pageBytes": 264640
  },
  "ibiza2": {
   "key": "ibiza2",
@@ -758,9 +764,10 @@
   "parts": 20,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "ngon_3d",
   "credit": "Seat Ibiza",
-  "pageBytes": 158932
+  "pageBytes": 268608
  },
  "kamaz": {
   "key": "kamaz",
@@ -893,7 +900,7 @@
    0.992
   ],
   "tris": 2099,
-  "wheelTris": 99,
+  "wheelTris": 100,
   "uvOut": 474,
   "base": [
    0.502,
@@ -902,8 +909,8 @@
   ],
   "own": 16645629,
   "lod": {
-   "tris": 10981,
-   "wheelTris": 895
+   "tris": 10984,
+   "wheelTris": 898
   },
   "seen": {
    "body": [
@@ -936,9 +943,10 @@
    "wheelTris": 4234
   },
   "mask": true,
+  "hiTex": true,
   "author": "tonielpro520",
   "credit": "Renault Megane Grand Tour",
-  "pageBytes": 261544
+  "pageBytes": 400632
  },
  "octavia2_pol": {
   "key": "octavia2_pol",
@@ -995,7 +1003,7 @@
    0.408,
    0.153
   ],
-  "tris": 3599,
+  "tris": 3600,
   "wheelTris": 100,
   "uvOut": 0,
   "base": [
@@ -1006,7 +1014,7 @@
   "own": 10512423,
   "lod": {
    "tris": 19999,
-   "wheelTris": 899
+   "wheelTris": 900
   },
   "seen": {
    "body": [
@@ -1023,11 +1031,12 @@
   "parts": 56,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "tonielpro520",
   "credit": "Skoda Octavia",
   "page": "https://sketchfab.com/3d-models/2005-skoda-octavia-c31169ccfd354b6c9b6f09964c113ae3",
   "police": 1,
-  "pageBytes": 428688
+  "pageBytes": 508220
  },
  "p206_2000": {
   "key": "p206_2000",
@@ -1085,7 +1094,7 @@
    0.988
   ],
   "tris": 2100,
-  "wheelTris": 100,
+  "wheelTris": 99,
   "uvOut": 797,
   "base": [
    0.502,
@@ -1094,8 +1103,8 @@
   ],
   "own": 16579836,
   "lod": {
-   "tris": 7996,
-   "wheelTris": 922
+   "tris": 7997,
+   "wheelTris": 898
   },
   "seen": {
    "body": [
@@ -1112,9 +1121,10 @@
   "parts": 69,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "tonielpro520",
   "credit": "Peugeot 206",
-  "pageBytes": 281632
+  "pageBytes": 998160
  },
  "p406": {
   "key": "p406",
@@ -1168,11 +1178,11 @@
   ],
   "paint": [
    0.62,
-   0.609,
+   0.61,
    0.606
   ],
   "tris": 2099,
-  "wheelTris": 100,
+  "wheelTris": 98,
   "uvOut": 0,
   "base": [
    0.955,
@@ -1180,8 +1190,8 @@
    1.075
   ],
   "lod": {
-   "tris": 7995,
-   "wheelTris": 897
+   "tris": 7992,
+   "wheelTris": 898
   },
   "seen": {
    "body": [
@@ -1198,10 +1208,11 @@
   "parts": 30,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "supercarmodels",
   "credit": "Peugeot 406",
   "tone": "light",
-  "pageBytes": 317008
+  "pageBytes": 499884
  },
  "passat_b3": {
   "key": "passat_b3",
@@ -1282,9 +1293,10 @@
   "parts": 74,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "kuwalol93",
   "credit": "VW Passat B3",
-  "pageBytes": 165888
+  "pageBytes": 404872
  },
  "primera": {
   "key": "primera",
@@ -1337,21 +1349,21 @@
    ]
   ],
   "paint": [
-   0.383,
-   0.38,
-   0.391
+   0.389,
+   0.385,
+   0.397
   ],
   "tris": 485,
   "wheelTris": 44,
-  "uvOut": 96,
+  "uvOut": 69,
   "base": [
    0.418,
    0.418,
-   0.471
+   0.47
   ],
   "images": 3,
   "swatches": 0,
-  "parts": 12,
+  "parts": 9,
   "cut": {
    "fit": [
     [
@@ -1370,8 +1382,10 @@
    "wheelTris": 44
   },
   "mask": true,
+  "hiTex": true,
   "author": "unitygtt34",
-  "credit": "Nissan Primera"
+  "credit": "Nissan Primera",
+  "pageBytes": 234648
  },
  "ps1_bus": {
   "key": "ps1_bus",
@@ -1471,7 +1485,7 @@
     0.731,
     0.734,
     0.831,
-    1.305,
+    1.303,
     1
    ],
    [
@@ -1492,12 +1506,12 @@
    ]
   ],
   "paint": [
-   0.442,
-   0.33,
+   0.441,
+   0.329,
    0.179
   ],
-  "tris": 2099,
-  "wheelTris": 99,
+  "tris": 2100,
+  "wheelTris": 100,
   "uvOut": 0,
   "base": [
    0.595,
@@ -1523,9 +1537,10 @@
   "parts": 18,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "lionsharp",
   "credit": "Fiat Punto",
-  "pageBytes": 295328
+  "pageBytes": 488132
  },
  "sedan79": {
   "key": "sedan79",
@@ -1679,9 +1694,10 @@
   "parts": 94,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "kuwalol93",
   "credit": "Mercedes Sprinter",
-  "pageBytes": 191356
+  "pageBytes": 387376
  },
  "v70": {
   "key": "v70",
@@ -1835,7 +1851,7 @@
   ],
   "own": 1118481,
   "lod": {
-   "tris": 11000,
+   "tris": 10999,
    "wheelTris": 900
   },
   "seen": {
@@ -1853,9 +1869,10 @@
   "parts": 47,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "San.Dro",
   "credit": "Mercedes-Benz W124",
-  "pageBytes": 224960
+  "pageBytes": 293868
  },
  "w210": {
   "key": "w210",
@@ -1912,8 +1929,8 @@
    0.678,
    0.678
   ],
-  "tris": 2100,
-  "wheelTris": 99,
+  "tris": 2099,
+  "wheelTris": 100,
   "uvOut": 4,
   "base": [
    0.502,
@@ -1940,9 +1957,10 @@
   "parts": 45,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "homicivan53",
   "credit": "Mercedes-Benz W210",
-  "pageBytes": 260732
+  "pageBytes": 351992
  },
  "wagon79": {
   "key": "wagon79",
@@ -2072,8 +2090,8 @@
    0.988,
    0.988
   ],
-  "tris": 2100,
-  "wheelTris": 99,
+  "tris": 2099,
+  "wheelTris": 100,
   "uvOut": 3019,
   "base": [
    0.502,
@@ -2082,7 +2100,7 @@
   ],
   "own": 16579836,
   "lod": {
-   "tris": 10983,
+   "tris": 10987,
    "wheelTris": 900
   },
   "seen": {
@@ -2100,8 +2118,9 @@
   "parts": 67,
   "cut": null,
   "mask": true,
+  "hiTex": true,
   "author": "tonielpro520",
   "credit": "Opel Zafira",
-  "pageBytes": 272916
+  "pageBytes": 357056
  }
 }

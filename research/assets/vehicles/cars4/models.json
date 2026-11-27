@@ -1,7 +1,7 @@
 [
  {"i": 84, "key": "corolla_e100", "name": "Toyota Corolla E100 1995", "L": 4.27, "WB": 2.465, "flip": 0, "legacy": 1, "dropped": 1, "note": "not in the game; kept converted because the Audi 80 runs on its wheel"},
  {"i": 15, "key": "audi80", "name": "Audi 80 B4", "L": 4.482, "WB": 2.612, "flip": 0, "cut": 1, "wheelFrom": "corolla_e100", "wheelR": 0.317, "legacy": 1, "author": "xoliul", "credit": "Audi 80"},
- {"i": 159, "key": "primera", "name": "Nissan Primera", "L": 4.43, "WB": 2.6, "flip": 0, "legacy": 1, "author": "unitygtt34", "credit": "Nissan Primera"},
+ {"i": 159, "key": "primera", "atlas": 2048, "name": "Nissan Primera", "L": 4.43, "WB": 2.6, "flip": 0, "legacy": 1, "author": "unitygtt34", "credit": "Nissan Primera"},
  {"i": 2, "key": "passat_b3", "name": "VW Passat B3 sedan", "L": 4.575, "WB": 2.625, "flip": 0, "paintMat": "^\\.003$", "author": "kuwalol93", "credit": "VW Passat B3", "cull": 1},
  {"i": 177, "key": "ibiza2", "name": "Seat Ibiza 1996", "L": 3.853, "WB": 2.44, "flip": 0, "paintMat": "Carpaint", "author": "ngon_3d", "credit": "Seat Ibiza", "lampFaces": [[-1, 0.42, 0.72, 0.74, 0.82, "tail"]]},
  {"i": 79, "key": "sedan79", "name": "Lowpoly sedan", "L": 4.315, "WB": 2.465, "flip": 0, "node": "body_sedan_9", "paintMat": "^body", "author": "Han66st", "credit": "Lowpoly Sedan & Wagon"},

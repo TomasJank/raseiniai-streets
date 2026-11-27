@@ -15,6 +15,9 @@ cfg = json.load(open(os.path.join(d, 'cars4', 'mix.json')))
 # a model listed here keeps its own texture colour (its paint mask is not good enough to recolour)
 for k in cfg.get('own_colour', []):
     fleet[k]['mask'] = False
+# an interior converted from the download (convert.mjs, INT=1)
+for k in fleet:
+    fleet[k]['int'] = os.path.exists(os.path.join(d, 'cars4', k + '_int.bin'))
 
 
 def rep(old, new):
@@ -35,7 +38,10 @@ blocks = ''
 for k in keys:
     for tag, f in (('asset_cars4_' + k, k + '.bin'), ('asset_cars4_' + k + '_tex', k + '.jpg'),
                    ('asset_cars4_' + k + '_mask', k + '_mask.png' if fleet[k].get('mask') else None),
-                   ('agz_cars4_' + k, k + '_hi.bin' if fleet[k].get('lod') else None)):
+                   ('agz_cars4_' + k, k + '_hi.bin' if fleet[k].get('lod') else None),
+                   ('asset_cars4_' + k + '_texhi', k + '_t.webp' if fleet[k].get('hiTex') else None),
+                   ('asset_cars4_' + k + '_maskhi', k + '_tm.png' if fleet[k].get('hiTex') and fleet[k].get('mask') else None),
+                   ('agz_cars4_' + k + '_int', k + '_int.bin' if fleet[k].get('int') else None)):
         if f:
             b = base64.b64encode(open(os.path.join(d, 'cars4', f), 'rb').read()).decode()
             blocks += '<script type="application/octet-stream" id="%s">%s</script>\n' % (tag, b)

@@ -1,0 +1,164 @@
+// carentry checks: node test_carentry.mjs page.html [shotsDir]   (Metal; writes _carentry.html beside itself, frames into carentry/shots)
+import {createRequire} from 'module';import fs from 'fs';
+const require=createRequire('/Users/tomasjankauskas/Desktop/Projects/career-ops/');
+const {chromium}=require('playwright');
+const [file,out='carentry/shots']=process.argv.slice(2);
+const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:true});
+let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
+if(h.split(o).length!==2)throw new Error('hook');
+const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get CHAR(){return CHAR},THREE,GY,get CARS4(){return CARS4},get doorsFit(){return doorsFit},newCar,syncCar,worldGroup,get MH(){return MH},get CE(){return CE},get drv(){return drv},
+get KEY(){return KEY},set tod(v){tod=v},PLAYER_I,get pedMesh(){return pedMesh},enterExit,resetToRoad,renderer,scene,camera,susOf,ceAt,ceLoc,walk,
+// the figure in the car's frame and whether it is inside the body's footprint (the car's own box, 5 cm in)
+fig(c){const f=(CE.ph==='in'||CE.ph==='out')&&CE.fig||player,[a,b]=ceLoc(c,f.x,f.z),M=c.g.userData.car2.M;return[a,b,Math.abs(a)<M.dims[1]/2-.05&&Math.abs(b)<M.dims[0]/2-.05];},
+steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(player.car,dt);else walk(dt);updateTraffic(dt);updatePeople(dt);if(each&&each(i))return i+1;}return n;},
+hideAll(){for(const q of peds){q.mode='hide';q.lead=null;}},
+key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},
+tap(code){this.key('keydown',code);this.key('keyup',code);},
+clip(){const st=CHAR.list[PLAYER_I];return st&&st.o.visible?st.clip:null;},
+upAll(){for(const k of['KeyW','KeyA','KeyS','KeyD','KeyE','ShiftLeft','Space'])this.key('keyup',k);},
+// back in the start car, stopped on a road, the player's state clean
+home(){this.upAll();CE.ph=null;CE.coast=null;fight.pDown=fight.pStag=0;player.hp=5;
+  if(player.mode!=='car'){player.mode='car';player.car=window.MYCAR;personMesh.visible=false;}
+  const c=player.car;c.speed=0;resetToRoad();c.speed=0;this.steps(2);return c;},
+// on foot at lat/lon (m) from the car's centre, facing the car's way
+foot(lat,lon){const c=this.home();c.speed=0;enterExit();const[x,z]=ceAt(c,lat,lon);player.x=x;player.z=z;player.h=c.h;this.steps(2);return c;},
+shot(name,from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();renderer.render(scene,camera);window.__shots[name]=renderer.domElement.toDataURL('image/jpeg',.85);},
+side(c,k=1){const f=Math.sin(c.h),g=Math.cos(c.h),y=GY(c.x,c.z);return[[c.x+g*7*k-f*2,y+2.2,c.z-f*7*k-g*2],[c.x+g*.8*k,y+.9,c.z-f*.8*k]];}};
+window.__shots={};`;
+fs.writeFileSync(dir+'_carentry.html',h.replace(o,api+o));
+const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files']});
+const p=await b.newPage({viewport:{width:960,height:560}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(m.text().slice(0,300))});
+await p.goto('file://'+dir+'_carentry.html',{timeout:300000});
+await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&__t.CHAR.ready&&__t.MH.ready&&document.querySelector('#loader').hidden,null,{timeout:300000,polling:500});
+await p.waitForTimeout(1500);
+// the page keeps running between checks; the map open pauses its frames so only the checks' own steps move anything
+await p.evaluate(()=>{window.MYCAR=__t.player.car;__t.tod=13;__t.hideAll();});
+await p.keyboard.press('KeyM');await p.waitForTimeout(300);
+const fails=[];
+const check=async(name,fn,arg)=>{let r;try{r=await p.evaluate(fn,arg);}catch(e){r={ok:false,err:e.message.split('\n')[0]};}console.log(name,JSON.stringify(r));if(!r||!r.ok)fails.push(name);return r;};
+
+await check('clips',()=>{const C=__t.CHAR.clips;return{ok:!!(C.sit_in&&C.sit_out&&C.death&&C.getup),sit_in:C.sit_in.duration,sit_out:C.sit_out.duration,death:C.death.duration};});
+
+// E 3.8 m off the front wing: walk to the door (shut on the way, the figure never in the body), reach, step in, sit facing out,
+// swing the legs in; the camera's anchor glides from the door point on (no step over 6 cm or 4 degrees in a 16 ms frame, none at the switch)
+await check('walkUpSitSlide',()=>{const T=__t,P=T.player,c=T.foot(2.6,2.8),seen=[],clips=new Set();let t=0,inT=null,sh=0,inside=0,jump=0,turn=0,px=P.x,pz=P.z,ph=P.h;
+  T.tap('KeyE');
+  const n=T.steps(400,.016,i=>{t+=.016;const ph_=T.CE.ph;if(seen[seen.length-1]!==ph_)seen.push(ph_);if(ph_==='in'&&inT==null)inT=t;
+    const k=T.clip();if(k)clips.add(k);if(ph_==='walk'&&T.fig(c)[2])inside++;
+    const cx=P.mode==='car'?c.x:P.x,cz=P.mode==='car'?c.z:P.z,chh=P.mode==='car'?c.h:P.h;if(ph_!=='walk'&&inT!=null){jump=Math.max(jump,Math.hypot(cx-px,cz-pz));turn=Math.max(turn,Math.abs(Math.atan2(Math.sin(chh-ph),Math.cos(chh-ph))));}px=cx;pz=cz;ph=chh;
+    if(ph_==='walk'&&i%12===0||ph_==='in'&&i%5===0)T.shot('enter_'+String(sh++).padStart(2,'0'),...T.side(c));return P.mode==='car';});
+  const ok=P.mode==='car'&&P.car===c&&seen.filter(Boolean).join()==='walk,in'&&inT>.4&&inT<1.5&&t-inT>.95&&t-inT<1.12&&clips.has('sit_in')&&!inside&&jump<.06&&turn<.07;
+  return{ok,seen,walk:+(inT||0).toFixed(2),seq:+(t-inT).toFixed(2),total:+t.toFixed(2),inside,camStep:+jump.toFixed(3),camTurn:+turn.toFixed(3),clips:[...clips]};});
+
+await check('exitSlidesOut',()=>{const T=__t,P=T.player,c=P.car,clips=new Set();c.speed=0;let sh=0,t=0,inside=0;T.tap('KeyE');
+  const mid=P.mode;
+  T.steps(90,.016,i=>{t+=.016;const k=T.clip();if(k)clips.add(k);if(i%5===0&&i<60)T.shot('exit_'+String(sh++).padStart(2,'0'),...T.side(c));return!T.CE.ph;});
+  const lat=T.ceLoc(c,P.x,P.z)[0];
+  return{ok:mid==='foot'&&Math.abs(Math.abs(lat)-1.42)<.15&&!T.CE.ph&&clips.has('sit_out')&&t>.75&&t<1,lat:+lat.toFixed(2),t:+t.toFixed(2),clips:[...clips]};});
+
+// seated, the feet come off the road (thighs and shins tucked into the footwell) and are back down once he stands
+await check('legsTuckedWhileSeated',()=>{const T=__t,P=T.player,c=T.foot(2.6,.3),e=T.MH.on&&T.MH.on[T.PLAYER_I];if(!e)return{ok:false,err:'no MakeHuman body'};
+  const fy=()=>{const e=T.MH.on[T.PLAYER_I];if(!e)return NaN;return Math.min(e.bone.foot_l.getWorldPosition(new T.THREE.Vector3()).y,e.bone.foot_r.getWorldPosition(new T.THREE.Vector3()).y)-e.o.position.y;};
+  let tucked=1e9,exitTucked=1e9;T.tap('KeyE');T.steps(400,.016,i=>{if(T.CE.ph==='in'&&T.CE.fig&&T.CE.fig.tuck>.99)tucked=Math.min(tucked,fy()||1e9);return P.mode==='car';});
+  T.tap('KeyE');let end=null;T.steps(200,.016,i=>{if(T.CE.ph==='out'&&T.CE.fig&&T.CE.fig.tuck>.99)exitTucked=Math.min(exitTucked,fy()||1e9);if(!T.CE.ph){T.steps(30);end=fy();return true;}});
+  return{ok:tucked>.3&&exitTucked>.3&&end<.15,tucked:+tucked.toFixed(3),exitTucked:+exitTucked.toFixed(3),end:+(end||0).toFixed(3)};});
+
+// on the car's right: the passenger door, then across to the wheel; never through the body
+await check('passengerSideEntry',()=>{const T=__t,P=T.player,c=T.foot(-2.6,.3);let side=null,inside=0,last=null,t=0;T.tap('KeyE');
+  T.steps(400,.016,()=>{t+=.016;if(T.CE.ph==='in'){side=T.CE.side;last=T.fig(c);}if(T.CE.ph==='walk'&&T.fig(c)[2])inside++;return P.mode==='car';});
+  return{ok:P.mode==='car'&&P.car===c&&side===-1&&!inside&&last&&last[0]>.3&&t<2.6,side,inside,seatLat:last&&+last[0].toFixed(2),t:+t.toFixed(2)};});
+
+// in front of the bonnet: round the front corner to the driver's door
+await check('walkRoundTheFront',()=>{const T=__t,P=T.player,c=T.foot(.2,3.4);let inside=0,wp=0,t=0;T.tap('KeyE');wp=T.CE.path&&T.CE.path.length;
+  T.steps(500,.016,()=>{t+=.016;if(T.CE.ph==='walk'&&T.fig(c)[2])inside++;return P.mode==='car';});
+  return{ok:P.mode==='car'&&wp>=2&&!inside,waypoints:wp,inside,t:+t.toFixed(2)};});
+
+// standing at the door: E to driving in about a second
+await check('fromTheDoor',()=>{const T=__t,P=T.player,c=T.foot(1.4,-.75);let t=0;T.tap('KeyE');const ph=T.CE.ph;T.steps(200,.016,()=>{t+=.016;return P.mode==='car';});
+  return{ok:ph==='in'&&P.mode==='car'&&t>.9&&t<1.08,t:+t.toFixed(2)};});
+
+await check('moveKeyCancels',()=>{const T=__t,P=T.player;T.foot(2.6,2.8);T.tap('KeyE');T.steps(10);const was=T.CE.ph;
+  T.key('keydown','KeyA');T.steps(20);T.key('keyup','KeyA');T.steps(5);return{ok:was==='walk'&&!T.CE.ph&&P.mode==='foot',was};});
+
+// boxed in: after .8 s with no progress he goes through the door sequence from where he stands
+await check('blockedStillOpensTheDoor',()=>{const T=__t,P=T.player,c=T.foot(2.6,2.8),B=T.world.box,b0={...B};
+  Object.assign(B,{minX:P.x,maxX:P.x,minZ:P.z,maxZ:P.z});let t=0;
+  let seen=null;try{T.tap('KeyE');T.steps(300,.016,()=>{t+=.016;if(T.CE.ph==='in')seen='in';return P.mode==='car';});}finally{Object.assign(B,b0);}
+  return{ok:P.mode==='car'&&P.car===c&&seen==='in'&&t>1.6&&t<2.4,t:+t.toFixed(2)};});
+
+await check('directCallStaysInstant',()=>{const T=__t,P=T.player,c=T.foot(1.6,0);T.enterExit();const a=P.mode;c.speed=0;T.enterExit();return{ok:a==='car'&&P.mode==='foot'&&!T.CE.ph};});
+
+await check('holdEBrakesThenExits',()=>{const T=__t,P=T.player,c=T.home();c.speed=8;const x0=c.x,z0=c.z;T.key('keydown','KeyE');let t=0,toast='';
+  T.steps(300,.016,()=>{t+=.016;return P.mode==='foot';});T.key('keyup','KeyE');toast=document.querySelector('#toast').textContent;
+  return{ok:P.mode==='foot'&&c.speed===0&&T.CE.ph==='out'&&!/Slow down/.test(toast),t:+t.toFixed(2),dist:+Math.hypot(c.x-x0,c.z-z0).toFixed(1)};});
+
+await check('tapLatchesStop',()=>{const T=__t,P=T.player,c=T.home();c.speed=8;T.tap('KeyE');let t=0;T.steps(300,.016,()=>{t+=.016;return P.mode==='foot';});
+  return{ok:P.mode==='foot'&&c.speed===0,t:+t.toFixed(2)};});
+
+await check('throttleCancelsLatch',()=>{const T=__t,P=T.player,c=T.home();c.speed=8;T.tap('KeyE');T.steps(5);T.key('keydown','KeyW');T.steps(30);T.key('keyup','KeyW');
+  return{ok:P.mode==='car'&&!T.CE.ph&&c.speed>5,speed:+c.speed.toFixed(1)};});
+
+await check('holdAtSpeedStillStops',()=>{const T=__t,P=T.player,c=T.home();c.speed=15;T.key('keydown','KeyE');T.steps(300,.016,()=>P.mode==='foot');T.key('keyup','KeyE');
+  return{ok:P.mode==='foot'&&!(T.fight.pDown>0)&&P.hp===5};});
+
+await check('tapAtSpeedBailsOut',()=>{const T=__t,P=T.player,c=T.home();c.speed=15;let sh=0;T.key('keydown','KeyE');T.steps(3);T.key('keyup','KeyE');T.steps(1);
+  const mode=P.mode,down=T.fight.pDown,ph=T.CE.ph,x0=P.x,z0=P.z,cs=c.speed,clips=new Set();let t=0;
+  T.steps(200,.016,i=>{t+=.016;const k=T.clip();if(k)clips.add(k);if(i%6===0&&i<90)T.shot('bail_'+String(sh++).padStart(2,'0'),...T.side({x:P.x,z:P.z,h:c.h}));return!T.CE.ph;});
+  return{ok:mode==='foot'&&down>0&&ph==='bail'&&cs>10&&P.hp===4&&!T.CE.ph&&clips.has('death')&&Math.hypot(P.x-x0,P.z-z0)>1.5,
+    slid:+Math.hypot(P.x-x0,P.z-z0).toFixed(1),hp:P.hp,downFor:+t.toFixed(2),carSpeed:+c.speed.toFixed(1),coast:!!T.CE.coast,clips:[...clips]};});
+
+await check('carCoastsToStop',()=>{const T=__t;T.steps(300,.016,()=>!T.CE.coast);const c=window.MYCAR;return{ok:!T.CE.coast&&c.speed===0};});
+
+await check('walkSpring',()=>{const T=__t,P=T.player;T.foot(6,0);const v=[];T.key('keydown','KeyW');T.steps(60,.016,()=>{v.push(P.speed);});T.key('keyup','KeyW');T.steps(60);
+  const t90=v.findIndex(s=>s>=.9*3.3)*.016+.016,over=Math.max(...v)/3.3;return{ok:t90>.3&&t90<.46&&over<1.02,t90:+t90.toFixed(3),peak:+over.toFixed(3)};});
+
+await check('sprintSurge',()=>{const T=__t,P=T.player;T.foot(6,0);const v=[];T.key('keydown','ShiftLeft');T.key('keydown','KeyW');T.steps(90,.016,()=>{v.push(P.speed);});
+  T.key('keyup','KeyW');const st=[];T.steps(60,.016,()=>{st.push(P.speed);});T.key('keyup','ShiftLeft');
+  const pk=Math.max(...v)/7,t90=v.findIndex(s=>s>=6.3)*.016+.016;return{ok:pk>1.1&&pk<1.3&&Math.min(...st)>-.05,peak:+pk.toFixed(3),t90:+t90.toFixed(3),stopUndershoot:+Math.min(...st).toFixed(3)};});
+
+await check('turnSpringAndLean',()=>{const T=__t,P=T.player;T.foot(6,0);const w=[],r=[];T.key('keydown','KeyW');T.steps(40);T.key('keydown','KeyA');
+  T.steps(40,.016,()=>{w.push(T.CE.w);});const walkRoll=T.CE.roll;T.key('keydown','ShiftLeft');T.steps(60);const runRoll=T.CE.roll;
+  const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on[T.PLAYER_I],bodyRoll=e?e.o.rotation.z:st.o.rotation.z;
+  T.upAll();T.steps(60);const t90=w.findIndex(s=>s>=.9*2.8)*.016+.016,deg=x=>+(x*180/Math.PI).toFixed(1);
+  return{ok:t90>.25&&t90<.45&&-walkRoll>0.07&&-walkRoll<.11&&-runRoll>.16&&-runRoll<.24&&Math.abs(bodyRoll-runRoll)<1e-6&&Math.abs(T.CE.roll)<1e-3,t90:+t90.toFixed(3),walkDeg:deg(walkRoll),runDeg:deg(runRoll)};});
+
+await check('torqueCut',()=>{const T=__t,P=T.player,c=T.home(),d=T.drv;const acc=cut=>{c.speed=10;d.shiftT=cut?.2:0;T.steps(1);const a=(c.speed-10)/.016;d.shiftT=0;return a;};
+  T.key('keydown','KeyW');const a0=acc(false),a1=acc(true);
+  // body pitch through a .26 s shift window from 6 m/s, against the same run with no cut
+  const run=cut=>{c.speed=6;d.shiftT=0;T.steps(30);const s=T.susOf(c),bp=[];d.shiftT=cut?.26:0;
+    T.steps(40,.016,()=>{bp.push(s.bp);d.shiftT=Math.max(0,d.shiftT-.016);});return bp;};
+  const A=run(false),B=run(true);T.key('keyup','KeyW');c.speed=0;
+  const nod=Math.max(...A.map((v,i)=>Math.abs(v-B[i])));
+  return{ok:a0>0&&Math.abs(a1/a0-.3)<.02&&nod>.002,accel:+a0.toFixed(2),cutAccel:+a1.toFixed(2),nodDeg:+(nod*180/Math.PI).toFixed(2)};});
+
+await check('walkCostMs',()=>{const T=__t;T.foot(6,0);T.key('keydown','KeyW');const t0=performance.now();for(let i=0;i<2000;i++)T.walk(.016);const ms=(performance.now()-t0)/2000;T.upAll();return{ok:true,msPerWalk:+ms.toFixed(4)};});
+
+const shots=await p.evaluate(()=>window.__shots);
+for(const k in shots)fs.writeFileSync(`${dir}${out}/${k}.jpg`,Buffer.from(shots[k].split(',')[1],'base64'));
+// the first frame on foot (here a direct switch, as a tow or a respawn does it) is the mannequin, not the far instanced figure
+await check('firstFrameOnFootIsTheMannequin',()=>{const T=__t;T.home();T.enterExit();T.steps(1);const e=T.pedMesh[1].instanceMatrix.array,o=T.PLAYER_I*16;
+  return{ok:T.player.mode==='foot'&&T.CHAR.use[T.PLAYER_I]===1&&(Math.abs(e[o])+Math.abs(e[o+5])<1e-3||e[o+13]<-100),use:T.CHAR.use[T.PLAYER_I],y:e[o+13]};});
+// the head stays under the roof surface the whole way in and out, on every model, from both sides
+await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[];
+  const roofer=F=>{const g=F.hi?F.hi.paint:F.paint,V=g.attributes.position.array,I=g.index.array,tr=[];
+    for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,m=Math.max(V[a+1],V[b+1],V[c+1]);if(m>1)tr.push([V[a],V[a+2],V[a+1],V[b],V[b+2],V[b+1],V[c],V[c+2],V[c+1]]);}
+    return(x,z)=>{let y=-1;for(const q of tr){const d=(q[4]-q[7])*(q[0]-q[6])+(q[6]-q[3])*(q[1]-q[7]);if(Math.abs(d)<1e-9)continue;
+      const l1=((q[4]-q[7])*(x-q[6])+(q[6]-q[3])*(z-q[7]))/d,l2=((q[7]-q[1])*(x-q[6])+(q[0]-q[6])*(z-q[7]))/d,l3=1-l1-l2;
+      if(l1>=0&&l2>=0&&l3>=0)y=Math.max(y,l1*q[2]+l2*q[5]+l3*q[8]);}return y;};};
+  const head=new T.THREE.Vector3();
+  for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const roof=roofer(F);let worst=-9,at='';
+    for(const side of[1,-1]){
+      T.home();T.enterExit();const m0=window.MYCAR;const c=T.newCar(m0.x,m0.z,m0.h,0x8d9196,F);c.speed=0;T.syncCar(c);m0.x-=Math.sin(m0.h)*30;m0.z-=Math.cos(m0.h)*30;T.syncCar(m0);
+      const[x,z]=T.ceAt(c,side*2.6,.3);P.x=x;P.z=z;P.h=c.h;T.steps(3);
+      const probe=tag=>{const e=T.MH.on[T.PLAYER_I],f=T.CE.fig;if(e&&f&&(T.CE.ph==='in'||T.CE.ph==='out')){const b=e.bone.Head||e.bone.head;b.getWorldPosition(head);
+        const bx=T.doorsFit(c).box,wt=bx.wt,[a,bb]=T.ceLoc(c,head.x,head.z),r=Math.abs(a)<wt+.45&&(Math.abs(a)<wt-.05||bb<bx.zT+.1&&bb>Math.min(bx.zB,bx.zBt)-.1)?roof(Math.sign(a)*Math.min(Math.abs(a),wt-.05),bb):-1;if(r>0){const o=head.y+.15-(c.g.position.y+r);if(o>worst){worst=o;at=side+tag+':'+T.CE.t.toFixed(2)+' a'+a.toFixed(2)+' b'+bb.toFixed(2)+' r'+r.toFixed(2)+' wt'+wt.toFixed(2)+' zT'+bx.zT.toFixed(2)+' zB'+bx.zB.toFixed(2);}}}};
+      T.tap('KeyE');T.steps(300,.016,()=>{probe('in');return P.mode==='car';});
+      T.steps(10);c.speed=0;T.tap('KeyE');T.steps(300,.016,()=>{probe('out');return!T.CE.ph;});
+      T.steps(10);T.enterExit();m0.x+=Math.sin(m0.h)*30;m0.z+=Math.cos(m0.h)*30;T.syncCar(m0);const k=T.world.cars.indexOf(c);if(k>=0)T.world.cars.splice(k,1);T.worldGroup.remove(c.g);}
+    rows[F.key]=[+worst.toFixed(3),at];if(!(worst<-.01&&worst>-9))bad.push(F.key);}
+  T.home();return{ok:!bad.length,bad,rows};});
+
+await check('noPageErrors',e=>({ok:!e.length,errs:e.slice(0,3)}),errs);
+await b.close();
+console.log(fails.length?'FAIL '+fails.join(' '):'PASS');process.exit(fails.length?1:0);

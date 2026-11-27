@@ -13,7 +13,7 @@ let h=fs.readFileSync(file,'utf8');if(h.split(o).length!==2)throw new Error('hoo
 const api=`window.__t={enterExit,get heat(){return heat},set heat(v){heat=v},set paused(v){mapOpen=v},set sinkS(v){sinkS=v},get world(){return world},get player(){return player},
 get CARS2(){return CARS2},get CARS4(){return CARS4},get CARS4_FLEET(){return CARS4_FLEET},get PARKED2(){return PARKED2},get bus(){return bus},get placeBus(){return placeBus},get CARS4_STATIC(){return CARS4_STATIC},get CARS4_POLICE(){return CARS4_POLICE},skodaGeo,flash,copRed,copBlue,copOff,get LL(){return LL},get collideCar(){return collideCar},get PARKED(){return PARKED},get LOT_GEOS(){return LOT_GEOS},get TRAFFIC_GEOS(){return TRAFFIC_GEOS},get cops(){return cops},get ENV(){return ENV},
 THREE,driveCar,syncCar,resetToRoad,get makeCarMesh(){return makeCarMesh},makeCop,spawnCop,dent,breakLamps,fixCar,lampsSet,carLamps,get carOverlap(){return carOverlap},parkedNear,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
-step(n,dt=.033){for(let i=0;i<n&&player.car;i++)driveCar(player.car,dt);},
+step(n,dt=.033){for(let i=0;i<n&&player.car;i++)driveCar(player.car,dt);},traffic(dt){updateTraffic(dt);},
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();const f=scene.fog;scene.fog=null;renderer.render(scene,camera);scene.fog=f;return renderer.domElement.toDataURL('image/jpeg',.9);}};`;
 fs.writeFileSync(dir+'_cars4.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
@@ -69,7 +69,7 @@ await check('recolourOnlyPaint',async()=>{const T=__t,r=T.renderer,gl=r.getConte
     const Basic=ch[4].material.constructor,Mat=ch[0].material.constructor;
     ch[0].material=new Mat({color:0xffffff});ch[0].material=ch[0].material;const A=shot();
     ch[0].material=new Mat({color:0x1e2d4f});const B=shot();
-    const own=Object.getOwnPropertyDescriptor(ch[0],'material');delete ch[0].material;ch[0].material=new Basic({map:F.mask});const K=shot();delete ch[0].material;Object.defineProperty(ch[0],'material',own);
+    const own=Object.getOwnPropertyDescriptor(ch[0],'material');delete ch[0].material;ch[0].material=new Basic({map:F.mask});const tm=r.toneMapping;r.toneMapping=0;const K=shot();r.toneMapping=tm;delete ch[0].material;Object.defineProperty(ch[0],'material',own);
     let un=0,unDiff=0,pa=0,paDiff=0;for(let i=0;i<A.length;i+=4){const d=Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2]);
       if(K[i]<8&&K[i+1]<8&&K[i+2]<8){un++;if(d>6)unDiff++;}else if(K[i]>247&&K[i+1]>247&&K[i+2]>247){pa++;if(d>30)paDiff++;}}
     T.worldGroup.remove(g);out[k]={unmaskedPx:un,unmaskedChanged:unDiff,paintPx:pa,paintChanged:paDiff};if(unDiff>un*.002||paDiff<pa*.5||pa<500)ok=false;}
@@ -216,8 +216,8 @@ console.log('shots',Object.keys(shots).length,'in',out);
 
 await check('sinksInWater',()=>{const T=__t,W=T.world,c=T.player.car;T.sinkS=null;let spot=null;
   for(const poly of W.water||[]){let x=0,z=0;for(const q of poly){x+=q[0]/poly.length;z+=q[1]/poly.length;}if(T.inWater(x,z)){spot=[x,z];break;}}
-  if(!spot)return{ok:false,why:'no water spot'};c.x=spot[0];c.z=spot[1];c.speed=6;c.ride=null;T.syncCar(c);const y0=c.g.position.y;T.step(20);const dy=c.g.position.y-y0;
-  T.step(110);return{ok:dy<-.3&&!!c.g.userData.car2,key:c.g.userData.car2&&c.g.userData.car2.key,drop:+dy.toFixed(2),after:T.player.mode};});
+  if(!spot)return{ok:false,why:'no water spot'};c.x=spot[0];c.z=spot[1];c.speed=6;c.ride=null;T.syncCar(c);const y0=c.g.position.y,st=n=>{for(let i=0;i<n;i++){T.step(1);T.traffic(.033);}};st(20);const dy=c.g.position.y-y0;
+  st(110);return{ok:dy<-.3&&!!c.g.userData.car2,key:c.g.userData.car2&&c.g.userData.car2.key,drop:+dy.toFixed(2),after:T.player.mode};});
 
 // the same car park on a second load
 await p.reload({timeout:180000});await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&__t.PARKED.cars.length,null,{timeout:180000});await p.waitForTimeout(1500);

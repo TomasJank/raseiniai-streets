@@ -7,8 +7,8 @@ const [file]=process.argv.slice(2);
 const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){',call='  trees2Build(trees,W,P,inBox,mm,TR);trees.length=0;\n';
 if(h.split(o).length!==2||h.split(call).length!==2)throw new Error('hook');
-const api=`window.__t={get world(){return world},get player(){return player},get TREES(){return TREES},get props(){return props},get falling(){return falling},get scene(){return scene},get camera(){return camera},get renderer(){return renderer},get GY(){return GY},
-inWater,snapTree,updateFalling,perfTick(){perfT=0;perfTick(.016);},env(k,t){tod=t;weather.kind=k;weather.amt=weather.want=k==='clear'?0:1;for(let i=0;i<40;i++)updateEnv(.05);},wg:worldGroup,THREE};`;
+const api=`window.__t={get world(){return world},get player(){return player},get TREES(){return TREES},get t4(){return typeof t4!=='undefined'?t4:null},get props(){return props},get falling(){return falling},get scene(){return scene},get camera(){return camera},get renderer(){return renderer},get GY(){return GY},
+inWater,snapTree,updateFalling,perfTick(){perfT=0;perfTick(.016);},env(k,t){tod=t;weather.kind=k;weather.amt=weather.want=k==='clear'?0:1;if(typeof W2!=='undefined')W2.cover=k==='snow'?1:0;for(let i=0;i<40;i++)updateEnv(.05);},wg:worldGroup,THREE};`;
 fs.writeFileSync(dir+'_trees2.html',h.replace(o,api+o));fs.writeFileSync(dir+'_trees2_ref.html',h.replace(o,api+o).replace(call,''));
 const g=JSON.parse(fs.readFileSync('/Users/tomasjankauskas/Desktop/Projects/raseiniai-streets/pipeline/geo/grpk.json','utf8'));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
@@ -70,7 +70,7 @@ await check(p,'a roadside tree, scanned and added, snaps and falls when a car hi
     out.push({added:want,kind:q.tree.k,down:q.down,th:f&&+f.th.toFixed(2),crownY:[+y0.toFixed(1),+y1.toFixed(1)]});}
   return{ok:out.length===2&&out.every(r=>r.down&&r.th>1.4&&r.crownY[1]<r.crownY[0]-1),out};});
 await check(p,'snow whitens the crowns',()=>{const T=__t,W=T.world,gl=T.renderer.getContext(),Wd=gl.drawingBufferWidth,Hd=gl.drawingBufferHeight;
-  const e=T.TREES.find(e=>e.L.count>200),cx=e.s.center.x,cz=e.s.center.z,gy=T.GY(cx,cz);const keep=new Set();for(const q of T.TREES){keep.add(q.L);keep.add(q.Tk);}
+  const e=T.TREES.find(e=>e.L.count>200),cx=e.s.center.x,cz=e.s.center.z,gy=T.GY(cx,cz);const keep=new Set();for(const q of T.TREES){keep.add(q.L);keep.add(q.Tk);}if(T.t4)keep.add(T.t4.M);
   const vis=[];T.scene.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine){vis.push([o,o.visible]);if(!keep.has(o))o.visible=false;}});const bg=T.scene.background,black=new T.THREE.Color(0,0,0);
   const sat=k=>{T.env(k,13);T.camera.position.set(cx+60,gy+70,cz+60);T.camera.lookAt(cx,gy,cz);T.camera.updateMatrixWorld();T.perfTick();T.scene.background=black;T.renderer.render(T.scene,T.camera);T.scene.background=bg;
     const a=new Uint8Array(Wd*Hd*4);gl.readPixels(0,0,Wd,Hd,gl.RGBA,gl.UNSIGNED_BYTE,a);let s=0,n=0;for(let i=0;i<a.length;i+=4){const mx=Math.max(a[i],a[i+1],a[i+2]);if(mx<12)continue;s+=(mx-Math.min(a[i],a[i+1],a[i+2]))/mx;n++;}return{sat:n?s/n:0,px:n};};

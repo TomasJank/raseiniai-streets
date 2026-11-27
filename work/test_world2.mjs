@@ -6,7 +6,7 @@ const [file,out='shots_world2']=process.argv.slice(2);
 const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:true});
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
-const api=`window.__t={get world(){return world},get player(){return player},get weather(){return weather},get tod(){return tod},set tod(v){tod=v},get grass(){return grass},set grassOn(v){grassOn=v},
+const api=`window.__t={get W2T(){return typeof W2T==='undefined'?null:W2T},get world(){return world},get player(){return player},get weather(){return weather},get tod(){return tod},set tod(v){tod=v},get grass(){return grass},set grassOn(v){grassOn=v},
 KEY,wxRules,nextWeather,updateEnv,updateGrass,driveCar,resetToRoad,syncCar,collideCar,renderer,scene,camera,get GY(){return GY},sun,
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();for(const c of world.cars)c.g.visible=c===player.car;for(const m of pedMesh)m.visible=false;
   const gp=GY(to[0],to[2]);sun.position.set(to[0]+105,gp+85,to[2]+65);sun.target.position.set(to[0],gp,to[2]);sun.target.updateMatrixWorld();
@@ -44,8 +44,9 @@ await ev('tracks',()=>{const T=__t,W=T.world,c=T.player.car;let s=null;
   for(let k=0;k<15000&&!s;k++){const B=W.box,x=B.minX+Math.random()*(B.maxX-B.minX),z=B.minZ+Math.random()*(B.maxZ-B.minZ),a=Math.random()*6.28;let ok=true;
     for(let t=0;t<=30&&ok;t+=2){const px=x+Math.sin(a)*t,pz=z+Math.cos(a)*t;if(W.ground(px,pz)!==0||W.inBuilding(px,pz)||T.collideCar(px,pz,1.6,null).hit)ok=false;}if(ok)s=[x,z,a];}
   if(!s)return'no lawn';c.x=s[0];c.z=s[1];c.h=c.trav=s[2];c.speed=0;c.hp=1;c.dead=false;T.syncCar(c);T.KEY.KeyW=true;
-  for(let i=0;i<60;i++){T.driveCar(c,.033);T.camera.position.set(c.x,T.GY(c.x,c.z)+3,c.z);T.updateGrass(.033);}T.KEY.KeyW=false;
-  const live=T.grass.U.uTrail.value.filter(v=>v.z>0).length;window.__trk=s;return{trailPoints:live,droveM:+Math.hypot(c.x-s[0],c.z-s[1]).toFixed(1)};});
+  for(let i=0;i<60;i++){T.driveCar(c,.033);T.camera.position.set(c.x,T.GY(c.x,c.z)+3,c.z);if(T.W2T)T.updateEnv(.033);T.updateGrass(.033);}T.KEY.KeyW=false;
+  // weather2 replaced the trail uniforms with a rut texture
+  const live=T.W2T?T.W2T.d.reduce((n,v)=>n+(v>0),0):T.grass.U.uTrail.value.filter(v=>v.z>0).length;window.__trk=s;return{trailPoints:live,droveM:+Math.hypot(c.x-s[0],c.z-s[1]).toFixed(1)};});
 save('tracks',await p.evaluate(()=>{const T=__t,s=window.__trk;if(!s)return null;const c=T.player.car,y=T.GY(c.x,c.z);return T.shot([c.x-Math.sin(c.h)*14+3,y+4,c.z-Math.cos(c.h)*14+3],[c.x-Math.sin(c.h)*5,y,c.z-Math.cos(c.h)*5]);}));
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();

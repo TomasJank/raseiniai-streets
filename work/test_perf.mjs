@@ -9,7 +9,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get scene(){return scene},get camera(){return camera},get renderer(){return renderer},THREE,resetToRoad,syncCar,
- get bus(){return typeof bus!=='undefined'?bus:null},get PERF(){return typeof PERF!=='undefined'?PERF:null},get GFX(){return GFX},get sun(){return sun},get frame(){return frame},
+ get bus(){return typeof bus!=='undefined'?bus:null},get PERF(){return typeof PERF!=='undefined'?PERF:null},get P3(){return typeof P3!=='undefined'?P3:null},get GFX(){return GFX},get sun(){return sun},get frame(){return frame},
  perfLevel(L){perfLevel(L);},perfAuto(){perfAuto();},gfxRender(){gfxRender();},perfTick(){perfT=0;perfTick(.016);},
  place(x,z,hd){tod=13;weather.kind='clear';weather.amt=weather.want=0;for(let i=0;i<40;i++)updateEnv(.05);player.x=x;player.z=z;resetToRoad();const c=player.car;if(hd!=null){c.h=c.trav=player.h=hd;syncCar(c);}}};`;
 fs.writeFileSync(dir+'_perf.html',h.replace(o,api+o));
@@ -89,15 +89,19 @@ const hid=await p.evaluate(()=>{const P=__t.PERF;__t.perfLevel(0);P.wait=0;P.slo
 say(hid.level===0,'a hidden-tab gap does not lower the level',hid);
 // stepping (each window has one 400 ms hitch, which must not count): two slow windows go down (over a level that changes nothing here), three fast ones come back, a quick relapse
 // makes the next try wait twice as long
-const st=await p.evaluate(()=>{const P=__t.PERF,win=fps=>{P.t0=performance.now()-2100;P.f=Array(Math.round(2.1*fps)).fill(1000/fps);P.f.push(400);__t.perfAuto();return P.level;};
+// fixshader keeps AO and sun shadows off until level 0's programs are linked, and perf3 judges no window until then
+await p.evaluate(()=>__t.perfLevel(0));await p.waitForFunction(()=>__t.GFX.ao&&__t.sun.castShadow,null,{timeout:60000}).catch(()=>{});
+// perf3: GPU-bound windows (these carry no JS time) lower the resolution scale first, so the state is scale|level
+const st=await p.evaluate(()=>{const P=__t.PERF,P3=__t.P3,win=fps=>{P.t0=performance.now()-2100;P.f=Array(Math.round(2.1*fps)).fill(1000/fps);P.f.push(400);__t.perfAuto();return P3?P3.sc+'|'+P.level:P.level;};
+  if(P3){P3.bad={};P3.st.length=0;P3.sc=1;}
   __t.perfLevel(0);P.wait=0;P.slow=P.fast=0;P.bad=[];P.up=0;P.hold=0;P.chk=null;const pr1=__t.renderer.getPixelRatio()<=1,seq=[];
   seq.push(win(20),win(20));P.wait=0;seq.push(win(60),win(60),win(60));P.wait=0;seq.push(win(20),win(20));P.wait=0;seq.push(win(60),win(60),win(60));
-  const bad=P.bad.slice();
+  const bad=P3?P3.bad['1|0|0']:P.bad[0];
   // capped at 30 Hz: the step down does not help, so it is undone and held
-  __t.perfLevel(0);P.wait=0;P.slow=P.fast=0;P.bad=[];P.up=0;P.hold=0;P.chk=null;const cap=[];cap.push(win(30),win(30));P.wait=0;cap.push(win(30),win(30),win(30),win(30));
-  const r={pr1,seq,bad,cap,held:P.hold>performance.now()};__t.perfLevel(0);P.hold=0;return r;});
-{const d=st.pr1?2:1;say(JSON.stringify(st.seq)===JSON.stringify([0,d,d,d,0,0,d,d,d,d])&&st.bad[0]===6,'auto steps down, back up, and backs off after a relapse',st);
-  say(JSON.stringify(st.cap)===JSON.stringify([0,d,0,0,0,0])&&st.held,'a 30 Hz cap: a step down that does not help is undone and held',{cap:st.cap,held:st.held});}
+  __t.perfLevel(0);P.wait=0;P.slow=P.fast=0;P.bad=[];P.up=0;P.hold=0;P.chk=null;if(P3){P3.bad={};P3.st.length=0;P3.sc=1;__t.perfLevel(0);}const cap=[];cap.push(win(30),win(30));P.wait=0;cap.push(win(30),win(30),win(30),win(30));
+  const r={p3:!!P3,pr1,seq,bad,cap,held:P.hold>performance.now()};if(P3)P3.sc=1;__t.perfLevel(0);P.hold=0;return r;});
+{const d=st.p3?'0.85|0':st.pr1?2:1,z=st.p3?'1|0':0;say(JSON.stringify(st.seq)===JSON.stringify([z,d,d,d,z,z,d,d,d,d])&&st.bad===6,'auto steps down, back up, and backs off after a relapse',st);
+  say(JSON.stringify(st.cap)===JSON.stringify([z,d,z,z,z,z])&&st.held,'a 30 Hz cap: a step down that does not help is undone and held',{cap:st.cap,held:st.held});}
 await ctx.close();
 
 // __GFX.level forces a level at load and holds it

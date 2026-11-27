@@ -36,6 +36,16 @@ repos in `research/repositories/similar/`). Read `ARCHITECTURE.md` first.
   paths, what you tried and dropped, known limits, credits to add.
 - **Phones:** `PHONE` is the phone flag. Anything costly must be off or cheaper there.
 
+**Later agents (weather2, nature, goals, ambient, bushes, ...):** use `work/round/base.html` instead of v84. It is v85
+(v84 + groundtex) + water4 + credits2, so new ground tiles and the Seascape water are already in it. Water hooks:
+`W4.ice.value` (0..1), pond meshes `w4Ponds`, colours `W4_COL` in `pipeline/water4.js`. Ground tiles: `pipeline/groundtex.js`
+wraps `grainShader`.
+
+**Agents started after look2 (interiors, shopsigns, jobs, ...):** use `work/round/base2.html` = v85 + look2 + trees3 +
+water4 + police2 + carentry + credits2. look2 changed the colour pipeline: author colours and textures as display (sRGB)
+values with `NoColorSpace` (the pipeline converts), never set `SRGBColorSpace`, pass display constants mixed in after lighting
+through `lk2()`, keep emissive under .5 unless it should bloom at night. Read `research/reports/look2.md`.
+
 ## Board
 | Wave | Step | Model | What |
 |---|---|---|---|
@@ -53,3 +63,9 @@ repos in `research/repositories/similar/`). Read `ARCHITECTURE.md` first.
 | 3 | `interiors` | opus | Fake rooms behind windows and shop interiors |
 | 3 | `pad` | sonnet | Gamepad and analogue phone stick |
 | 3 | `jobs` | sonnet | Hidden spots in unvisited streets, local odd jobs, crowd hotspots |
+
+## Round 2 (2026-11-26, after v86)
+Base for every round-2 agent: `work/round/base3.html` (= v86 = index.html). To test, copy it and re-run your own changed
+step on top only if your step is new; if you edit an existing step file, rebuild from `work/v85/out.html` with the v86
+order in `research/reports/16-round-integration.md` (`work/v86/build86.sh` shows how). Same rules as above. Each agent
+owns only the files named in its brief.
