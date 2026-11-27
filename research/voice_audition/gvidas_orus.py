@@ -13,7 +13,9 @@ OUT = os.path.join(HERE, 'gvidas', 'orus')
 FFMPEG = '/opt/homebrew/bin/ffmpeg'
 TTS, ASR = 'gemini-3.8-flash-tts', 'gemini-3.8-flash'
 TAG = {'beer': 'cheerful', 'text': 'scheming', 'ride': 'cocky', 'lost': 'furious', 'shop': 'panicked', 'free': 'relieved', 'home': 'tired',
-       'crash': 'shouting', 'fast': 'excited', 'brake': 'annoyed', 'redlight': 'nervous', 'ped': 'shocked'}
+       'crash': 'shouting', 'fast': 'excited', 'brake': 'annoyed', 'redlight': 'nervous', 'ped': 'shocked',
+       'crash_chase': 'terrified, shouting', 'fast_chase': 'urgent, shouting', 'brake_chase': 'panicked', 'redlight_chase': 'panicked',
+       'ped_chase': 'terrified'}
 TAG_LINE = {'Nu kurva kurva kaip neina.': 'desperate', 'Vežk į degalinę, kurva, be cigaretės numirsiu.': 'desperate'}
 # what the voice is sent instead of the subtitle (add_gvpoker.py's respellings)
 SPOKEN = {'Pisiu all in.': 'Pisiu ol in.', 'Gazuok nachui, gazuok!': 'Gazuok nachui! Gazuok!',
@@ -51,8 +53,20 @@ norm = lambda s: re.sub(r'[^\w ]', '', s.lower()).split()
 if '--cache' not in sys.argv:
     os.makedirs(OUT, exist_ok=True)
     rows = []
+    # a clip that is already there (made and accepted earlier, or picked by ear) is kept as it is: transcripts vary from run to run,
+    # so checking it again would throw good takes away. Its transcript is remembered (heard.json) so reruns spend no requests on it.
+    HEARD_F = os.path.join(OUT, 'heard.json')
+    HEARD = json.load(open(HEARD_F)) if os.path.exists(HEARD_F) else {}
     for i, (k, line) in enumerate(lines):
         f = os.path.join(OUT, '%02d.mp3' % i)
+        ck = lambda: '%s:%d' % (os.path.basename(f), os.path.getsize(f))
+        if os.path.exists(f):
+            heard = HEARD.get(ck()) or gen(ASR, {'contents': [{'parts': [{'inlineData': {'mimeType': 'audio/mpeg', 'data': base64.b64encode(open(f, 'rb').read()).decode()}},
+                        {'text': 'Transcribe this Lithuanian speech exactly, word for word. Output only the transcript.'}]}]})['text'].strip()
+            HEARD[ck()] = heard; json.dump(HEARD, open(HEARD_F, 'w'), ensure_ascii=False)
+            print('%02d %-5s %s\n         heard: %s' % (i, k, line, heard))
+            rows.append((k, line, heard, '%02d.mp3' % i))
+            continue
         for attempt in range(3):
           if not os.path.exists(f):
             say = '[%s] %s' % (TAG_LINE.get(line, TAG[k]), SPOKEN.get(line, line))
@@ -69,6 +83,7 @@ if '--cache' not in sys.argv:
               break
           print('   redo %02d (heard: %s)' % (i, heard))
           if attempt < 2: os.remove(f)
+        HEARD[ck()] = heard; json.dump(HEARD, open(HEARD_F, 'w'), ensure_ascii=False)
         print('%02d %-5s %s\n         heard: %s' % (i, k, line, heard))
         rows.append((k, line, heard, '%02d.mp3' % i))
 

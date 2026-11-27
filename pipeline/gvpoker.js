@@ -15,8 +15,14 @@ const GVP_LINES={
   crash:['Atsargiau, blet!','Ką tu darai, nachui?!','Mašiną sudaužysi, kurva!'],
   fast:['Nu va, dabar važiuojam!','Kaip raketa, seni!'],
   brake:['Ei, lėčiau, blet!','Vos per stiklą neišskridau.'],
-  redlight:['Raudona buvo, seni!','Policija pamatys, durniau.'],
-  ped:['Žmogų partrenkei, blet!','Ar tu aklas, seni?'],
+  redlight:['Seni, raudona buvo!','Policija pamatys, durniau.'],
+  ped:['Žmogų partrenkei, blet!','Seni, ar tu aklas?'],
+  // the same moments with the police on them: more panic, used while there are stars
+  crash_chase:['Blet, atsargiau, jie čia pat!','Nesudaužyk, nachui, pagaus mus!'],
+  fast_chase:['Varyk, seni, varyk, jie vejasi!','Gazuok, kurva, dar truputį!'],
+  brake_chase:['Ką tu stabdai?! Varyk!','Nestok, nachui, pagaus!'],
+  redlight_chase:['Dar ir per raudoną, kurva!','Dabar tai mus tikrai sušaudys!'],
+  ped_chase:['Blet, žmogus! Varyk, varyk!','Dabar tai jau tikrai sėsim, kurva!'],
   // the police loudspeaker, angrier with every star
   cops1:['Policija! Sustokite!','Vairuotojau, sustokite prie kelkraščio!','Sumažinkite greitį ir sustokite!'],
   cops2:['Sakau, sustok! Nedaryk nesąmonių!','Stok, kam sakau!','Neapsimetinėk, kad negirdi! Stok!'],
@@ -326,8 +332,10 @@ function gvpCops(dt){
 const GVP_RIDE=new Set(['toPoker','toShop','escape','toHome']);
 const GVR={t:0,last:{},sp:0,fastT:0,i:{}};
 function gvpReact(k){
-  if(!GVP_RIDE.has(GVP.stage)||GVP.cine||player.mode!=='car'||GVR.t>0||pedClock-(GVR.last[k]??-1e9)<20||!gvpQuiet())return false;
-  const L=GVP_LINES[k],i=GVR.i[k]=((GVR.i[k]??-1)+1)%L.length;gvpSay([L[i]]);GVR.last[k]=pedClock;GVR.t=6;return true;}
+  // with the police on them he panics: the chase version of the line, and a little sooner after the last one
+  const chase=stars()>0&&GVP_LINES[k+'_chase'];if(chase)k+='_chase';
+  if(!GVP_RIDE.has(GVP.stage)||GVP.cine||player.mode!=='car'||GVR.t>0||pedClock-(GVR.last[k]??-1e9)<(chase?12:20)||!gvpQuiet())return false;
+  const L=GVP_LINES[k],i=GVR.i[k]=((GVR.i[k]??-1)+1)%L.length;gvpSay([L[i]]);GVR.last[k]=pedClock;GVR.t=chase?4:6;return true;}
 function gvpReactTick(dt){
   GVR.t=Math.max(0,GVR.t-dt);
   if(!GVP_RIDE.has(GVP.stage)||player.mode!=='car'||!(dt>0)){GVR.fastT=0;return;}
