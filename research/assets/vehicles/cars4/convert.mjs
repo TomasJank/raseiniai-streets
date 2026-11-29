@@ -25,6 +25,8 @@
 //   cut 1         wheels are fused into the body: cut them out     wheelMax m   tallest tyre accepted as a wheel (default .9)
 //   fixed 1       leave the wheels in the body (a vehicle that only stands)
 //   DEBUG=1 (env) prints every part and every lamp candidate
+//   trim 1        one texture whose lamps, grille, trim and mirrors share the paint's greys: those are kept out of the paint mask
+//   MASKONLY=1 (env) writes only {key}_mask.png and {key}_tm.png (same atlas, so they fit the shipped textures)
 //   lod 1 | [close, far]  detailed model: drop what cannot be seen from outside, then reduce to two triangle budgets
 //   police 1      the police car: never in the traffic mix, liveried in the game (cars4.js)
 //   wheelFrom key, wheelR m, wheel2side 1, lift [...], legacy 1 (the 2026-11-11 layout, kept so the Audi 80 and Primera stay as checked)
@@ -366,6 +368,19 @@ async function page([glb,m]){
     for(const q of body){if((paintR&&!q.paint)||q.lamp)continue;const g=q.geo,ua=g.attributes.uv,pa=g.attributes.position,na=g.attributes.normal,idx=g.index?g.index.array:null,F=idx?idx.length/3:ua.count/3;
       for(let f=0;f<F;f++){const k0=idx?idx[f*3]:f*3,door=Math.abs(na.getX(k0))>.75&&pa.getY(k0)>.35&&pa.getY(k0)<.85;kx.fillStyle=door?'#f00':'#fff';
         kx.beginPath();for(let v=0;v<3;v++){const k=idx?idx[f*3+v]:f*3+v;kx[v?'lineTo':'moveTo'](ua.getX(k)*AW,ua.getY(k)*AH);}kx.closePath();kx.fill();}}
+    // trim 1 (one texture for the whole car, where lamps, grille, trim and mirrors share the paint's greys): the band of the
+    // headlamps and grille across the nose, the tail lamps and the mirrors are never paint; the rest of both ends' upright faces
+    // (bumpers) is paint only within a narrow lightness of it (marked 204 here)
+    if(m.trim){const H=box.max.y,hw=(box.max.x-box.min.x)/2,zN=box.max.z,zT=box.min.z,hl=lamps.filter(l=>l[5]>0),tl=lamps.filter(l=>l[5]<0);
+      const yh=hl.length?[Math.min(...hl.map(l=>l[1]))-.06,Math.max(...hl.map(l=>l[3]))+.06]:[.4*H,.62*H];
+      let sw=0;for(const q of body){const a=q.geo.attributes.position;for(let i=0;i<a.count;i++)if(a.getY(i)>.4*H&&a.getY(i)<.55*H)sw=Math.max(sw,Math.abs(a.getX(i)));}
+      for(const q of body){if((paintR&&!q.paint)||q.lamp)continue;const g=q.geo,ua=g.attributes.uv,pa=g.attributes.position,idx=g.index?g.index.array:null,F=idx?idx.length/3:ua.count/3;
+        for(let f=0;f<F;f++){const ks=[0,1,2].map(v=>idx?idx[f*3+v]:f*3+v),c=['getX','getY','getZ'].map(k=>ks.reduce((s,i)=>s+pa[k](i),0)/3);
+          // facing along the car (the lamps' and grille's faces), not the bonnet's or the boot lid's top
+          const V=ks.map(i=>new T.Vector3(pa.getX(i),pa.getY(i),pa.getZ(i))),fn=V[1].clone().sub(V[0]).cross(V[2].clone().sub(V[0])).normalize(),ax=Math.abs(fn.z)>.5;
+          const nose=ax&&c[2]>zN-.3&&c[1]>yh[0]&&c[1]<yh[1],tail=ax&&c[2]<zT+.3&&tl.some(l=>Math.abs(c[0])>Math.min(Math.abs(l[0]),Math.abs(l[2]))-.04&&Math.abs(c[0])<Math.max(Math.abs(l[0]),Math.abs(l[2]))+.04&&c[1]>l[1]-.05&&c[1]<l[3]+.05);
+          const mirror=Math.abs(c[0])>sw-.02&&c[1]>.58*H&&c[1]<.82*H,end=ax&&(c[2]>zN-.4||c[2]<zT+.4);if(!nose&&!tail&&!mirror&&!end)continue;
+          kx.fillStyle=nose||tail||mirror?'#000':'#c80';kx.beginPath();ks.forEach((k,v)=>kx[v?'lineTo':'moveTo'](ua.getX(k)*AW,ua.getY(k)*AH));kx.closePath();kx.fill();}}}
     const cd=kx.getImageData(0,0,AW,AH),md=kx.createImageData(AW,AH),[lo,hi]=m.paintRange||[.25,4];
     // the paint is the commonest colour (chromaticity bin) on the door panels; its lightness is that bin's median
     const Hm=new Map();for(let i=0;i<px.length;i+=8){if(cd.data[i]<128||cd.data[i+1]>127)continue;const c=[px[i]/255,px[i+1]/255,px[i+2]/255],q=rg(c),bn=Math.round(q[0]*50)*100+Math.round(q[1]*50);if(!Hm.has(bn))Hm.set(bn,[]);Hm.get(bn).push(lum(c));}
@@ -376,7 +391,7 @@ async function page([glb,m]){
     const hs=c=>{const mx=Math.max(...c),mn=Math.min(...c),d=mx-mn,s=mx>0?d/mx:0;let h=0;if(d>1e-6)h=mx===c[0]?((c[1]-c[2])/d+6)%6:mx===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4;return[h*60,s];};
     const b0=[q0[0],q0[1],1-q0[0]-q0[1]],[h0,s0]=hs(b0);
     for(let i=0;i<px.length;i+=4){const c=[px[i]/255,px[i+1]/255,px[i+2]/255],l=lum(c),[h,sa]=hs(c),dh=Math.min(Math.abs(h-h0),360-Math.abs(h-h0)),
-      ok=cd.data[i]>127&&l>lo*l1&&l<hi*l1&&(s0<.15?sa<.18:dh<22&&sa>s0*.3&&sa<Math.min(1,s0*2+.15));
+      ok=cd.data[i]>127&&(cd.data[i]===204&&cd.data[i+1]===136?l>.7*l1&&l<1.35*l1&&(s0<.15?sa<.12:dh<15&&sa>s0*.5):l>lo*l1&&l<hi*l1&&(s0<.15?sa<.18:dh<22&&sa>s0*.3&&sa<Math.min(1,s0*2+.15)));
       md.data[i]=md.data[i+1]=md.data[i+2]=ok?255:0;md.data[i+3]=255;}
     // close small holes (reflections, panel-line shading) inside the body's own texels
     kx.putImageData(md,0,0);const bl=document.createElement('canvas');bl.width=AW;bl.height=AH;const bx=bl.getContext('2d');bx.filter='blur('+3*S0/512+'px)';bx.drawImage(cov,0,0);
@@ -424,6 +439,9 @@ for(const m of cfg){if(only.length?!only.includes(m.key):m.dropped)continue;
       r.hiMask=await p.evaluate(async a=>{const im=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.src=a;}),c=document.createElement('canvas');c.width=im.width;c.height=2*im.height;
         const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);return c.toDataURL('image/png');},r.hiMask);}
     Object.assign(r.meta,{r:+rr.toFixed(3),wheels:true,wheelTris:w.I.length/3,wheelFrom:wf});}
+  // MASKONLY=1: only the paint masks are written (the atlas layout is the same, so they fit the shipped textures)
+  if(process.env.MASKONLY){if(r.mask)fs.writeFileSync(out+(process.env.AS||m.key)+'_mask.png',Buffer.from(r.mask.split(',')[1],'base64'));
+    if(r.hiMask)fs.writeFileSync(out+(process.env.AS||m.key)+'_tm.png',Buffer.from(r.hiMask.split(',')[1],'base64'));console.log(m.key+' masks written');continue;}
   const part=q=>{if(q.n>65535)throw new Error(m.key+' too many vertices');const buf=Buffer.alloc(8+q.n*6+q.n*3+q.n*4+q.I.length*2);let o=0;buf.writeUInt32LE(q.n,o);o+=4;buf.writeUInt32LE(q.I.length,o);o+=4;
     for(const v of q.P){buf.writeInt16LE(Math.max(-32768,Math.min(32767,v)),o);o+=2;}for(const v of q.N){buf.writeInt8(v,o);o++;}for(const v of q.U){buf.writeUInt16LE(v,o);o+=2;}for(const v of q.I){buf.writeUInt16LE(v,o);o+=2;}return buf;};
   const key=process.env.AS||m.key;r.meta.key=key;

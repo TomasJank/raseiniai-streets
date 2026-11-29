@@ -308,9 +308,9 @@ const SW_PIPE=/*SW_PIPE*/[];
 const SWG={st:null,ix:null,S:null,nx:0,nz:0,x0:0,z0:0,L:0,w:0};
 const SWH={S:1024,rt:null,cam:null,scene:new THREE.Scene(),c:new THREE.Vector2(1e9,1e9),U:{uSwH:{value:null},uSwC:{value:new THREE.Vector2(1e9,1e9)}}};
 {const gs=grainShader;grainShader=function(sh){gs(sh);if(PHONE)return;Object.assign(sh.uniforms,SWH.U);
-  sh.fragmentShader=sh.fragmentShader.replace('varying vec2 vWXZ;','varying vec2 vWXZ;\nuniform sampler2D uSwH;uniform vec2 uSwC;')
+  sh.fragmentShader=sh.fragmentShader.replace('varying vec2 vWXZ;','varying vec2 vWXZ;\nuniform sampler2D uSwH;uniform vec2 uSwC;float swH1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float swVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(swH1(i),swH1(i+vec2(1,0)),f.x),mix(swH1(i+vec2(0,1)),swH1(i+vec2(1,1)),f.x),f.y);}')
     .replace('void main() {',`void main() {
-    {vec2 hu=vec2(vWXZ.x-uSwC.x,uSwC.y-vWXZ.y)/${SWH.S}.+.5;if(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.&&texture2D(uSwH,hu).r>.5)discard;}`);};}
+    {vec2 hu=vec2(vWXZ.x-uSwC.x,uSwC.y-vWXZ.y)/${SWH.S}.+.5;if(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.){float r=texture2D(uSwH,hu).r;if(r>.95||r>.05&&r>clamp(.5+1.3*(.6*swVN(vWXZ*2.5)+.4*swVN(vWXZ*7.)-.5),.05,.95))discard;}}`);};}
 // the mask (half-metre texels) follows the camera in 200 m steps
 function swHole(){
   if(!SWH.scene.children.length)return;const c=camera.position;if(Math.hypot(c.x-SWH.c.x,c.z-SWH.c.y)<200)return;
@@ -328,12 +328,14 @@ const SW_REED=(()=>{const g=new THREE.BufferGeometry(),p=[],c=[];
     p.push(x-tx,0,z-tz,x+tx,0,z+tz,lx,h,lz);const k=(i%3)*.04;c.push(.20+k,.26+k,.10,.20+k,.26+k,.10,.42+k,.40+k,.20);}
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;})();
 // half width, water depth and bank height by kind
+const SW_CUT=.6;
 function swKind(k,w){return k==='ditch'||k==='drain'?{hw:w/2,wd:.22,dep:.38}:w>=3.5?{hw:w/2,wd:.7,dep:.6}:{hw:w/2,wd:.4,dep:.48};}
 function swChanBuild(W,G0){
   const lines=swChan;swChan=[];SWH.scene.clear();SWH.c.set(1e9,1e9);if(!lines.length)return;
   const pipe=(x,z)=>SW_PIPE.some(l=>{for(let i=0;i<l.length-2;i+=2){const ax=l[i],az=l[i+1],dx=l[i+2]-ax,dz=l[i+3]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<3)return true;}return false;});
-  const under=(x,z,hw)=>W.inBuilding(x,z)||water3At(x,z)||W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+hw+.8;});
-  const bp=[],bc=[],bi=[],wp=[],wc=[],wn=[],wf=[],hp=[],segs=[],reeds=[];
+  // a stream leaving a dammed pond runs through the dam in a pipe (terrain2)
+  const under=(x,z,hw)=>W.inBuilding(x,z)||water3At(x,z)||typeof t2DamAt==='function'&&t2DamAt(x,z)||W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+hw+.8;});
+  const bp=[],bc=[],bi=[],wp=[],wc=[],wn=[],wf=[],hp=[],fp=[],fc=[],segs=[],reeds=[],top=swTop(lines);
   const vert=(a,c)=>{bp.push(...a);bc.push(...c);return bp.length/3-1;};
   const tri=(a,b,d,ca,cb,cd)=>bi.push(vert(a,ca),vert(b,cb),vert(d,cd));
   // both windings, so no face of the culvert is lit from behind
@@ -350,16 +352,20 @@ function swChanBuild(W,G0){
   for(const ln of lines){
     const K=swKind(ln.k,ln.w),P=densify(ln.pts,2.5);if(P.length<2)continue;
     // the outer grass reaches over the cadastre channel's full width, which the ground photo map paints pale
-    const OFF=[-.3,0,K.dep*1.2,K.dep*2+.15,2.6,ln.k==='grpk'?Math.max(2.7,1.11*ln.w-K.hw+1):2.7];
-    // downstream from the higher end; the water never climbs
+    // from the mask's edge (hw+1.9, frayed over the next 0.8 m) the bank runs just under the ground as drawn, so the two meet without a step
+    const wide=ln.k==='grpk'&&1.11*ln.w-K.hw+1>3.1,OFF=[-.3,0,K.dep*1.2,K.dep*2+.15,1.9,wide?1.11*ln.w-K.hw+1:3.1];
+    // downstream from the higher end
     if(G0(P[0][0],P[0][1])<G0(P[P.length-1][0],P[P.length-1][1]))P.reverse();
     const n=P.length,L=new Float32Array(n),hid=new Uint8Array(n),N=[];
     for(let i=0;i<n;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;N.push([-dz/l,dx/l,dx/l,dz/l]);
-      L[i]=Math.min(i?L[i-1]:1e9,G0(P[i][0],P[i][1])-K.dep);hid[i]=under(P[i][0],P[i][1],K.hw)||pipe(P[i][0],P[i][1])?1:0;}
+      // where the 60 m DEM bulges over the stream's line the water would sink metres into the ground between walls: it is never cut
+      // more than SW_CUT under the banks, and climbs with the ground there instead
+      L[i]=Math.max(Math.min(i?L[i-1]:1e9,G0(P[i][0],P[i][1])-K.dep),G0(P[i][0],P[i][1])-K.dep-SW_CUT);hid[i]=under(P[i][0],P[i][1],K.hw)||pipe(P[i][0],P[i][1])?1:0;}
     // banks: a ring of vertices across each point, shared by the strips on both sides of it; each side runs from under the water
     // up the 1:2 slope, and its outer edge (past the mask's hw+1.9) always meets the ground
     const ring=new Int32Array(n).fill(-1),at=i=>{if(ring[i]<0){ring[i]=bp.length/3;const p=P[i],nn=N[i];
-      for(const s of[-1,1])for(const o of OFF){const d=K.hw+o,x=p[0]+nn[0]*d*s,z=p[1]+nn[1]*d*s;vert([x,o<0?L[i]+o*.6:o>2.5?G0(x,z)+.03:Math.min(G0(x,z),L[i]+o*.5),z],mud(x,z,o));}}return ring[i];};
+      for(const s of[-1,1])for(const o of OFF){const d=K.hw+o,x=p[0]+nn[0]*d*s,z=p[1]+nn[1]*d*s,t=o>1.8?top(x,z):NaN;
+        vert([x,o<0?L[i]+o*.6:o>1.8?(t===t?t+(wide?.03:-.02):G0(x,z)+.03):Math.min(G0(x,z),L[i]+o*.5),z],mud(x,z,o));}}return ring[i];};
     for(let i=0;i<n-1;i++){if(hid[i]||hid[i+1])continue;
       const a=P[i],b=P[i+1],na=N[i],nb=N[i+1],ra=at(i),rb=at(i+1),m=OFF.length;
       segs.push(a[0],a[1],b[0],b[1],L[i],L[i+1],K.hw,K.wd);
@@ -368,7 +374,9 @@ function swChanBuild(W,G0){
       {const o=K.hw+.1,A=wv(a,na,-o,L[i]),B=wv(b,nb,-o,L[i+1]),C=wv(b,nb,o,L[i+1]),D=wv(a,na,o,L[i]);
         for(const v of[A,C,B,A,D,C]){wp.push(...v);wc.push(...W3_COL);wn.push(0,1,0);wf.push(...F);}}
       // the footprint the terrain gives way over; the grass map sees it too (layer 7) and grows nothing there
-      {const R=K.hw+1.9,A=wv(a,na,-R,G0(a[0],a[1])+.6),B=wv(b,nb,-R,G0(b[0],b[1])+.6),C=wv(b,nb,R,G0(b[0],b[1])+.6),D=wv(a,na,R,G0(a[0],a[1])+.6);hp.push(...A,...B,...C,...A,...C,...D);}
+      {const R=K.hw+1.9,A=wv(a,na,-R,G0(a[0],a[1])+.6),B=wv(b,nb,-R,G0(b[0],b[1])+.6),C=wv(b,nb,R,G0(b[0],b[1])+.6),D=wv(a,na,R,G0(a[0],a[1])+.6);hp.push(...A,...B,...C,...A,...C,...D);
+        // and 0.8 m on each side where the mask fades out, so the ground's edge frays instead of a straight cut
+        for(const s of[-1,1]){const A=wv(a,na,R*s,0),B=wv(b,nb,R*s,0),C=wv(b,nb,(R+.8)*s,0),D=wv(a,na,(R+.8)*s,0);fp.push(...A,...B,...C,...A,...C,...D);fc.push(1,1,1,1,1,1,0,0,0,1,1,1,0,0,0,0,0,0);}}
       if(((i*7919+n)%5)<3){const s=(i*31+n)%2?1:-1,o=.05+((i*13)%7)/7*.55,rx=a[0]+na[0]*(K.hw+o)*s,rz=a[1]+na[1]*(K.hw+o)*s;reeds.push(rx,rz,Math.min(G0(rx,rz)-.02,L[i]+o*.5),(i*2.7)%6.28,.7+((i*17)%9)/12);}
     }
     for(let i=1;i<n;i++){if(hid[i]===hid[i-1])continue;const j=hid[i]?i-1:i,o=hid[i]?1:-1,p=P[j],nn=N[j];mouth(p[0]+nn[2]*o*.3,p[1]+nn[3]*o*.3,-nn[2]*o,-nn[3]*o,K,L[j]);}
@@ -380,7 +388,9 @@ function swChanBuild(W,G0){
   const wg=geo(wp,wc,wn);wg.setAttribute('aFlow',new THREE.Float32BufferAttribute(wf,2));
   const water=new THREE.Mesh(wg,waterMat);water.receiveShadow=true;worldGroup.add(water);
   const hg=geo(hp),block=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));block.layers.set(7);block.frustumCulled=false;worldGroup.add(block);
-  SWH.scene.add(new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide})));
+  // drawn with max blending, so overlapping footprints and fades never darken each other
+  const mx=c=>new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:c,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});
+  SWH.scene.add(new THREE.Mesh(hg,mx(false)),new THREE.Mesh(geo(fp,fc),mx(true)));
   const rn=Math.min(reeds.length/5,5000)|0;
   if(rn){const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.userData.keep=true;
     m.onBeforeCompile=sh=>{sh.uniforms.uT=ENV.t;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uT;')
@@ -397,6 +407,24 @@ function swChanBuild(W,G0){
   const fill=cnt.slice(),ix=new Int32Array(cnt[nx*nz]);for(let q=0;q<ns;q++)cells(q,k=>{ix[fill[k]++]=q;});
   Object.assign(SWG,{st:cnt,ix,S:new Float32Array(segs),nx,nz,x0,z0});
   W.swChan={banks,water,n:ns};
+}
+// the top of the ground as drawn (grass sheets, the ground plane, fix_ground's finer cells) near the channels, or NaN
+function swTop(lines){
+  const C=8,K=(i,j)=>i*100003+j,want=new Set(),cell=new Map();
+  for(const ln of lines)for(const p of densify(ln.pts,4)){const i=Math.floor(p[0]/C),j=Math.floor(p[1]/C);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)want.add(K(i+a,j+b));}
+  for(const o of worldGroup.children){if(!o.isMesh||!o.userData.grass)continue;o.updateMatrixWorld();
+    const e=o.matrixWorld.elements,P=o.geometry.attributes.position.array,I=o.geometry.index&&o.geometry.index.array,n=(I?I.length:P.length/3)/3,v=new Float32Array(9);
+    for(let t=0;t<n;t++){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+      for(let q=0;q<3;q++){const k=(I?I[t*3+q]:t*3+q)*3,x=P[k],y=P[k+1],z=P[k+2],X=e[0]*x+e[4]*y+e[8]*z+e[12],Z=e[2]*x+e[6]*y+e[10]*z+e[14];
+        v[q*3]=X;v[q*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];v[q*3+2]=Z;x0=Math.min(x0,X);x1=Math.max(x1,X);z0=Math.min(z0,Z);z1=Math.max(z1,Z);}
+      if(x1-x0<1e-3&&z1-z0<1e-3||x1-x0>60||z1-z0>60)continue;
+      for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=K(i,j);if(!want.has(k))continue;
+        (cell.get(k)||cell.set(k,[]).get(k)).push(v.slice());}}}
+  return(x,z)=>{const l=cell.get(K(Math.floor(x/C),Math.floor(z/C)));let y=NaN;if(!l)return y;
+    for(const T of l){const d=(T[5]-T[8])*(T[0]-T[6])+(T[6]-T[3])*(T[2]-T[8]);if(Math.abs(d)<1e-9)continue;
+      const u=((T[5]-T[8])*(x-T[6])+(T[6]-T[3])*(z-T[8]))/d,w=((T[8]-T[2])*(x-T[6])+(T[0]-T[6])*(z-T[8]))/d;
+      if(u<-1e-4||w<-1e-4||u+w>1+1e-4)continue;const h=u*T[1]+w*T[4]+(1-u-w)*T[7];if(!(h<=y))y=h;}
+    return y;};
 }
 // the channel's surface at (x,z), or NaN outside every channel; leaves the water level and depth there in SWG.L / SWG.w
 function swCarve(x,z){

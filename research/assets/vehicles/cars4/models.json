@@ -1,7 +1,7 @@
 [
  {"i": 84, "key": "corolla_e100", "name": "Toyota Corolla E100 1995", "L": 4.27, "WB": 2.465, "flip": 0, "legacy": 1, "dropped": 1, "note": "not in the game; kept converted because the Audi 80 runs on its wheel"},
- {"i": 15, "key": "audi80", "name": "Audi 80 B4", "L": 4.482, "WB": 2.612, "flip": 0, "cut": 1, "wheelFrom": "corolla_e100", "wheelR": 0.317, "legacy": 1, "author": "xoliul", "credit": "Audi 80"},
- {"i": 159, "key": "primera", "atlas": 2048, "name": "Nissan Primera", "L": 4.43, "WB": 2.6, "flip": 0, "legacy": 1, "author": "unitygtt34", "credit": "Nissan Primera"},
+ {"i": 15, "key": "audi80", "trim": 1, "name": "Audi 80 B4", "L": 4.482, "WB": 2.612, "flip": 0, "cut": 1, "wheelFrom": "corolla_e100", "wheelR": 0.317, "legacy": 1, "author": "xoliul", "credit": "Audi 80"},
+ {"i": 159, "key": "primera", "trim": 1, "atlas": 2048, "name": "Nissan Primera", "L": 4.43, "WB": 2.6, "flip": 0, "legacy": 1, "author": "unitygtt34", "credit": "Nissan Primera"},
  {"i": 2, "key": "passat_b3", "name": "VW Passat B3 sedan", "L": 4.575, "WB": 2.625, "flip": 0, "paintMat": "^\\.003$", "author": "kuwalol93", "credit": "VW Passat B3", "cull": 1},
  {"i": 177, "key": "ibiza2", "name": "Seat Ibiza 1996", "L": 3.853, "WB": 2.44, "flip": 0, "paintMat": "Carpaint", "author": "ngon_3d", "credit": "Seat Ibiza", "lampFaces": [[-1, 0.42, 0.72, 0.74, 0.82, "tail"]]},
  {"i": 79, "key": "sedan79", "name": "Lowpoly sedan", "L": 4.315, "WB": 2.465, "flip": 0, "node": "body_sedan_9", "paintMat": "^body", "author": "Han66st", "credit": "Lowpoly Sedan & Wagon"},
@@ -24,7 +24,7 @@
  {"i": 2027, "key": "passat_b6", "name": "VW Passat B6 sedan", "L": 4.765, "WB": 2.709, "flip": 0, "lod": 1, "author": "romanian_guy_0069", "credit": "VW Passat B6", "dropped": 1, "why": "game rip: the file carries BeamNG.drive parts (etk_engine_i6, pessima/coupe engines, _dam damage meshes)"},
  {"i": 2032, "key": "touran", "name": "VW Touran 2010", "L": 4.397, "WB": 2.678, "flip": 0, "lod": 1, "author": "romanian_guy_0069", "credit": "VW Touran", "dropped": 1, "why": "game rip: the file carries BeamNG.drive parts (etk_engine_i6, pessima/coupe engines, _dam damage meshes)"},
  {"i": 2057, "key": "a4_b55", "name": "Audi A4 B5.5 Avant", "L": 4.517, "WB": 2.617, "flip": 0, "lod": [8000, 2100], "author": "Tomasoo", "credit": "Audi A4 B5.5 Avant", "tone": "dark"},
- {"i": 2086, "key": "e46_roh", "name": "BMW 3 E46 1998", "L": 4.471, "WB": 2.725, "flip": 0, "lod": 1, "author": "roh3d", "credit": "BMW E46", "lampFaces": [[1, 0.4, 0.585, 0.79, 0.715, "head"]]},
+ {"i": 2086, "key": "e46_roh", "trim": 1, "name": "BMW 3 E46 1998", "L": 4.471, "WB": 2.725, "flip": 0, "lod": 1, "author": "roh3d", "credit": "BMW E46", "lampFaces": [[1, 0.4, 0.585, 0.79, 0.715, "head"]]},
  {"i": 2102, "key": "e34", "name": "BMW 525i E34", "L": 4.72, "WB": 2.761, "flip": 0, "lod": 1, "author": "UVZZZ", "credit": "BMW 525i E34", "crop": [-1.2, 1.0, -3.0, 2.6], "noShadow": -0.6},
  {"i": 2117, "key": "e90", "name": "BMW 320i E90", "L": 4.52, "WB": 2.76, "flip": 0, "lod": 1, "author": "rifdanzz", "credit": "BMW 320i E90", "paintMat": "^material_0$", "own": "#1d1f22"},
  {"i": 2127, "key": "astra_g", "name": "Opel Astra G", "L": 4.11, "WB": 2.606, "flip": 0, "lod": 1, "author": "romanian_guy_0069", "credit": "Opel Astra G", "dropped": 1, "why": "game rip: the file carries BeamNG.drive parts (etk_engine_i6, pessima/coupe engines, _dam damage meshes)"},

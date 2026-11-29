@@ -285,24 +285,24 @@ function defWalls(B,v0,p,s){
     if(t*3+2>=B.pos.length||Math.abs(B.pos[t*3]-a[0])>1e-3||Math.abs(B.pos[t*3+1]-yb)>1e-3||Math.abs(B.pos[t*3+2]-a[1])>1e-3)return null;
     const ux=dx/L,uz=dz/L,T=t,st=B.sty?B.sty[T]:-1;let ta=yb,tb=yb;t+=6;
     for(let v=T;v<T+6;v++)if(B.pos[v*3+1]>yb+1e-4){if((B.pos[v*3]-a[0])*ux+(B.pos[v*3+2]-a[1])*uz<L/2)ta=B.pos[v*3+1];else tb=B.pos[v*3+1];}
-    const w={a,b,L,u:[ux,uz],n:[-uz,ux],yb,ta,tb,wins:[],hw:0,masked:!(st>=0&&st<16)};out.push(w);
+    const w={a,b,L,u:[ux,uz],n:[-uz,ux],yb,ta,tb,wins:[],hw:0,masked:!(st>=0&&st%32<16)};out.push(w);
     if(w.masked)continue;
     const u1=Math.max(1,Math.round(L/3.2)),nn=s.gar?0:s.kind==='shed'?Math.floor(L/5):Math.max(1,Math.round(L/4.2)),one=B.uv[T*2]>=WIN_U/2;
     if(nn===0){for(let v=T;v<T+6;v++)B.sty[v]=st+16;w.masked=true;defN('blankWall');continue;}
     const bw=L/u1;w.hw=one?.65:.27*bw+.05;
-    if(!WIN_FIX[st]||v1>3||s.balcony===true||nn>=u1){for(let j=0;j<u1;j++)w.wins.push((j+.5)*bw);continue;}
+    if(!WIN_FIX[st%32]||v1>3||s.balcony===true||nn>=u1){for(let j=0;j<u1;j++)w.wins.push((j+.5)*bw);continue;}
     if(one){for(let v=T;v<T+6;v++){const u=B.uv[v*2],o=u>=WIN_U/2?WIN_U:0;B.uv[v*2]=o+(u-o)*nn/u1;}
       for(let j=0;j<nn;j++)w.wins.push((j+.5)*L/nn);defN('widened');continue;}
-    // taller walls: bays [0,nn) keep their windows, the spare ones at one end take the blank tiles
-    const end=hash(s.rid+'e'+i)<.5,s0=end?nn*bw:L-nn*bw,yt=q=>ta+(tb-ta)*q/L;let vt=0;
-    for(let v=T;v<T+6;v++){vt=Math.max(vt,B.uv[v*2+1]);const q=(B.pos[v*3]-a[0])*ux+(B.pos[v*3+2]-a[1])*uz;
-      if(end?q>L-1e-3:q<1e-3){B.pos[v*3]=a[0]+ux*s0;B.pos[v*3+2]=a[1]+uz*s0;if(B.pos[v*3+1]>yb+1e-4)B.pos[v*3+1]=yt(s0);B.uv[v*2]=s0/bw;}}
+    // taller walls: nn bays in the middle keep their windows, the spare wall at both ends takes the blank tiles (uv continues across)
+    const c0=(L-nn*bw)/2,c1=L-c0,yt=q=>ta+(tb-ta)*q/L;let vt=-1e9,vb=1e9;
+    for(let v=T;v<T+6;v++){vt=Math.max(vt,B.uv[v*2+1]);vb=Math.min(vb,B.uv[v*2+1]);const q=(B.pos[v*3]-a[0])*ux+(B.pos[v*3+2]-a[1])*uz,e=q<L/2?c0:c1;
+      B.pos[v*3]=a[0]+ux*e;B.pos[v*3+2]=a[1]+uz*e;if(B.pos[v*3+1]>yb+1e-4)B.pos[v*3+1]=yt(e);B.uv[v*2]=(e-c0)/bw;}
     let tn=NOTONE;for(let k=B.tr.length-5;k>=0&&B.tr[k]>=v0;k-=5)if(B.tr[k]===T){tn=B.tr.slice(k+1,k+5);break;}
-    const sa=end?s0:0,sb=end?L:s0,c=[B.col[T*3],B.col[T*3+1],B.col[T*3+2]],nr=[B.nor[T*3],B.nor[T*3+1],B.nor[T*3+2]],Q=(q,y)=>[a[0]+ux*q,y,a[1]+uz*q],n0=B.pos.length/3;
+    const c=[B.col[T*3],B.col[T*3+1],B.col[T*3+2]],nr=[B.nor[T*3],B.nor[T*3+1],B.nor[T*3+2]],Q=(q,y)=>[a[0]+ux*q,y,a[1]+uz*q],n0=B.pos.length/3,U=q=>(q-c0)/bw;
     B.cs=st+16;B.tn=tn;
-    addTri(B,Q(sa,yb),Q(sb,yb),Q(sb,yt(sb)),c,[sa/bw,0],[sb/bw,0],[sb/bw,vt],nr);addTri(B,Q(sa,yb),Q(sb,yt(sb)),Q(sa,yt(sa)),c,[sa/bw,0],[sb/bw,vt],[sa/bw,vt],nr);
-    B.cs=-1;B.tn=NOTONE;if(B.tx&&B.tx[T]!=null)for(let v=n0;v<n0+6;v++)B.tx[v]=B.tx[T];
-    for(let j=0;j<nn;j++)w.wins.push((end?j+.5:u1-nn+j+.5)*bw);defN('blankBays');}
+    for(const [sa,sb] of [[0,c0],[c1,L]]){addTri(B,Q(sa,yb),Q(sb,yb),Q(sb,yt(sb)),c,[U(sa),vb],[U(sb),vb],[U(sb),vt],nr);addTri(B,Q(sa,yb),Q(sb,yt(sb)),Q(sa,yt(sa)),c,[U(sa),vb],[U(sb),vt],[U(sa),vt],nr);}
+    B.cs=-1;B.tn=NOTONE;if(B.tx&&B.tx[T]!=null)for(let v=n0;v<n0+12;v++)B.tx[v]=B.tx[T];
+    for(let j=0;j<nn;j++)w.wins.push(c0+(j+.5)*bw);defN('blankBays');}
   return out;
 }
 // the pitched roof addBuilding just drew (recomputed as the core does, then found in B): barge boards on the gable rakes and fascia on

@@ -46,7 +46,7 @@ await check('cutEveryModel',()=>{const T=__t,area=(P,I)=>{let s=0;for(let t=0;t<
   const rows={},bad=[];
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){for(const[v,g]of[['far',F.paint],['near',F.hi&&F.hi.paint]]){if(!g)continue;
     const t0=performance.now(),S=T.doorSplit(g,F.M),ms=performance.now()-t0,a0=area(g.attributes.position.array,g.index.array),
-      a1=area(S.P,S.body)+area(S.P,S.door[1].subarray(0,S.edgeAt[1]))+area(S.P,S.door[-1].subarray(0,S.edgeAt[-1])),B=S.box;
+      a1=area(S.P,S.body)+area(S.P,S.inner)+area(S.P,S.door[1].subarray(0,S.edgeAt[1]))+area(S.P,S.door[-1].subarray(0,S.edgeAt[-1])),B=S.box;
     let out=0;for(const s of[1,-1])for(const i of S.door[s]){const x=S.P[i*3],y=S.P[i*3+1],z=S.P[i*3+2];if(x*s<.29||y<B.y0-1e-3||y>B.y1+.5||z>B.zF+.5||z<Math.min(B.zB,B.zBt)-1e-3)out++;}
     const r={ms:+ms.toFixed(2),tris:g.index.count/3,door:[S.door[1].length/3,S.door[-1].length/3],area:+(a1/a0).toFixed(5),added:B.added};
     rows[F.key+'/'+v]=r;if(Math.abs(a1/a0-1)>1e-3||r.door[0]<20||r.door[1]<20||out)bad.push(F.key+'/'+v+(out?' out'+out:''));}}
@@ -140,7 +140,7 @@ await check('cabinThroughTheGlass',()=>{const T=__t,P=T.player,c=T.spawn('passat
   const r=T.renderer,rt=new T.THREE.WebGLRenderTarget(320,180),px=new Uint8Array(320*180*4),grab=()=>{r.setRenderTarget(rt);r.render(T.scene,T.camera);r.readRenderTargetPixels(rt,0,0,320,180,px);r.setRenderTarget(null);return px.slice();};
   const on=grab();D.cabin.visible=false;const off=grab();D.cabin.visible=true;let d=0,sum=0;for(let i=0;i<px.length;i+=4)sum+=on[i];for(let i=0;i<px.length;i+=4)d+=Math.abs(on[i]-off[i])+Math.abs(on[i+1]-off[i+1])+Math.abs(on[i+2]-off[i+2])>24?1:0;
   const glassless=D.on&&!b.layers.isEnabled(0)&&b.children.some(q=>q.material&&q.material.side===T.THREE.DoubleSide),overlays=[];c.g.traverse(q=>{if(q.isMesh&&q.renderOrder===1)overlays.push(q.material.transparent);});
-  rt.dispose();T.home();T.drop(c);
+  rt.dispose();P.car=window.MYCAR;T.home();T.drop(c);
   return{ok:D.near&&D.cabin.visible&&glassless&&overlays.length===3&&overlays.every(Boolean)&&d>150,near:D.near,glassless,overlays,cabinPx:d,sum};});
 
 // the download's own interior replaces the built one once unpacked (desktop), with door cards in its colour
@@ -152,7 +152,7 @@ await check('sourceInterior',()=>{const T=__t,rows={};let ok=true;
 // after getting out he stands still in the door's swing: the door stays open for 2 s, then shuts
 await check('doorShutsAfterTwoSeconds',()=>{const T=__t,P=T.player,c=T.spawn('audi80');P.mode='car';P.car=c;T.CE.ph=null;T.steps(2);T.tap('KeyE');let t=0,end=null;
   const D=T.doorsFit(c),hold=[];T.steps(400,.016,()=>{t+=.016;if(!T.CE.ph&&end==null)end=t;if(end!=null){P.x=P.x;hold.push([+(t-end).toFixed(2),+D[T.CE.ds].a.toFixed(2)]);}return end!=null&&t>end+3;});
-  const at=s=>(hold.find(r=>r[0]>=s)||[0,-1])[1];const r={ok:at(1.5)>1&&at(2.9)===0,at1_5:at(1.5),at2_9:at(2.9)};T.home();T.drop(c);return r;});
+  const at=s=>(hold.find(r=>r[0]>=s)||[0,-1])[1];const r={ok:at(1.5)>1&&at(2.9)===0,at1_5:at(1.5),at2_9:at(2.9)};P.car=window.MYCAR;T.home();T.drop(c);return r;});
 
 // the underbody is closed: a car on its roof seen from straight above, lifted over a magenta sheet (no shadows), shows (almost) none
 // of the sheet through its footprint; the Passat keeps 1.2% in two slots by its sills, where test_cars4's width rule (vertices
@@ -172,6 +172,59 @@ await check('underbodyClosed',()=>{const T=__t,TH=T.THREE,r=T.renderer,N=200,rt=
       if(!all)continue;foot++;const i=(y*N+x)*4;if(A[i]>200&&A[i+1]<60&&A[i+2]>200)hole++;}
     rows[F.key]=[foot,hole];if(!foot||hole>foot*.015)bad.push(F.key);T.drop(c);}
   T.scene.remove(sheet);rt.dispose();T.home();return{ok:!bad.length,bad,footHoles:rows};});
+
+// the glass pass never covers paint: silver and white cars near the camera (the glass on), whole and after three dents, seen from
+// the side, rear and front; B pixels (alpha in a render of the car alone with A writing depth only) against paint pixels (the paint
+// mask and a light texel, drawn by A in a flat paint-id material), and none of that paint left undrawn by A itself
+await check('glassNeverOnPaint',()=>{const T=__t,TH=T.THREE,r=T.renderer,P=T.player,N=256,rt=new TH.WebGLRenderTarget(N,N),cam=new TH.PerspectiveCamera(50,1,.1,30),rows={},bad=[];
+  const grab=c=>{r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(c.g,cam);const px=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,px);r.setRenderTarget(null);return px;};
+  const cc=new TH.Color(),ca=r.getClearAlpha();r.getClearColor(cc);
+  for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w124',0xb7bbbf],['e46_roh',0xe6e6e1],['primera',0xb7bbbf],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
+    const c=T.spawn(k);c.g.userData.body.children[0].material={color:new TH.Color(col)};P.mode='car';P.car=c;T.CE.ph=null;const D=T.doorsFit(c),F=c.g.userData.car2;
+    const f=Math.sin(c.h),g=Math.cos(c.h),y=c.g.position.y,W=(a,b,cz)=>new TH.Vector3(c.x+g*a+f*cz,y+b,c.z-f*a+g*cz);
+    T.camera.position.copy(W(3,1.6,-3));T.steps(2);let paint=0,under=0,gone=0;
+    const id=new TH.ShaderMaterial({uniforms:{map:{value:F.tex},mk:{value:F.mask}},side:TH.DoubleSide,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform sampler2D map,mk;varying vec2 vU;void main(){float p=0.;if(vU.x<1.5){vec3 a=texture2D(map,vU).rgb;p=step(.5,texture2D(mk,vU).r)*step(.3,dot(a,vec3(.3,.59,.11)));}gl_FragColor=vec4(p,0.,0.,1.);}'});
+    for(let round=0;round<2;round++){if(round)for(let i=0;i<3;i++){T.dent(c,Math.cos(c.h)*(i?1:-1),-Math.sin(c.h)*(i?1:-1),.2);T.steps(1);}
+      const As=[],Bs=[];c.g.traverse(q=>{if(q.isMesh&&q.parent&&q.parent.isMesh&&q.geometry===q.parent.geometry)(q.renderOrder?Bs:As).push(q);});
+      for(const v of[[3.4,1.3,0],[-2.8,1.7,-4.4],[2.9,1.6,4],[-3.4,1.3,0]]){cam.position.copy(W(...v));cam.lookAt(W(0,.7,0));cam.updateMatrixWorld();
+        const cab=[D.cabin,D[1].card,D[-1].card];for(const m of cab)m.visible=false;
+        const A=As.map(q=>q.material);for(const m of A)m.colorWrite=false;const b1=grab(c);for(const m of A)m.colorWrite=true;
+        for(const q of Bs)q.visible=false;const b3=grab(c);for(const q of As)q.material=id;const b2=grab(c);for(const q of As)q.material=null;for(const q of Bs)q.visible=true;
+        for(let i=0;i<b1.length;i+=4){if(b2[i]>128){paint++;if(b1[i+3]>8)under++;if(b3[i+3]<8)gone++;}}}}
+    rows[k]={on:D.on,paint,underGlass:under,notDrawn:gone};if(!D.on||!paint||under>paint*.005||gone>paint*.005)bad.push(k);P.car=window.MYCAR;T.home();T.drop(c);}
+  r.setClearColor(cc,ca);rt.dispose();return{ok:!bad.length,bad,rows};});
+
+// standing beside the car after getting out, 60 real frames: the glass state never toggles and the rear window's pixels hold steady
+// (owner: the Accord's rear window blinked black and normal)
+await p.keyboard.press('KeyM');await p.waitForTimeout(500);
+for(const k of['accord7','audi80','p406']){
+  await p.evaluate(k=>{const T=__t,P=T.player,c=T.spawn(k);P.mode='car';P.car=c;T.CE.ph=null;T.doorsFit(c);window.__fc=c;T.tap('KeyE');},k);
+  await p.waitForTimeout(3500);
+  await check('windowSteady_'+k,()=>new Promise(res=>{const T=__t,c=window.__fc,b=c.g.userData.body.children[0],D=b.userData.doors,gl=T.renderer.getContext(),cv=T.renderer.domElement,px=new Uint8Array(4*49),st=[],lum=[];let n=0;
+    const B=D.box,v=new T.THREE.Vector3();
+    const tick=()=>{const S=[D.on,D.cabin.visible,b.layers.mask];b.children.forEach(q=>{if(q.isMesh&&q.geometry===b.geometry)S.push(q.material.type+(q.material.userData.cab?1:0));});st.push(S.join());
+      v.set(0,B.yb+.18,D.z0+.25).applyMatrix4(b.matrixWorld).project(T.camera);const x=Math.round((v.x+1)/2*cv.width),y=Math.round((v.y+1)/2*cv.height);
+      if(x>3&&y>3&&x<cv.width-4&&y<cv.height-4){gl.readPixels(x-3,y-3,7,7,gl.RGBA,gl.UNSIGNED_BYTE,px);let L=0;for(let i=0;i<px.length;i+=4)L+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;lum.push(L/49);}
+      if(++n<60)requestAnimationFrame(tick);else{const flips=st.filter((q,i)=>i&&q!==st[i-1]).length,jumps=lum.filter((q,i)=>i&&Math.abs(q-lum[i-1])>25).length;
+        res({ok:!flips&&!jumps&&D.on,flips,jumps,on:D.on,frames:n,lum:[Math.min(...lum),Math.max(...lum)].map(Math.round),state:st[0]});}};
+    requestAnimationFrame(()=>requestAnimationFrame(tick));}));
+  await p.evaluate(()=>{const T=__t,P=T.player;P.car=window.MYCAR;T.home();T.drop(window.__fc);});}
+await p.keyboard.press('KeyM');await p.waitForTimeout(300);
+
+// the paint mask leaves the lamps alone: faces facing along the car inside each model's lamp quads (cars4 M.lamps) are hardly
+// recoloured on the one-texture models with convert's trim rule (owner: a silver Primera had its lamps, grille, trim and mirrors in
+// body colour); elsewhere the quads also take in painted panels round the lamps, so the bound is loose
+await check('lampsNotPainted',()=>{const T=__t,cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true}),rows={},bad=[];
+  for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){if(!F.mask||!F.mask.image)continue;cv.width=F.mask.image.width;cv.height=F.mask.image.height;x.drawImage(F.mask.image,0,0);
+    const M=x.getImageData(0,0,cv.width,cv.height).data,g=F.hi?F.hi.paint:F.paint,P=g.attributes.position.array,U=g.attributes.uv.array,I=g.index.array,L=F.M.dims[0]/2;let A=0,K=0;
+    for(let t=0;t<I.length;t+=3){const[a,b,c]=[I[t],I[t+1],I[t+2]],u=(U[a*2]+U[b*2]+U[c*2])/3,v=(U[a*2+1]+U[b*2+1]+U[c*2+1])/3;if(u>1.5)continue;
+      const p=[0,1,2].map(k=>(P[a*3+k]+P[b*3+k]+P[c*3+k])/3);if(Math.abs(p[2])<L-.3)continue;
+      const e1=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),e2=[0,1,2].map(k=>P[c*3+k]-P[a*3+k]),n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],nl=Math.hypot(...n)||1;
+      if(Math.abs(n[2]/nl)<.5)continue;if(!F.M.lamps.some(l=>l[5]*p[2]>0&&Math.abs(p[0])>Math.min(Math.abs(l[0]),Math.abs(l[2]))-.02&&Math.abs(p[0])<Math.max(Math.abs(l[0]),Math.abs(l[2]))+.02&&p[1]>l[1]-.02&&p[1]<l[3]+.02))continue;
+      const ar=nl/2;A+=ar;if(M[(Math.min(cv.height-1,Math.floor(v*cv.height))*cv.width+Math.min(cv.width-1,Math.floor(u*cv.width)))*4]>127)K+=ar;}
+    rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80','primera','e46_roh'].includes(F.key)?.05:.6))bad.push(F.key);}
+  return{ok:!bad.length,bad,paintedShare:rows};});
 
 await check('frameCostMs',()=>{const T=__t,c=T.spawn('w210'),D=T.doorsFit(c);D[1].sw=true;D[1].w=5;const t0=performance.now();for(let i=0;i<1000;i++)T.updateTraffic(.016);const ms=(performance.now()-t0)/1000;
   D[1].sw=false;const t1=performance.now();for(let i=0;i<1000;i++)T.updateTraffic(.016);const base=(performance.now()-t1)/1000;T.drop(c);T.home();

@@ -30,7 +30,7 @@ for r in table.values():
     s = r['src']
     if s['i'] not in seen:
         seen.append(s['i'])
-        by.setdefault(s['user'], []).append(s['name'])
+        by.setdefault(s['user'], []).append('%s (sketchfab.com/3d-models/%s)' % (s['name'], s['uid']))
 credit = 'Objects from Sketchfab, CC BY 4.0 (modified): ' + '; '.join('%s by %s' % (', '.join(n), u) for u, n in by.items())
 m = re.search(r'<div class="hud" id="credit">.*?</div>', h, re.S)
 assert m and table

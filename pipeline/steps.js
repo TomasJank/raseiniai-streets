@@ -67,15 +67,18 @@ function stpBake(G){
     fragmentShader:'varying float vY,vN;void main(){gl_FragColor=vec4(vY,vN,1.,1.);}'}));
   const cam=STP.cam||(STP.cam=new THREE.OrthographicCamera(-S/2,S/2,S/2,-S/2,0,400));cam.up.set(0,0,-1);
   const [ti,tj]=J.t.pop(),cx=(ti+N/2)*C,cz=(tj+N/2)*C,buf=STP.buf||(STP.buf=new Float32Array(N*N*4));
-  let g=1e9;for(let a=0;a<=4;a++)for(let c=0;c<=4;c++)g=Math.min(g,GY(cx-S/2+a*S/4,cz-S/2+c*S/4));
-  cam.position.set(cx,g+1.4,cz);cam.lookAt(cx,g,cz);cam.updateMatrixWorld();
+  // on a slope a camera 1.4 m over the tile's lowest ground clips landings higher up it: a second view from 1.4 m over its highest
+  // ground goes first, and the low view fills what that one sees too high (overhangs)
+  let gl=1e9,gh=-1e9;for(let a=0;a<=4;a++)for(let c=0;c<=4;c++){const y=GY(cx-S/2+a*S/4,cz-S/2+c*S/4);gl=Math.min(gl,y);gh=Math.max(gh,y);}
   const sv=[],gv=G.visible;G.visible=true;G.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return;sv.push([o,o.material,o.visible]);if(o.isInstancedMesh||!o.isMesh||o.isSkinnedMesh)o.visible=false;else o.material=hm;});
   const was=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);renderer.setClearColor(0,0);
-  renderer.setRenderTarget(rt);renderer.clear();renderer.render(G,cam);renderer.readRenderTargetPixels(rt,0,0,N,N,buf);
+  for(const g of gh-gl>.3?[gh,gl]:[gl]){
+    cam.position.set(cx,g+1.4,cz);cam.lookAt(cx,g,cz);cam.updateMatrixWorld();
+    renderer.setRenderTarget(rt);renderer.clear();renderer.render(G,cam);renderer.readRenderTargetPixels(rt,0,0,N,N,buf);
+    for(let u=0;u<N;u++)for(let v=0;v<N;v++){const o=(v*N+u)*4;if(buf[o+2]<.5||buf[o+1]<.8)continue;
+      const i=ti+u,j=tj+N-1-v,k=i*65536+j;if(J.got.has(k))continue;const x=(i+.5)*C,z=(j+.5)*C,r=buf[o]-stpG(x,z);if(r>.06&&r<1.5&&!world.inBuilding(x,z))J.got.set(k,r);}}
   renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);
   for(const [o,m,vis] of sv){o.material=m;o.visible=vis;}G.visible=gv;
-  for(let u=0;u<N;u++)for(let v=0;v<N;v++){const o=(v*N+u)*4;if(buf[o+2]<.5||buf[o+1]<.8)continue;
-    const i=ti+u,j=tj+N-1-v,x=(i+.5)*C,z=(j+.5)*C,r=buf[o]-stpG(x,z);if(r>.06&&r<1.5&&!world.inBuilding(x,z))J.got.set(i*65536+j,r);}
   if(J.t.length)return false;
   let n=0;
   for(const [k,r] of J.got){const i=Math.round(k/65536),j=k-i*65536;let m=0;
@@ -119,12 +122,14 @@ function stpInstall(W){if(!W||W.surf.stp)return;const s0=W.surf;W.surf=Object.as
 {const pa=poseAt;poseAt=function(i,look,x,z,h,fall,lift,...r){
   if(typeof GV!=='undefined'&&look===GV.look&&lift>0)lift=Math.max(0,lift-stpAt(x,z));
   return pa.call(this,i,look,x,z,h,fall,lift,...r);};}
-// model groups are baked as they arrive (assets load after the world), a tile a frame
+// model groups are baked as they arrive (assets load after the world)
 function stpTick(){
   if(!world||STP.w!==world)return;if(!world.surf.stp)stpInstall(world);
-  if(STP.job){if(STP.job.G.parent)stpBake(STP.job.G);else STP.job=null;return;}
-  if((STP.t+=1)%15)return;
-  for(const o of worldGroup.children)if(o.isGroup&&o.name&&!STP.baked.has(o)){stpBake(o);break;}
+  // up to 3 ms of tiles a frame, so the layer is whole a few seconds after the models arrive
+  if(!STP.job&&(STP.t+=1)%15)return;
+  for(const t0=performance.now();performance.now()-t0<3;){
+    if(STP.job){if(STP.job.G.parent)stpBake(STP.job.G);else STP.job=null;continue;}
+    const G=worldGroup.children.find(o=>o.isGroup&&o.name&&!STP.baked.has(o));if(!G)break;stpBake(G);}
 }
 // grass and flowers take their height only from grass texels of the map (a linear read mixed in the roof or stoop height at
 // every outline and stood blades up the walls)

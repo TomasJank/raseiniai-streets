@@ -191,11 +191,23 @@ function ceCollide(){
     personMesh.position.set(P.x,GY(P.x,P.z)+Math.abs(Math.sin(P.walk))*.05*(a>.3?1:0),P.z);personMesh.rotation.y=P.h;
     CE.roll=clamp(-.01*CE.w*CE.v,-.3,.3);
   };}
+// the figure the sequences pose, or the player at the wheel while he drives
+const ceGeom0=ceGeom;
+const ceFig=()=>(CE.ph==='in'||CE.ph==='out')&&CE.fig||CE.drv;
+// at the wheel: the cabin shows through the glass, so he sits in the driver's seat (the seat the walk-in ends on), seated clip with
+// the legs tucked, carried by the body's sway, ducked under the roof as on the way in; not in the top-down view
+{const h0=hidePed;hidePed=function(i){const c=player.car,F=c&&c.g&&c.g.userData.car2;
+  if(i!==PLAYER_I||player.mode!=='car'||!F||!F.cars4||CE.ph||camMode===1||!CHAR.ready){if(i===PLAYER_I)CE.drv=null;return h0(i);}
+  // the seat from the door cut's numbers (doors.js, without cutting this car: a dent of an uncut car copies its body and fixCar puts
+  // the shared one back), else carentry's own
+  const b=c.g.userData.body.children[0],G=typeof DOORS!=='undefined'&&DOORS.geom?DOORS.geom(c):ceGeom0(c),x0=clamp(.2*G.w,.36,.5),lift=clamp(G.H*.32-.45,0,.45),M=b.matrixWorld,p=new THREE.Vector3(x0,0,G.zB+.4).applyMatrix4(M);
+  CE.drv={x:p.x,z:p.z,h:c.h,lift:lift+p.y-GY(p.x,p.z),g:0,sit:2,tuck:1,ph:0,c,G,b,x0,yw:G.yb-.04,zw:G.zB+.82};
+  if(pedMesh[1].visible)CHAR.use[PLAYER_I]=1;poseAt(PLAYER_I,PLAYER_LOOK,p.x,p.z,c.h,0,CE.drv.lift,0,0,false,0,null);};}
 // the player's mannequin: sits down facing out, stands up out of the seat (both clips squeezed into their part of the sequence)
 {const a0=charAnim;
   charAnim=function(st,dt){
     if(st!==CHAR.list[PLAYER_I])return a0(st,dt);
-    const f=(CE.ph==='in'||CE.ph==='out')&&CE.fig;
+    const f=ceFig();
     if(f&&f.sit){st.mode='sit';st.talk=false;if(f.sit===2){st.prev='sit';st.one=null;}}
     if(CE.one){charOne(st,CE.one);st.snap=true;CE.one=null;}
     if(f&&(st.one==='sit_in'||st.one==='sit_out'))st.oneT+=dt*(CHAR.clips[st.one].duration/CE.oneT-1);
@@ -206,23 +218,23 @@ function ceCollide(){
 // charTick picks the player's mannequin for the next frame, so the frame he lands on foot (getting out, a tow, a respawn) drew
 // the far instanced figure: he gets it as he is posed
 {const p0=posePlayer;posePlayer=function(){if(CHAR.ready&&pedMesh[1].visible)CHAR.use[PLAYER_I]=1;
-  const f=(CE.ph==='in'||CE.ph==='out')&&CE.fig;if(!f)return p0();poseAt(PLAYER_I,PLAYER_LOOK,f.x,f.z,f.h,0,f.lift,f.ph,f.g,false,0,null);};}
+  CE.drv=null;const f=ceFig();if(!f)return p0();poseAt(PLAYER_I,PLAYER_LOOK,f.x,f.z,f.h,0,f.lift,f.ph,f.g,false,0,null);};}
 // lean about the feet: the MakeHuman body when it has the player, else the mannequin itself; the near hand reaches for the door handle
 {const t0=charTick,_ca=new THREE.Vector3(),_cb=new THREE.Vector3(),_tq=new THREE.Quaternion();
   charTick=function(){
     t0();const st=CHAR.ready&&CHAR.list[PLAYER_I];if(!st||!st.o.visible)return;
     const e=MH.on&&MH.on[PLAYER_I],o=e&&e.st===st?e.o:st.o;
     if(CE.roll){o.rotation.z=CE.roll;o.updateMatrixWorld(true);}
-    const F=CE.fig;
-    if(F&&F.tuck>0&&(CE.ph==='in'||CE.ph==='out')){
+    const F=ceFig();
+    if(F&&F.tuck>0){
       const m=e&&e.st===st,ax=_ca.set(Math.cos(F.h),0,-Math.sin(F.h));
       for(const[n,a]of[['thigh_l',-.6],['thigh_r',-.6],['calf_l',1.1],['calf_r',1.1]]){
         if(m){if(e.bone[n])mhTurn(e.bone[n],_tq.setFromAxisAngle(ax,a*F.tuck),1);}else rotB(st,n,1,0,0,a*F.tuck);}
     }
-    if(F&&e&&e.st===st&&(CE.ph==='in'||CE.ph==='out')){
+    if(F&&e&&e.st===st){
       // duck under the roof: sit lower on the seat, then bend the spine and neck forward until the top of the head clears it
       // (from the moment he is within 45 cm of the roof edge, fading out over the 30 cm before)
-      const c=CE.c,G=CE.k.G,wt=G.wt,hd=e.bone.Head||e.bone.head,ax=_ca.set(Math.cos(F.h),0,-Math.sin(F.h)),over=()=>{
+      const c=F.c||CE.c,G=F.G||CE.k.G,wt=G.wt,hd=e.bone.Head||e.bone.head,ax=_ca.set(Math.cos(F.h),0,-Math.sin(F.h)),over=()=>{
         hd.getWorldPosition(_cb);const[a,b]=ceLoc(c,_cb.x,_cb.z);
         return(_cb.y+.18-c.g.position.y-ceCeil(c,a,b,G)+.03)*clamp((wt+.75-Math.abs(a))/.3,0,1);};
       let ex=hd?over():0,tot=0;
@@ -237,6 +249,13 @@ function ceCollide(){
         for(const[n,f]of[['spine_01',.3],['spine_02',.3],['spine_03',.25],['neck_01',.15]])if(e.bone[n])mhTurn(e.bone[n],_tq.setFromAxisAngle(ax,th*f),1);
         ex=over();}
     }
+    // at the wheel: elbows down and out, hands on the rim at ten to two; the head turns a little with the steering
+    if(CE.drv&&e&&e.st===st){const D=CE.drv,B=e.bone,M=D.b.matrixWorld;
+      for(const[r,sx]of[['_l',1],['_r',-1]]){const u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r];if(!u||!l||!hd)continue;
+        const g=_cb.set(D.x0+sx*.16,D.yw+.05,D.zw-.02).applyMatrix4(M),sp=u.getWorldPosition(new THREE.Vector3()),el=sp.clone().lerp(g,.5);el.y-=.1;
+        el.add(_ca.set(sx*.08,0,0).applyQuaternion(D.b.getWorldQuaternion(_tq)));mhAim(u,l,_ca.copy(el).sub(sp).normalize(),1);mhAim(l,hd,_ca.copy(g).sub(l.getWorldPosition(sp)).normalize(),1);}
+      const hd=B.Head||B.head;if(hd)mhTurn(hd,_tq.setFromAxisAngle(_ca.set(0,1,0),clamp(D.c.steer||0,-1,1)*.3),1);
+      return;}
     if(!(CE.arm>0&&CE.ph==='in'&&e&&e.st===st))return;
     const r=CE.k.s>0?'_r':'_l',B=e.bone,u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r];if(!u||!l||!hd)return;
     const[hx,hz]=ceAt(CE.c,...CE.k.H);_ca.set(hx,GY(CE.c.x,CE.c.z)+CE.k.G.yb-.06,hz).sub(u.getWorldPosition(_cb)).normalize();

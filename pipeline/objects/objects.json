@@ -84,6 +84,28 @@
    "uid": "1dd4866650fa4aa18927e0834af132b1"
   }
  },
+ "hoop2": {
+  "kind": "hoop2",
+  "post": [
+   0,
+   -0.386
+  ],
+  "far": 150,
+  "s": [
+   1.823,
+   3.98,
+   2.753
+  ],
+  "faces": 2596,
+  "bytes": 33744,
+  "src": {
+   "i": 3509,
+   "name": "Basketball Hoop",
+   "user": "paethon",
+   "lic": "CC Attribution",
+   "uid": "d3fc2490cbe54e37b6d5b159704c787f"
+  }
+ },
  "table_a": {
   "kind": "gtable",
   "far": 90,

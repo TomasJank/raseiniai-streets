@@ -1,8 +1,9 @@
 // ---------- partywall: walls that touch a neighbour are blank up to its roof (add_partywall.py) ----------
 // Before the building loop every footprint gets its roof height (spec heights, LiDAR fitted). After each top-level addBuilding the
-// styled wall triangles it drew are clipped in atlas space: in each window bay (u) at least 3 of 5 points .8 m outside the wall
-// inside another footprint (so gaps under .6 m count), the storeys the neighbour's roof covers by more than about half take the blank
-// tiles (facades2 mask, sty+16); storeys above keep their windows. Pieces stay in the building's own vertex range, so tex, slim,
+// styled wall triangles it drew are clipped in atlas space: in each window bay (u) any of 3 points across the window .8 m outside the
+// wall inside another footprint or another part of the same building (so gaps under .6 m count), the storeys whose window the roof
+// there reaches take the blank tiles (facades2 mask, sty+16); storeys above keep their windows, so no window is half hidden.
+// Pieces stay in the building's own vertex range, so tex, slim,
 // kit and defaults see them as theirs.
 // window.__PW=false turns it off; 'count' finds the neighbours but changes nothing.
 const PTW={on:window.__PW!==false,clip:window.__PW!=='count',grid:new Map(),recs:[],walls:[],kit:[],cells:0,tris:0,ms:0,B:null};
@@ -33,10 +34,11 @@ function pwPre(ways,P,inBox){
   }
   PTW.ms=performance.now()-t0;
 }
-// roof height of the tallest other building over (x,z); -Infinity when there is none
-function pwTop(x,z,id){
+// roof height of the tallest other building over (x,z); -Infinity when there is none. With (ix,iz), a point just inside the wall, the
+// building's own other parts count as well (a taller part's wall above a lower part)
+function pwTop(x,z,id,ix,iz){
   let y=-Infinity;for(const r of PTW.grid.get(pwKey(Math.floor(x/32),Math.floor(z/32)))||[]){
-    if(r.id===id||x<r.mnx||x>r.mxx||z<r.mnz||z>r.mxz||!pip(x,z,r.p))continue;let v=r.h;
+    if(r.id===id&&(ix==null||pip(ix,iz,r.p))||x<r.mnx||x>r.mxx||z<r.mnz||z>r.mxz||!pip(x,z,r.p))continue;let v=r.h;
     if(r.rh){const dx=r.B[0]-r.A[0],dz=r.B[1]-r.A[1],t=clamp(((x-r.A[0])*dx+(z-r.A[1])*dz)/(dx*dx+dz*dz||1),0,1);
       v+=r.rh*Math.max(0,1-Math.hypot(x-r.A[0]-dx*t,z-r.A[1]-dz*t)/r.half);}
     y=Math.max(y,v);}
@@ -51,24 +53,24 @@ function pwCut(P,k,c,sg){
 }
 function pwClip(B,n0,id){
   const n1=B.pos.length/3,G=[],P=B.pos,U=B.uv;
-  for(let v=n0;v<n1;v+=3){const st=B.sty[v];if(!(st>=0&&st<16)||Math.abs(B.nor[v*3+1])>.05)continue;
+  for(let v=n0;v<n1;v+=3){const st=B.sty[v];if(!(st>=0&&st%32<16)||Math.abs(B.nor[v*3+1])>.05)continue;
     const l=Math.hypot(B.nor[v*3],B.nor[v*3+2]),nx=B.nor[v*3]/l,nz=B.nor[v*3+2]/l,d=nx*P[v*3]+nz*P[v*3+2];
     // one group per wall: same plane and the same u along it (collinear walls each start their bays at their own corner)
     const s=[0,1,2].map(i=>P[(v+i)*3]*-nz+P[(v+i)*3+2]*nx),i=s.indexOf(Math.min(...s)),j=s.indexOf(Math.max(...s));if(s[j]-s[i]<.05)continue;
     const du=(U[(v+j)*2]-U[(v+i)*2])/(s[j]-s[i]),u0=U[(v+i)*2]-du*s[i];
     let g=G.find(g=>g.nx*nx+g.nz*nz>.999&&Math.abs(g.d-d)<.03&&Math.abs(g.du-du)<1e-3&&Math.abs(g.u0-u0)<.02);if(!g)G.push(g={nx,nz,d,du,u0,tris:[]});g.tris.push(v);}
   for(const g of G){
-    const S=i=>P[i*3]*-g.nz+P[i*3+2]*g.nx;let yb=Infinity,v1=0,lo=null,hi=null;
-    for(const t of g.tris)for(let i=t;i<t+3;i++){const s=S(i);yb=Math.min(yb,P[i*3+1]);v1=Math.max(v1,U[i*2+1]);
+    const S=i=>P[i*3]*-g.nz+P[i*3+2]*g.nx;let yb=Infinity,yt=-Infinity,v1=0,v0=Infinity,lo=null,hi=null;
+    for(const t of g.tris)for(let i=t;i<t+3;i++){const s=S(i);yb=Math.min(yb,P[i*3+1]);yt=Math.max(yt,P[i*3+1]);v1=Math.max(v1,U[i*2+1]);v0=Math.min(v0,U[i*2+1]);
       if(!lo||s<S(lo)-1e-3||Math.abs(s-S(lo))<1e-3&&P[i*3+1]>P[lo*3+1])lo=i;if(!hi||s>S(hi)+1e-3||Math.abs(s-S(hi))<1e-3&&P[i*3+1]>P[hi*3+1])hi=i;}
     const s0=S(lo),s1=S(hi);if(s1-s0<1||Math.abs(U[hi*2]-U[lo*2])<1e-3||v1<.5)continue;
-    const ul=U[lo*2],du=(U[hi*2]-ul)/(s1-s0),uOf=s=>ul+(s-s0)*du,sOf=u=>s0+(u-ul)/du,yt0=P[lo*3+1],yt1=P[hi*3+1];
+    const ul=U[lo*2],du=(U[hi*2]-ul)/(s1-s0),uOf=s=>ul+(s-s0)*du,sOf=u=>s0+(u-ul)/du;
     const ua=Math.min(uOf(s0),uOf(s1)),ub=Math.max(uOf(s0),uOf(s1)),runs=[];let Hm=-Infinity;
     for(let j=Math.floor(ua+1e-4);j<ub-1e-4;j++){
       const sa=clamp(Math.min(sOf(j),sOf(j+1)),s0,s1),sb=clamp(Math.max(sOf(j),sOf(j+1)),s0,s1);if(sb-sa<.4)continue;
-      const H=[];for(const f of [.1,.3,.5,.7,.9]){const s=sa+(sb-sa)*f,x=-g.nz*s+g.nx*g.d,z=g.nx*s+g.nz*g.d,y=pwTop(x+g.nx*.8,z+g.nz*.8,id);if(y>yb+.5)H.push(y);}
-      if(H.length<3)continue;
-      const h=Math.min(...H),sm=(sa+sb)/2,yt=yt0+(yt1-yt0)*(sm-s0)/(s1-s0),k=Math.min(Math.ceil(v1-1e-3),Math.ceil((h-yb)/Math.max(yt-yb,.1)*v1-.55));
+      const H=[];for(const f of [.22,.5,.78]){const s=sa+(sb-sa)*f,x=-g.nz*s+g.nx*g.d,z=g.nx*s+g.nz*g.d,y=pwTop(x+g.nx*.8,z+g.nz*.8,id,x-g.nx*.3,z-g.nz*.3);if(y>yb+.5)H.push(y);}
+      if(!H.length)continue;
+      const h=Math.max(...H),dv=(v1-v0)/Math.max(yt-yb,.1),k=Math.min(Math.ceil(v1-1e-3),Math.ceil(v0+(h-yb)*dv-.2-.1*dv));
       if(k<=0)continue;Hm=Math.max(Hm,h);const q=runs[runs.length-1];
       if(q&&q.u1===j&&q.k===k)q.u1=j+1;else runs.push({u0:j,u1:j+1,k});}
     if(!runs.length)continue;
@@ -103,7 +105,7 @@ function pwClip(B,n0,id){
 // any corner (both triangles of a quad together, so a window is never half blank)
 function pwQuads(B,n0,id){
   const hit=[],P=B.pos;
-  for(let v=n0;v<P.length/3;v+=3){const st=B.sty[v];if(!(st>=0&&st<16)||Math.abs(B.nor[v*3+1])>.05)continue;
+  for(let v=n0;v<P.length/3;v+=3){const st=B.sty[v];if(!(st>=0&&st%32<16)||Math.abs(B.nor[v*3+1])>.05)continue;
     const u=[0,1,2].map(i=>B.uv[(v+i)*2]),w=[0,1,2].map(i=>B.uv[(v+i)*2+1]);
     if(Math.max(...u)-Math.min(...u)>.999||Math.max(...w)-Math.min(...w)>.999)continue;
     const l=Math.hypot(B.nor[v*3],B.nor[v*3+2]),nx=B.nor[v*3]/l*.8,nz=B.nor[v*3+2]/l*.8;

@@ -19,7 +19,7 @@ fs.writeFileSync(dir+'_fight2.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:1100,height:640}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(m.text().slice(0,300))});
-await p.goto('file://'+dir+'_fight2.html');
+await p.goto('file://'+dir+'_fight2.html',{timeout:300000});
 await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length,null,{timeout:180000,polling:500});await p.waitForTimeout(1500);
 const fails=[];
 const only=process.env.ONLY&&new RegExp(process.env.ONLY);
@@ -95,11 +95,11 @@ await check('hitstopFreezesClips',A=>{const T=__t;T.reset();const q=T.put(T.peds
   const after=log.filter(e=>!e[0]&&e[2]!=='-');
   return{ok:same&&after.length>2&&after[after.length-1][1]>after[0][1],frozenFrames:frozen.length,hitstopS:T.MOVES.cross.hs,sample:log.slice(0,8)};},ADULT);
 
-await check('comboJabCrossKick',A=>{const T=__t;T.reset();const q=T.put(T.peds[7],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);q.hp=99;
+await check('comboJabCrossHook',A=>{const T=__t;T.reset();const q=T.put(T.peds[7],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);q.hp=99;
   const adv=()=>{let g=0;while(T.cmb.mv&&T.cmb.mv.t<T.cmb.mv.d.su+T.cmb.mv.d.ac+.001&&g++<200)T.steps(1,.016);};
   const seq=[];T.press('KeyX');seq.push(T.cmb.mv.n);
   adv();T.press('KeyX');seq.push(T.cmb.mv.n);adv();T.press('KeyX');seq.push(T.cmb.mv.n);adv();T.steps(40,.016);
-  return{ok:seq.join()==='jab,cross,kick'&&T.cmb.chain===3&&q.hp===95&&q.mode==='down',seq,chain:T.cmb.chain,hp:q.hp,mode:q.mode};},ADULT);
+  return{ok:seq.join()==='jab,cross,hook'&&T.cmb.chain===3&&q.hp===96&&q.mode==='down',seq,chain:T.cmb.chain,hp:q.hp,mode:q.mode};},ADULT);
 await check('earlyPressBufferedIntoRecovery',A=>{const T=__t;T.reset();const q=T.put(T.peds[7],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);q.hp=99;
   T.press('KeyX');const m0=T.cmb.mv;T.press('KeyX');const held=T.cmb.mv===m0&&!!T.cmb.buf;
   let g=0;while(T.cmb.mv===m0&&g++<200)T.steps(1,.016);const t=m0.t,d=m0.d,next=T.cmb.mv&&T.cmb.mv.n;

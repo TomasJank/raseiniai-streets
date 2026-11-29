@@ -106,3 +106,31 @@ Models: Audi 80, Passat B3, E46, W124, Punto, Ibiza (the yellow coupe: the Ibiza
 
 ## Credits to add
 None new (the interiors come from the same Sketchfab downloads already credited).
+
+## v89 owner round (2026-11-27 evening)
+
+1. **Silver saloon see-through/torn** (reproduced with real keys on v89: a taken parked P406, driven 3 s into a wall, left; `work/cabin/play89.mjs`,
+   before `work/cabin/shots/play89_before/`, after `play89_after/`). The body and doors are drawn by the two glass passes, and their
+   `material` setter kept whatever was assigned from outside. A save/restore of materials (grassMap-style) that saved the passes'
+   "nothing" material before the glass came on and put it back afterwards left both passes invisible for good. What was left was the
+   download's interior and the door edges with the real body hidden on its layer: no doors, "glass" sides, a torn shell. Now
+   assigning one of our own materials clears the override. Also: shell bits wholly inside the cabin are dropped at cut time (the run-time
+   discard by position also hid dented panels), dents are capped at 22 cm per vertex (3 s grinding a wall crushed bodies through the
+   cabin), and the cabin and door cards dent with the shell.
+2. **Accord rear window black/normal**: the glass state no longer depends on the perf level (it toggled with perf3's tiers) and has
+   hysteresis (on under 30 m, off over 34 m); the stuck/unstuck pass material above made the same blink. Cabin sun 0.7 -> 0.55 and the
+   downloads' interior colours x0.85 (the Accord's light grey read washed out: window luminance 105 -> 83).
+3. **Player at the wheel** (`pipeline/carentry.js`, minimal): while driving, `hidePed` for the player poses him in the driver's seat
+   (seated clip, legs tucked, ducked under the roof as on the way in, carried by the body's sway), hands to the rim at ten to two
+   (elbows down and out), head turning a little with the steering; hidden in the top-down view only. The seat comes from the door
+   cut's numbers without cutting the car (`DOORS.geom`), else carentry's own. Entry and exit sequences unchanged.
+4. **One-colour cars**: convert.mjs `trim: 1` (models.json: audi80, primera, e46_roh, the single-texture models whose grey paint bins
+   took the lamps, grille and trim): the nose's lamp/grille band, the tail lamps and the mirrors are never paint, and the ends' upright
+   faces (bumpers) are paint only within a narrow lightness of it. `MASKONLY=1` rewrites just the masks (old ones in `work/cabin/mask_old/`).
+   Lamp-quad faces recoloured: audi80 0.40 -> 0, primera 0.63 -> 0, e46 0.09 -> 0. Shots `work/cabin/shots/_trim.jpg` (before/after,
+   front and rear of each), others checked `work/cabin/shots/_trim2.jpg` (A4, Accord, Punto, V70 fine).
+
+New checks: test_doors `glassNeverOnPaint`, `windowSteady_*` (60 real frames beside Accord, Audi 80, 406: no state flips, window
+luminance steady), `lampsNotPainted`; test_carentry `seatedAtTheWheel` (5 models). Runs on work/v89/out.html: test_doors, test_carentry,
+test_carpaint, test_takepark, test_breakables PASS; test_cars4: wheelsTurnAndSteer (fails on v87 too) and vanCollidesAlongItsLength
+(flaky, passed on reruns). Driver shots: `work/cabin/shots/driver89/` (`_dchase`, `_dwin`, night `_dnchase`, `_dnwin`; sheet `_d.jpg`).

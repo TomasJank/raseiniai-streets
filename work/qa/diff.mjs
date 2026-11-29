@@ -7,7 +7,7 @@ import {sheet} from './sheets.mjs';
 export async function diff(A,B,out){
   fs.mkdirSync(out,{recursive:true});
   const ia=JSON.parse(fs.readFileSync(A+'index.json','utf8')),ib=new Map(JSON.parse(fs.readFileSync(B+'index.json','utf8')).map(r=>[r.name,r]));
-  const pairs=ia.filter(r=>ib.has(r.name)&&!r.id.startsWith('det-'));
+  const pairs=ia.filter(r=>ib.has(r.name)&&!/^(det|rot)-/.test(r.id));
   const b=await chromium.launch(),p=await b.newPage();
   const u=f=>'data:image/png;base64,'+fs.readFileSync(f).toString('base64'),res=[];
   for(const r of pairs){

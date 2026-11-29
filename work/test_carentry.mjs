@@ -140,6 +140,17 @@ for(const k in shots)fs.writeFileSync(`${dir}${out}/${k}.jpg`,Buffer.from(shots[
 await check('firstFrameOnFootIsTheMannequin',()=>{const T=__t;T.home();T.enterExit();T.steps(1);const e=T.pedMesh[1].instanceMatrix.array,o=T.PLAYER_I*16;
   return{ok:T.player.mode==='foot'&&T.CHAR.use[T.PLAYER_I]===1&&(Math.abs(e[o])+Math.abs(e[o+5])<1e-3||e[o+13]<-100),use:T.CHAR.use[T.PLAYER_I],y:e[o+13]};});
 // the head stays under the roof surface the whole way in and out, on every model, from both sides
+// driving: the player sits at the wheel (seated clip, inside the car near the driver's seat, head under the roof, hands by the rim)
+await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
+  for(const k of['audi80','passat_b3','w124','punto1','a4_b55']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
+    const n=T.newCar(x,z,h,0x8d9196,F);P.car=n;T.steps(4);const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],V=new T.THREE.Vector3();
+    const hip=e?e.o.getWorldPosition(V).clone():st.o.getWorldPosition(V).clone(),[a,b]=T.ceLoc(n,hip.x,hip.z),hd=e&&(e.bone.Head||e.bone.head),hy=hd?hd.getWorldPosition(V).y+.15-n.g.position.y:0;
+    const hand=e&&e.bone.hand_l?e.bone.hand_l.getWorldPosition(V).clone():null,[ha,hb]=hand?T.ceLoc(n,hand.x,hand.z):[0,0],G=T.doorsFit(n).box;
+    const r={vis:st.o.visible,clip:st.clip,seat:[+a.toFixed(2),+b.toFixed(2)],head:+hy.toFixed(2),roof:F.M.dims[2],hand:[+ha.toFixed(2),+hb.toFixed(2)]};rows[k]=r;
+    if(!r.vis||a<.2||a>.6||Math.abs(b-(Math.max(G.zB,G.zBt)+.4))>.25||hy>F.M.dims[2]+.02||(hand&&Math.abs(hb-(Math.max(G.zB,G.zBt)+.82))>.35))bad.push(k);
+    P.car=window.MYCAR;const i=T.world.cars.indexOf(n);if(i>=0)T.world.cars.splice(i,1);T.worldGroup.remove(n.g);}
+  T.home();return{ok:!bad.length,bad,rows};});
+
 await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[];
   const roofer=F=>{const g=F.hi?F.hi.paint:F.paint,V=g.attributes.position.array,I=g.index.array,tr=[];
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,m=Math.max(V[a+1],V[b+1],V[c+1]);if(m>1)tr.push([V[a],V[a+2],V[a+1],V[b],V[b+2],V[b+1],V[c],V[c+2],V[c+1]]);}

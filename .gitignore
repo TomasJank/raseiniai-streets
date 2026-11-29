@@ -74,8 +74,13 @@ research/assets/combat/raw/
 !work/build/v86.html
 !work/build/v87.html
 !work/build/v88.html
+!work/build/v89.html
 !work/qa/
 work/qa/*
 !work/qa/*.mjs
 !work/qa/*.js
 !work/qa/spots.json
+research/mh/samples/ubc/
+research/mh/samples/ubc_outfits/
+research/mh/samples/
+research/mh/trial/ubc/

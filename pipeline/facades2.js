@@ -6,7 +6,8 @@ const NOTONE=[0,0,0,1];
 // wall (median 3.6 m), so its frame came out 1.4-1.55 m wide and ~1.9 m tall. Per style: the window's box in tile pixels
 // (x0, x1, top, bottom: frame, sill and lintel/casing), its frame width and height in pixels, and the frame size wanted in metres.
 // Walls of such houses get u + WIN_U (fract unchanged); the shader shrinks the box to that size about its centre, sill kept.
-const WIN_U=1024,WIN_FIX={0:[30,98,22,99,62,66,1.2,1.35],1:[30,98,12,105,58,80,1.2,1.4],4:[30,98,22,99,62,66,1.2,1.35],
+// WIN_U is kept small: at 1024 the fp32 uv lost so much precision that the per-pixel box size jittered (ragged, speckled frames close up).
+const WIN_U=128,WIN_FIX={0:[30,98,22,99,62,66,1.2,1.35],1:[30,98,12,105,58,80,1.2,1.4],4:[30,98,22,99,62,66,1.2,1.35],
   5:[32,94,22,99,56,68,1.15,1.35],11:[30,98,19,99,62,66,1.2,1.35],13:[26,102,16,99,56,68,1.15,1.35]};
 const winFix=s=>(s.kind==='house'||s.kind==='shed')&&!!WIN_FIX[s.sty]&&!(typeof kitSized==='function'&&kitSized(s.rid));
 // [kx, ky, box] shrink of the window on a bay bw x storey sh metres, or null when it is already small enough
@@ -22,6 +23,19 @@ const WIN_GLSL=(()=>{const n=v=>v.toFixed(5);let s='';
       float c=(wb.x+wb.y)*.5;vec2 a=wb.xz,b=wb.yw,a2=vec2(c-(c-a.x)/k.x,a.y),b2=vec2(c+(b.x-c)/k.x,a.y+(b.y-a.y)/k.y),i0=step(a2,f),i1=step(b2,f);
       vec2 g=mix(mix(f*a/a2,a+(f-a2)*(b-a)/(b2-a2),i0),b+(f-b2)*(1.-b)/(1.-b2),i1);
       auv=vec2((ws+g.x)*sc.x,((vMapUv.y<1.?2.:3.)+g.y)*sc.y);sc*=mix(mix(a/a2,(b-a)/(b2-a2),i0),(1.-b)/(1.-b2),i1);}}`;})();
+// window rows start at the building's baseline yw, not at the wall foot: raised (at most .6 m, storeys kept 2.05 m or more) so the
+// ground row's window box bottom (sill) clears the highest ground along the outline (gw) by .25 m; rows are level round the house and
+// the plinth band (v < 0 in the shader) takes up the slope. Where a wall's own ground still covers a row's sill, that wall's lowest
+// rows are blank (f2Drop, sent to the shader as sty + 32 x rows; only rows whose sill is under GY, as the rendered ground is coarser).
+// F2_SILL: the box bottom as a share of the storey, per window style. Kit houses keep their rows.
+const F2_SILL={0:.227,1:.18,2:0,3:.227,4:.227,5:.227,11:.227,12:.156,13:.227};
+function f2Base(s,yb,H){const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||typeof KIT!=='undefined'&&KIT[s.rid])return yb;
+  const n=Math.max(1,Math.round((H-yb)/3)),st=(H-yb)/n;return Math.max(yb,Math.min(s.gw+.25-sf*st,yb+.6,H-(n>1?2.05*n:1.9)));}
+function f2Drop(s,a,b,yw,st){const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||typeof KIT!=='undefined'&&KIT[s.rid])return 0;
+  const k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));let g=-Infinity;for(let j=0;j<=k;j++)g=Math.max(g,GY(a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k));
+  return Math.max(0,Math.ceil((g-.05-yw)/st-sf-1e-3));}
+function gwOf(p){let g=-Infinity;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
+  for(let j=0;j<k;j++)g=Math.max(g,GY(a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k));}return g;}
 function facade2(sp,w){
   // cross-gabled wings: the eaves overhang of one wing sticks through the other's roof as dark X-shaped lines, so wings sit flush
   if(w.tags.parts&&sp.pitched)sp.noEave=true;

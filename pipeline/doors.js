@@ -27,14 +27,14 @@ const CAB_PAL=[{ins:0x84868c,bol:0x56585e,pla:0x404246,car:0x333437,top:0xb8b5ad
 const CAB_MASKGLASS={audi80:1},CAB_NOGLASS={e34:1};
 const DOORS={cache:new WeakMap(),cars:new Set(),ms:{},
   cabin:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),none:new THREE.MeshBasicMaterial({visible:false})};
-DOORS.cabin.userData.keep=DOORS.none.userData.keep=true;
-// the cabin is in the shell's shade: the sun counts .7, sky light in full but mostly grey (not the sky's blue); at night with the
+DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=true;
+// the cabin is in the shell's shade: the sun counts .55, sky light in full but mostly grey (not the sky's blue); at night with the
 // engine on, the dash glows (gauges, radio) and lights the front of the cabin faintly
 {const U=DOORS.cu={uDash:{value:0},uZd:{value:0}};DOORS.cabin.customProgramCacheKey=()=>'cabin';
   DOORS.cabin.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float glow;varying float vGl;varying vec3 vCbP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=glow;vCbP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDash,uZd;varying float vGl;varying vec3 vCbP;')
-      .replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance = .7 * dotNL * directLight.color;'))
+      .replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance = .55 * dotNL * directLight.color;'))
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uDash*(vGl*vec3(1.,.55,.2)+diffuseColor.rgb*.6*smoothstep(-1.6,0.,vCbP.z-uZd));')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))),reflectedLight.indirectDiffuse,.35);\n#include <aomap_fragment>');};}
 // polygon clipping against a convex set of planes (inside where a*x+b*y+c*z+d<=0): [inside polygon, outside pieces];
@@ -61,7 +61,7 @@ function doorSplit(g,M){
   // the body's half width at the belt and under the gutter, behind the mirror (the mirror starts about 45 cm behind the front edge)
   const wAt=(lo,hi)=>{for(const e of[0,.3]){let w=0;for(let i=0;i<P.length;i+=3)if(P[i+1]>lo-e&&P[i+1]<hi&&P[i+2]>zB-.05&&P[i+2]<zF-.45)w=Math.max(w,Math.abs(P[i]));if(w)return w;}return hw;};
   const wb=wAt(yb-.3,yb+.05),wt=wAt(y1-.15,y1),n0=P.length/3;
-  const PL={},body=[],door={1:[],'-1':[]};
+  const PL={},body=[],door={1:[],'-1':[]},inner=[],zh=Math.max(zB,zBt)+.32,zq=Math.max(zr-.05,Math.min(zr+.3,zh-1.05)),ci=[wt-.12,yb-.03,y1-.04,zq-.2,zF-.1];
   // the slanted front edge sits 5 cm behind the A-pillar line: the pillar's skin stays on the body (an open door left a hole there)
   for(const s of[1,-1])PL[s]=[[0,-1,0,y0],[0,1,0,-y1],[0,0,1,-zF],[0,a,1,.05-zF-a*yb],[0,p,-1,zB-p*y0],[-s,0,0,.3]];
   for(let t=0;t<src.length;t+=3){const i=src[t],j=src[t+1],k=src[t+2];
@@ -75,6 +75,8 @@ function doorSplit(g,M){
     if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){door[s].push(i,j,k);done=true;break;}
     if(!done)for(const s of[1,-1]){if(nx*s/nl<.25)continue;const[poly,rest]=doorClip(A,[i,j,k],PL[s]);if(poly.length<3)continue;
       doorFan(poly,door[s]);for(const q of rest)doorFan(q,body);done=true;break;}
+    // shell bits lying wholly inside the cabin (a shelf, a pane) are left out: they showed through the glass and the open door
+    if(!done&&[i,j,k].every(v=>Math.abs(P[v*3])<ci[0]&&P[v*3+1]>ci[1]&&P[v*3+1]<ci[2]&&P[v*3+2]>ci[3]&&P[v*3+2]<ci[4])){inner.push(i,j,k);done=true;}
     if(!done)body.push(i,j,k);}
   const field=cabField(P,src);field.z0=Math.max(zB,zBt);
   // the door's edge: its outline turned 7 cm into the car, in the body's material, so an open door shows its thickness
@@ -89,7 +91,7 @@ function doorSplit(g,M){
   const n=P.length/3,I=a=>n>65535?Uint32Array.from(a):Uint16Array.from(a);
   // the hinge: the door's outermost point near its front edge, below the belt
   const hinge={};for(const s of[1,-1]){let x=.5;for(const v of door[s])if(P[v*3+2]>zF-.15&&P[v*3+1]<yb)x=Math.max(x,s*P[v*3]);hinge[s]=[s*(x-.01),zF];}
-  return{P:new Float32Array(P),N:new Float32Array(A.N),U:new Float32Array(A.U),C:new Float32Array(A.C),body:I(body),door:{1:I(door[1]),'-1':I(door[-1])},hinge,edgeAt,
+  return{P:new Float32Array(P),N:new Float32Array(A.N),U:new Float32Array(A.U),C:new Float32Array(A.C),body:I(body),door:{1:I(door[1]),'-1':I(door[-1])},inner:I(inner),hinge,edgeAt,
     field,cab:{},box:{y0,y1,yb,zF,zT,zB,zBt,ys,wb,wt,added:n-n0}};
 }
 // the shell's inside, from points every 4.5 cm over its triangles, on 5 cm cells: half width by (z, y), front-most and rear-most
@@ -178,7 +180,7 @@ function cabCards(S,pal){const{yb,zF,y0}=S.box,zB=Math.max(S.box.zB,S.box.zBt),F
 // what lies in a front door's opening goes (the door cards are built, in its colour), the rest is the cabin
 function cabSrc(u,S){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength),n=dv.getUint32(0,true),m=dv.getUint32(4,true),B=S.box,zB=Math.min(B.zB,B.zBt);let o=8;
   const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);for(let i=0;i<n*3;i++,o+=2)P[i]=dv.getInt16(o,true)/1000;for(let i=0;i<n*3;i++,o++)N[i]=dv.getInt8(o,true)/127;
-  for(let i=0;i<n*3;i++,o++)C[i]=dv.getUint8(o)/255;const I=[],mc=[0,0,0,0];
+  for(let i=0;i<n*3;i++,o++)C[i]=dv.getUint8(o)/255*.85;const I=[],mc=[0,0,0,0];
   for(let t=0;t<m;t+=3,o+=6){const a=dv.getUint16(o,true),b=dv.getUint16(o+2,true),c=dv.getUint16(o+4,true),x=Math.abs(P[a*3]+P[b*3]+P[c*3])/3,y=(P[a*3+1]+P[b*3+1]+P[c*3+1])/3,z=(P[a*3+2]+P[b*3+2]+P[c*3+2])/3;
     if(x>Math.abs(S.hinge[1][0])-.22&&z>zB-.03&&z<B.zF+.08&&y>B.y0-.1&&y<B.y1){if(y<B.yb){for(let k=0;k<3;k++)mc[k]+=C[a*3+k];mc[3]++;}continue;}I.push(a,b,c);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
@@ -202,10 +204,12 @@ function doorsFit(c){
   const D={c,S,F,sp:c.speed,acc:0,box:S.box,near:false,on:false,src:false,z0:K.zq-.5,z1:S.box.zF+.6,cabin:new THREE.Mesh(K.cabin,DOORS.cabin)};D.cabin.visible=false;b.add(D.cabin);
   D.cabin.onBeforeRender=()=>{const u=DOORS.cu;u.uDash.value=player.mode==='car'&&player.car===c?clamp(ENV.night.value*1.4-.2,0,1):0;u.uZd.value=K.zd;DOORS.cabin.uniformsNeedUpdate=true;};
   // near the camera the body and doors move to a layer nothing renders and two passes over the same geometry draw them: the glass-less
-  // variant (A, also in shadows and grassMap) and the glass (B); body.material stays the shared one for everything else
+  // variant (A, also in shadows and grassMap) and the glass (B); body.material stays the shared one for everything else. A material
+  // set from outside (grassMap's swap) holds until one of ours is put back: putting back what the getter gave earlier (none, before
+  // the glass came on) stuck the passes invisible
   D.glass=!CAB_NOGLASS[F.key];
-  const pass=(g,k)=>{const o=new THREE.Mesh(g),f=()=>{const v=D.on&&cabGlass(b.material,F,D.box.yb,D.z0,D.z1,D.box);return v?v[k]:DOORS.none;};let ov=null;
-    Object.defineProperty(o,'material',{configurable:true,get:()=>ov||f(),set(v){ov=v===f()?null:v;}});
+  const pass=(g,k)=>{const o=new THREE.Mesh(g),f=()=>{const v=D.on&&cabGlass(b.material,F,D.box.yb,D.z0,D.z1);return v?v[k]:DOORS.none;};let ov=null;
+    Object.defineProperty(o,'material',{configurable:true,get:()=>ov||f(),set(v){ov=v&&!v.userData.cab?v:null;}});
     if(k==='B')o.renderOrder=1;else{o.castShadow=b.castShadow;o.receiveShadow=b.receiveShadow;}return o;};
   const glassOf=g=>[pass(g,'A'),pass(g,'B')];
   if(D.glass)b.add(...glassOf(b.geometry));
@@ -219,23 +223,38 @@ function doorsFit(c){
   D.hx=S.hinge[1][0];D.L=S.box.zF-Math.min(S.box.zB,S.box.zBt);DOORS.cars.add(c);return b.userData.doors=D;
 }
 // see-through glass: variant A of a body material draws without the glass and, above the belt round the cabin, the paint's inner side
-// too (pillars, frames and roof seen through the glass); bits of shell left inside the cabin (a shelf, a pane) go, variant B only the glass's outer side (some downloads carry an inward twin), transparent, over the cabin. Glass is a dark texel above the belt, not facing up
+// too (pillars, frames and roof seen through the glass), variant B only the glass's outer side (some downloads carry an inward twin), transparent, over the cabin. Glass is a dark texel above the belt, not facing up
 // or down, and not paint (on models whose mask leaves the windows out). Same programs for every car of a key.
 const CAB_V=new WeakMap();
-function cabGlass(m,F,yb,z0,z1,B){if(!m||!m.userData.cp||!m.map||CAB_NOGLASS[F.key])return null;let v=CAB_V.get(m);if(v)return v;
-  const U={uCbY:{value:yb},uCbK:{value:CAB_MASKGLASS[F.key]?0:1},uCbZ:{value:new THREE.Vector2(z0,z1)},uCbB:{value:new THREE.Vector4(B.wt-.12,B.y1-.04,z0+.3,B.zF-.1)}};
-  const mk=b=>{const q=new THREE.MeshLambertMaterial();q.copy(m);q.userData=Object.assign({},m.userData);q.side=b?THREE.FrontSide:THREE.DoubleSide;if(b){q.transparent=true;q.depthWrite=false;}
+function cabGlass(m,F,yb,z0,z1){if(!m||!m.userData.cp||!m.map||CAB_NOGLASS[F.key])return null;let v=CAB_V.get(m);if(v)return v;
+  const U={uCbY:{value:yb},uCbK:{value:CAB_MASKGLASS[F.key]?0:1},uCbZ:{value:new THREE.Vector2(z0,z1)}};
+  const mk=b=>{const q=new THREE.MeshLambertMaterial();q.copy(m);q.userData=Object.assign({},m.userData,{cab:true});q.side=b?THREE.FrontSide:THREE.DoubleSide;if(b){q.transparent=true;q.depthWrite=false;}
     q.customProgramCacheKey=()=>m.customProgramCacheKey()+(b?'|cbB':'|cbA');
     q.onBeforeCompile=function(sh){m.onBeforeCompile.call(this,sh);Object.assign(sh.uniforms,U);const k=sh.fragmentShader.includes('uniform sampler2D uMask');
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCbN;').replace('vCpP=position;','vCpP=position;vCbN=normal;');
-      let f=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCbY,uCbK;uniform vec2 uCbZ;uniform vec4 uCbB;varying vec3 vCbN;').replace('#include <map_fragment>',`#include <map_fragment>
+      let f=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uCbY,uCbK;uniform vec2 uCbZ;varying vec3 vCbN;').replace('#include <map_fragment>',`#include <map_fragment>
 {float cbG=0.;if(vMapUv.x<1.5)cbG=(1.-smoothstep(.16,.28,dot(sampledDiffuseColor.rgb,vec3(.3,.59,.11))))*step(uCbY,vCpP.y)*step(abs(normalize(vCbN).y),.94)${k?'*(1.-uCbK*step(.5,texture2D(uMask,vMapUv).r))':''};
-if(cbG${b?'<':'>'}.5)discard;${b?'if(dot(vCbN,vec3(vCpP.x,vCpP.y-uCbY,.3*vCpP.z))<0.)discard;':''}${b?'':'if(abs(vCpP.x)<uCbB.x&&vCpP.y>uCbY-.03&&vCpP.y<uCbB.y&&vCpP.z>uCbB.z&&vCpP.z<uCbB.w)discard;if(!gl_FrontFacing&&(vCpP.y<uCbY||vCpP.z<uCbZ.x||vCpP.z>uCbZ.y'+(k?'||texture2D(uMask,vMapUv).r<.5':'')+'))discard;'}}`);
+if(cbG${b?'<':'>'}.5)discard;${b?'if(dot(vCbN,vec3(vCpP.x,vCpP.y-uCbY,.3*vCpP.z))<0.)discard;':''}${b?'':'if(!gl_FrontFacing&&(vCpP.y<uCbY||vCpP.z<uCbZ.x||vCpP.z>uCbZ.y'+(k?'||texture2D(uMask,vMapUv).r<.5':'')+'))discard;'}}`);
       if(b)f=f.replace('#include <opaque_fragment>','diffuseColor.a=.3+.5*pow(1.-saturate(dot(normal,geometryViewDir)),3.);\n#include <opaque_fragment>');
       sh.fragmentShader=f;};return q;};
   CAB_V.set(m,v={A:mk(0),B:mk(1)});return v;}
+// dents add up without a bound in dent itself (3 s against a wall crushed a body through its cabin and off its wheels): no vertex
+// ends up more than 22 cm from where the model has it. The cabin and the door cards are pushed in with the shell (dent's own
+// falloff, on this car's copy), so nothing pokes out of a crushed corner.
+const DENT_MAX=.22;
+function dentCap(a,o){const A=a.array,n=Math.min(A.length,o.length);let ch=false;
+  for(let i=0;i<n;i+=3){const dx=A[i]-o[i],dy=A[i+1]-o[i+1],dz=A[i+2]-o[i+2],d=Math.hypot(dx,dy,dz);if(d>DENT_MAX){const k=DENT_MAX/d;A[i]=o[i]+dx*k;A[i+1]=o[i+1]+dy*k;A[i+2]=o[i+2]+dz*k;ch=true;}}
+  if(ch)a.needsUpdate=true;}
+{const f=dent;dent=function(c,wx,wz,depth){f(c,wx,wz,depth);const b=c&&c.g.userData.body.children[0];if(!b||depth<.01)return;const D=b.userData.doors;
+  if(D)dentCap(b.geometry.attributes.position,D.S.P);else if(b.userData.base)dentCap(b.geometry.attributes.position,b.userData.base.attributes.position.array);
+  if(!D)return;
+  const ch=Math.cos(c.h),sh=Math.sin(c.h),lx=wx*ch-wz*sh,lz=wx*sh+wz*ch,L=Math.hypot(lx,lz)||1,ux=lx/L,uz=lz/L,t=Math.min(.87/Math.max(1e-3,Math.abs(ux)),2.2/Math.max(1e-3,Math.abs(uz))),px=ux*t,pz=uz*t;
+  for(const m of[D.cabin,D[1].card,D[-1].card]){if(!m.userData.own){m.userData.orig=m.geometry.attributes.position.array;m.geometry=m.geometry.clone();m.userData.own=true;}const a=m.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),d=Math.hypot(x-px,(y-.6)*.8,z-pz);if(d>.7)continue;const k=depth*(1-d/.7)**2;a.setXYZ(i,x-ux*k,y-k*.25,z-uz*k);}
+    a.needsUpdate=true;dentCap(a,m.userData.orig);}};}
 // a repair puts the shared body back: cut it again
 {const f=fixCar;fixCar=function(c){const b=c.g.userData.body.children[0],D=b.userData.doors;f(c);if(!D)return;
+  for(const m of[D.cabin,D[1].card,D[-1].card])if(m.userData.own)m.geometry.dispose();
   for(const o of b.children.slice())b.remove(o);b.userData.doors=null;b.userData.doorsCut=false;DOORS.cars.delete(c);const E=doorsFit(c);
   if(E)for(const s of[1,-1])Object.assign(E[s],{a:D[s].a,to:D[s].to,sw:D[s].sw,w:D[s].w,by:D[s].by});};}
 function doorTo(c,o,open,by){
@@ -261,9 +280,9 @@ function doorStep(c,dt){
   const A=(c.speed-D.sp)/dt;D.sp=c.speed;D.acc+=(A-D.acc)*Math.min(1,dt*12);if(D.npc)D.npc.t-=dt;
   // standing in the swing after getting out holds the door open for 2 s at most
   if(CE.dhold&&CE.dc===c){D.ht=(D.ht||0)+dt;if(D.ht>2)CE.dhold=false;}else D.ht=0;
-  const cp=camera.position,b=c.g.userData.body.children[0];D.near=D.glass&&!PHONE&&PERF.level<3&&Math.hypot(c.x-cp.x,c.z-cp.z)<30;
-  D.on=D.near&&!!cabGlass(b.material,D.F,D.box.yb,D.z0,D.z1,D.box);const L=D.on?31:0;b.layers.set(L);D[1].d.layers.set(L);D[-1].d.layers.set(L);
-  if(!D.src&&D.F.int){D.src=true;const S=D.S,g=S.cab.src||(S.cab.src=cabSrc(D.F.int,S));D.cabin.geometry=g;
+  const cp=camera.position,b=c.g.userData.body.children[0];D.near=D.glass&&!PHONE&&Math.hypot(c.x-cp.x,c.z-cp.z)<(D.near?34:30);
+  D.on=D.near&&!!cabGlass(b.material,D.F,D.box.yb,D.z0,D.z1);const L=D.on?31:0;b.layers.set(L);D[1].d.layers.set(L);D[-1].d.layers.set(L);
+  if(!D.src&&D.F.int&&!D.cabin.userData.own){D.src=true;const S=D.S,g=S.cab.src||(S.cab.src=cabSrc(D.F.int,S));D.cabin.geometry=g;
     if(g.userData.card!=null){const k=S.cab.srcCards||(S.cab.srcCards=cabCards(S,{...CAB_PAL[0],card:g.userData.card,bol:g.userData.card,pla:g.userData.card}));D[1].card.geometry=k[1];D[-1].card.geometry=k[-1];}}
   let open=false;
   for(const s of[1,-1]){const o=D[s],want=doorWant(c,D,s);
@@ -280,7 +299,12 @@ function doorStep(c,dt){
 }
 {const ut=updateTraffic;updateTraffic=function(dt){ut(dt);if(!(dt>0))return;for(const c of DOORS.cars){if(!world.cars.includes(c)){DOORS.cars.delete(c);continue;}doorStep(c,dt);}};}
 // carentry's sequences: the car is cut when the walk to it starts (ceGeom) and the door spots come from the cut
-{const f=ceGeom;ceGeom=function(c){const g=f(c),D=doorsFit(c);if(!D)return g;const B=D.box;return{...g,zB:Math.max(B.zB,B.zBt),zF:B.zF,hx:D.hx,yb:B.yb,wt:B.wt,zT:B.zT};};}
+{const f=ceGeom,fit=(g,B,hx)=>({...g,zB:Math.max(B.zB,B.zBt),zF:B.zF,hx,yb:B.yb,wt:B.wt,zT:B.zT});
+  ceGeom=function(c){const g=f(c),D=doorsFit(c);return D?fit(g,D.box,D.hx):g;};
+  // the same numbers without cutting the car (the seated driver of a car he never walked into): the cut of its model version, cached
+  DOORS.geom=c=>{const g=f(c),b=c.g.userData.body.children[0],F=c.g.userData.car2,D=b.userData.doors;if(D)return fit(g,D.box,D.hx);
+    if(!F||!F.cars4||!F.M.wheels||DOOR_TUNE[F.key]===0)return g;let raw=b.userData.base||b.geometry;if(F.hi&&raw===F.paint)raw=F.hi.paint;
+    let S=DOORS.cache.get(raw);if(!S)DOORS.cache.set(raw,S=doorSplit(raw,F.M));return fit(g,S.box,S.hinge[1][0]);};}
 // an open door is a panel from its hinge: a body at (x,z) with radius r is pushed out of it (player, pedestrians), and traffic
 // brakes for it
 function doorOut(x,z,r){

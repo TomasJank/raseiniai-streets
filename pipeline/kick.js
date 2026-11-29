@@ -1,15 +1,16 @@
 // ---------- kick: the KayKit kick, retargeted onto the mannequin skeleton (research/assets/characters/build_kick.mjs), replaces fight2's procedural leg lift ----------
 // a mannequin that has the clip plays it over whatever charAnim chose (arms keep the guard pose); anything else keeps the procedural kick.
-async function kkLoad(){
-  const b=await ASSETS.bytes('agz_kick_clips');
+// a deflated clip block (agz_<id>) as a gltf's animations; fight3.js loads its clips the same way
+async function agzClips(id){
+  const b=await ASSETS.bytes('agz_'+id);
   const u=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
-  const d=document.createElement('script');d.type='application/octet-stream';d.id='asset_kick_clips';d.textContent=btoa(t);document.body.appendChild(d);
-  return(await ASSETS.load('kick_clips')).animations[0];
+  const d=document.createElement('script');d.type='application/octet-stream';d.id='asset_'+id;d.textContent=btoa(t);document.body.appendChild(d);
+  return(await ASSETS.load(id)).animations;
 }
 const kkInit0=charInit,kkAnim0=charAnim;
 charInit=async function(){
-  const[,clip]=await Promise.all([kkInit0(),kkLoad().catch(e=>{console.warn('procedural kick stays:',e.message);})]);
+  const[,clip]=await Promise.all([kkInit0(),agzClips('kick_clips').then(a=>a[0]).catch(e=>{console.warn('procedural kick stays:',e.message);})]);
   if(clip)CHAR.clips.kick=clip;
 };
 // move time to clip time: the clip's contact frame lands in the middle of the move's active window, the rest of the clip fills wind-up and recovery

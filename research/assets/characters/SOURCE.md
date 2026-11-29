@@ -26,3 +26,37 @@ sha256 0295062cbc72da52ee804f39ac38694901a40458011f9b2638fc7ef13ed509da). Chibi 
 Rebuild: `npm i @gltf-transform/core@4 @gltf-transform/functions@4 @gltf-transform/extensions@4 meshoptimizer@0.22` in any scratch
 directory, unzip both packs, then
 `node build.mjs <scratch>/node_modules "<ual1>/Godot/AnimationLibrary_Godot_Standard.glb" "<ual2>/Unreal-Godot/UAL2_Standard.glb" "<ual2>/Female Mannequin/Unreal-Godot/Mannequin_F.glb" .`
+
+## Fight clips (`clips_fight.glb`, built by `build_fight.mjs`, 2026-11-27)
+
+Inputs: the two UAL zips above (re-downloaded 2026-11-27 to `ual/`, same sha256) and the full **KayKit Character Animations 1.1**
+zip (`kaykit/KayKit_Character_Animations_1.1.zip`, CC0 1.0, sha256 `65882f31…0be20f`, see `kaykit/SOURCE.md`). All zips are gitignored.
+KayKit clips are retargeted onto body_m's skeleton by world-space rotation deltas from each rig's rest pose, with each limb's rest
+direction aligned first; the hips are grounded on the lowest of the feet, knees, hands, pelvis and head. Mirrors swap left and right
+bones and reflect each bone's turn from rest across the body's mid-plane.
+
+| Clip | From | Notes |
+|---|---|---|
+| hook_l, hook_r | UAL1 Punch_Jab, Punch_Cross | reshaped in the script as the fist goes out: torso turns further, elbow swings out, forearm comes across. UAL2 Melee_Hook was dropped: it is a sword swipe that winds the fist up behind the back and drops into a lunge |
+| upper | KayKit Rig_Medium Melee_Unarmed_Attack_Punch_A | stepping straight right |
+| haymaker | UAL2 OverhandThrow 0-0.8 s | 0.7 of the swing; the left arm keeps the guard, the right leaves it only as the throw starts (the clip cocks it behind the back) |
+| kick2 | KayKit Rig_Large Melee_Unarmed_Kick | the kicker's slow heavy kick; the left arm keeps the guard |
+| rx_head(_m), rx_body(_m) | UAL1 Hit_Head, Hit_Chest | turned 1.7x / 1.6x further from the first frame; _m mirrored |
+| rx_light(_m), rx_stumble(_m) | KayKit Rig_Medium Hit_A, Hit_B | |
+| ko_fwd, ko_fly_m, getup_f | KayKit Death_B, UAL2 Hit_Knockback mirrored, KayKit Lie_StandUp | |
+| dodge_l, dodge_r, dodge_b | KayKit Rig_Medium Dodge_Left/Right/Backward | in place (the game moves the body) |
+| block, block_hit | UAL1 Punch_Enter last frame, forearms raised, chin down; a 0.45 s rock back | posed in the script |
+| fs_l, fs_r, fs_b, fs_f | guard upper body over KayKit Running_Strafe_Left/Right, Walking_Backwards, UAL1 Walk_Loop legs | legs at 45-60% of the stride |
+
+Rebuild: `node build_fight.mjs <node_modules with three@0.187, @gltf-transform/*@4, meshoptimizer@0.22> "<ual1>/Godot/AnimationLibrary_Godot_Standard.glb"
+"<ual2>/Unreal-Godot/UAL2_Standard.glb" <kaykit zip>/KayKit_Character_Animations_1.1/Animations/gltf body_m.glb .`
+
+## Jump and climb clips (`clips_move.glb`, built by `build_move.mjs`, 2026-11-27)
+
+| Game clip | Source clip |
+|---|---|
+| `jump_start`, `jump_loop`, `jump_land` | UAL1 Jump_Start, Jump_Loop, Jump_Land |
+| `climb` | UAL2 ClimbUp_1m_RM |
+| `tuck` | UAL2 NinjaJump_Idle_Loop |
+
+Same skeleton as `clips.glb`, so no retarget. Same licence handling as the UAL packs above; the GLB stays out of git.

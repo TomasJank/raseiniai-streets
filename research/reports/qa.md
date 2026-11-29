@@ -9,19 +9,23 @@ contact sheets, a review checklist and a diff against another build.
 Files (all mine, nothing else touched; no git, no `index.html`/`work/build`/`build.sh` edits):
 `work/qa/run.mjs` (runner), `work/qa/page.js` (detectors, spot generator and shot code, evaluated inside the game closure),
 `work/qa/lib.mjs` (Playwright launch), `work/qa/sheets.mjs` (contact sheets, review.md), `work/qa/diff.mjs` (two-build diff),
-`work/qa/spots.json` (111 fixed viewpoints). Outputs: `work/qa/<tag>/` and `work/qa/diff_<A>_<B>/`.
+`work/qa/spots.json` (111 fixed viewpoints, plus promoted ones), `work/qa/coverage.json` (visited 50 m cells). Outputs: `work/qa/<tag>/` and `work/qa/diff_<A>_<B>/`.
 
 ## How to run
 
-One browser, Metal, Playwright from career-ops (as every test does). Close nothing by hand; the runner closes its browser.
+One browser, Metal, Playwright from career-ops (as every test does). Close nothing by hand; the runner closes its browser. Times are for a
+quiet machine (another GPU job at the same time adds 30-50 %).
 
-| what | command | time on this Mac |
+| what | command | time |
 |---|---|---|
-| full run | `node work/qa/run.mjs index.html --tag v87` | 130 s (boot 9 s, detectors 75 s, 525 shots 45 s) |
-| quick run for an agent's own change | `node work/qa/run.mjs work/<step>/out.html --tag <step> --quick` | 80 s (all detectors, 25 spots by day, 6 at night, 3 hits per detector) |
-| only some categories | add `--cats stoop,yard` (category names or spot id prefixes) | |
-| candidate against the baseline | `node work/qa/run.mjs <candidate>.html --tag v88c --vs v87` | full run + 45 s diff |
-| diff two finished runs | `node work/qa/diff.mjs v87 v88c` | 45 s |
+| full run | `node work/qa/run.mjs index.html --tag v88` | 160 s (boot 9, 14 detectors 105, ~700 shots 45) |
+| quick run for an agent's own change | `node work/qa/run.mjs work/<step>/out.html --tag <step> --quick` | 110 s (all detectors, 25 fixed + 10 rotating spots by day, 6 at night, worst 2 per detector) |
+| candidate against the baseline | `node work/qa/run.mjs <candidate>.html --tag v89 --vs v88` | full run + 60 s diff |
+| diff two finished runs | `node work/qa/diff.mjs v88 v89` | 60 s |
+| only some detectors | `--dets grass,feet,windows` (names as in the table below) | seconds each |
+| only some categories | `--cats stoop,yard` (category names or spot id prefixes; no rotating spots) | |
+| rotating spots | `--rot N` (default 40, 10 with `--quick`), `--no-rot` | +15 s for 40 |
+| promote an odd spot | `node work/qa/run.mjs --promote <run-tag> <shot-id>` e.g. `--promote v88 rot-02-shed_chase_day` or `det-feet-00` | instant, no browser |
 | other flags | `--no-det`, `--no-shots`, `--det-spots N` (hits turned into shots per detector), `--gen` (rebuild `spots.json`; never between two runs you want to diff) | |
 
 What the runner does, in order:
@@ -29,19 +33,39 @@ What the runner does, in order:
    `page.js` runs inside the closure), loads it at 1280x720 on Metal with `__GFX={level:0,auto:false}` and a seeded `Math.random`, and
    waits until `world` is built, `FS.hold` (fixshader's warm-up) is over and look2's composer and sky exist, plus 4 s.
 2. Stops the game's rAF loop and drives `frame()` itself with fixed 1/60 s steps; hides the HUD.
-3. Runs the nine detectors over the town (radius 2.2 km round Žemaičio aikštė; ponds anywhere). Each prints its count and its worst 20
-   `x,z:value`; everything goes to `det.json`. The worst hits of each detector (6, 10 m apart) become extra viewpoints.
-4. Renders every spot: for each, the player stands there on foot, 6 frames settle the world around him (LOD, trees3 cards, grass map,
-   water), then the views are drawn with `gfxRender` (look2 tone mapping and bloom, GTAO, sky) and read from the canvas (no HUD in it).
-   Traffic, pedestrians and animals are hidden for the shot (they move between runs); the player's own rig stays in the chase view.
-   Views: chase camera exactly as `frame()` places it (`desiredCam`, look 2 m ahead at 1.3 m) and eye level (1.6 m, 4-8 m from the subject)
-   at 13:00 and 23:00; chase in snow for every fourth spot; a 0.3 m "low" view for parked cars. Detector hits get one eye-level view
-   (camera hits get the chase view that triggered them).
-5. Writes `shots/<spot>_<view>_<time>.png`, one contact sheet per category (`sheets/<cat>.jpg`: rows = spots, columns = chase/eye by
-   day/night), `sheets/snow*.jpg`, `sheets/det_<detector>.jpg`, `index.json`, `spots_used.json` and `review.md` (the checklist: detector
-   tables, every sheet with its spot ids, coordinates and PNG paths, and an empty findings table).
+3. Picks the rotating spots (below).
+4. Runs the 14 detectors over the town (radius 2.2 km round Žemaičio aikštė; ponds anywhere). Each prints its count and its worst 20
+   `x,z:value`; everything goes to `det.json`. The worst hits of each detector (6, 10 m apart; 2 with `--quick`) become extra viewpoints.
+5. Renders every spot: the player stands there on foot, 6 frames settle the world around him (LOD, trees3 cards, grass map, water), then
+   the views are drawn with `gfxRender` (look2 tone mapping and bloom, GTAO, sky) and read from the canvas (no HUD in it). Traffic,
+   pedestrians and animals are hidden for the shot. Views: chase camera exactly as `frame()` places it and eye level (1.6 m, 4-8 m from
+   the subject) at 13:00 and 23:00; chase in snow for every fourth spot; a 0.3 m "low" view for parked cars. Detector hits get one eye view
+   (camera hits the chase view). After every view the same camera takes a 160x90 depth-limited render (near 0.05, far 1 m): the share of
+   the picture covered by anything within 1 m of the lens is the **occluder** check (`det.occluder`: shots over 10 %, worst 20).
+6. Writes `shots/<spot>_<view>_<time>.png`, one contact sheet per category (`sheets/<cat>.jpg`, `rot*.jpg` for the rotating spots),
+   `sheets/snow*.jpg`, `sheets/det_<detector>.jpg`, `index.json`, `spots_used.json` (fixed, rotating and detector spots, so `--promote`
+   can find them), `coverage.json` update and `review.md` (the checklist: detector tables, every sheet, empty findings table).
 
-Disk: about 700 MB of PNGs per full run. Delete old run folders when their diff is done.
+Disk: about 1 GB of PNGs per full run. Delete old run folders when their diff is done.
+
+## Rotating spots and coverage
+
+Besides the 111 fixed spots every run adds 40 (10 with `--quick`) from `QA.rotSpots(seed, seen, n, fixed)`, ids `rot-NN-<category>`:
+- **Seed** = FNV-1a hash of the page file's bytes, so one build always gets the same picks and another build gets other places. The
+  runner prints it.
+- **Stratified** by the fixed list's categories (house 4, flats 2, shed 2, shop 2, industrial 1, civic 1, pond 2, stream 2, stoop 3, yard 4,
+  park 3, main street 3, side street 4, path crossing 2, car park 1, parked car 3 = 39; the slots are shuffled by the seed and the first n
+  taken). Candidates are every building of that kind, every pond/stream edge, every low step, yard prop, tree cell, street segment,
+  path crossing, lot and parked car, not just the farthest-point picks the fixed spots use.
+- **Coverage**: `work/qa/coverage.json` maps every 50 m cell any run has stood in or looked at (fixed, rotating and detector spots) to
+  the list of build seeds that visited it. A candidate in a cell visited by a run of **another** build sorts after every unvisited one,
+  so new runs drift to places not seen yet; cells visited only by the same seed do not count, so rerunning a build repeats its picks.
+  The log line says how many picks are in new cells. Delete the file to reset.
+- A rotating spot shows in the sheets as category `rot` with its source category in the label. `--promote <run-tag> <shot-id>` copies the
+  spot (rotating `rot-*`, or a detector spot `det-*`, which becomes category `promoted`) into `spots.json` with the next id, `from:` set to
+  the run and spot, and a snow view every fourth. Fixed spots then include it in every later run (and the diff pairs it from then on).
+  The old runs' PNGs stay as they were.
+- Diff mode skips `rot-*` and `det-*` shots (different places per build).
 
 ## Spots (`work/qa/spots.json`, 111)
 
@@ -65,26 +89,43 @@ A stand point is accepted only outside buildings and water, with a clear line to
 
 ## Detectors (page.js `QA.D.*`, all in the page, all report x,z)
 
-Most of them compare rendered geometry, not `GY`: a top-down orthographic render writes world y into a float target (`hmap`, 25 cm
-pixels, 256 m tiles, rendered only where there are sample points). Sets: **gnd** = the ground and green sheets (`userData.grass`) plus
-swim's channel banks; **sup** = every solid non-instanced mesh except the merged building mesh, water and trees (roads, paving, kit
-porches, landmark models); **rd** = the merged road mesh.
+Most compare rendered geometry, not `GY`: a top-down orthographic render writes world y into a float target (`hmap`, 25 cm pixels, 256 m
+tiles, rendered only where there are sample points). Sets: **gnd** = the ground and green sheets (`userData.grass`) plus swim's channel
+banks; **sup** = every solid non-instanced mesh except the merged building mesh, water and trees; **rd** = the merged road mesh.
 
-| detector | what it measures | v87 |
-|---|---|---|
-| grass | Reads the game's own grass height map (`grassMap` per 126 m tile, the 448 px half-float target) and replays the blade shader's bilinear lookup at 25 sub-points of every grass texel next to a non-grass texel: a blade stands where filtered g >= .5, at filtered height r. Hit = blade base > 10 cm off the grass texel's ground. Also samples the inside of every building footprint and yard prop (doghouse, logs, bale, well, kiosk, dumpster) for grass. | 5,567 buildings with lifted blades (900,988 texels, 746,711 lifted > 1 m); grass inside 609 props |
-| water | Every boundary edge of every water mesh (ponds, the water3 lake/river mesh, swim's channel water): edge height against gnd (or sup if something is laid there) 0.4 m and 3 m outside. "hollow" = > 5 cm above the bank at 0.4 m but the bank rises by 3 m; "spill" = still lower at 3 m. | 3,570 edges (612 hollow, 2,958 spill) in 1,468 15 m cells |
-| roads | Boundary edges of the merged road/path/paving ribbon mesh against gnd 0.4 m outside (skipped where another ribbon, paving or a building is there). | 28,330 edge points > 10 cm, 5,944 > 20 cm, 1,306 > 40 cm (9,506 cells) |
-| buildings | Lowest wall vertex of the merged building mesh at every footprint corner against gnd 0.3 m outside; skipped when most corners are > 2 m up (canopies). Model buildings (GLB groups): lowest vertex in 32 directions. | 77 buildings (139 corners) > 10 cm; 11 models |
-| props | Every tagged instanced prop (props2, objects, street files, breakables), parts merged: bottom vs sup under its centre and 4 inner corners (floating > 5 cm, sunk > 20 cm); footprint corners shrunk 20 % inside a building footprint > 5 cm (wall-mounted dish/AC skipped; plants only checked for floating). | 485 floating, 1 sunk, 12 in walls (3,224 props) |
-| feet | Points 0.45 and 0.9 m outside every house/flats/civic/shop/church wall, 1 m apart, where sup is 0.15-0.9 m above gnd and no road: the player is put there, `walk()` runs 4 frames (collisions push him out of solids), then feet (`personMesh.position.y`) vs the surface under his final spot. The top surface's mesh is named by a downward ray. | 5,609 points (2,052 > 30 cm) |
-| cars | 65 upward rays under each distinct car body (traffic `c.g`, parked InstancedMesh2 parts), all layers: a hole is no face or a first face in the upper half (the roof seen from inside). | 14 of 17 traffic bodies fully open, one 31 %; parked parts 0-54 % |
-| parked | `PARKED.cars` as 4.3 x 1.75 m boxes: > 10 cm into a building, over a prop centre, or < 1.7 m from another parked car. | 13 (6 buildings, 4 car pairs, 3 props) |
-| camera | Player on 1,800 street/path points (both sides of roads, both directions, within 1.6 km), chase camera as the game puts it, `trees3Update`/`bushesUpdate`, then a 160x90 render with near 0.05 / far 1 m: share of the screen with anything within 1 m, and the foliage-only and facade-only shares. | 56 samples > 2 % (28 walls, 2 foliage) |
+Detectors read the game's current logic at runtime instead of copying it:
+- `grass`, `snowgrass`: `grass.mesh.material.onBeforeCompile` (and `NAT.fl.material` for flowers) is run on a stub shader, which gives the
+  build's real blade vertex shader with every patch on it (`stpHM` from steps today); that shader is drawn as points into a float target,
+  one pixel per lattice point, after the game's own `grassMap(cx,cz)` for the 70 m cell. Blade base `hm.r`, grass `hm.g` and blade
+  height `h` come out of the build's code. The uniforms are the game's (`uHM`, `uCam`, `uSnow`).
+- `feet`: the player's feet are `GY + world.surf` (with the steps layer when the build has one), the same sum `poseAt` uses, after
+  `walk()` has pushed him out of solids.
+- `snowroof`: the game's own `env()` weather and `ENV.roof` uniform, rendered through the real materials.
 
-Precision notes: thresholds are the brief's (5 cm water/road/props, 10 cm buildings, 20 cm sunk, 1 m camera). Known false positives: feet
-counts stairs whose underside is low (kultūros centras' outside stair) and fence/grid tops; the props wall check misses clipping shallower
-than ~20 % of the prop's depth; the camera sweep only covers streets and paths; model-building names are often missing (`model`).
+| detector | what it measures | v87 | v88 |
+|---|---|---|---|
+| grass | blades on a 0.5 m lattice around every building and model group (and yard props), by the build's own shader: base > 10 cm off the rendered ground under it; also blades > 0.4 m inside a footprint, and inside doghouse/log/bale/well/kiosk/shelter/dumpster props | 6,116 buildings lifted (5,952 > 1 m, 3,401 > 2 m); 478 props | **6** buildings (all <= 0.18 m, slope); inside: 356 buildings, 478 props |
+| water | every boundary edge of every water mesh against the bank 0.4 m and 3 m outside ("hollow" / "spill") | 3,570 edges | **0** |
+| roads | merged ribbon boundary edges against the ground 0.4 m outside | 28,331 > 10 cm (5,944 > 20, 1,306 > 40) | 26,799 > 10 cm (477 > 20, 15 > 40) |
+| buildings | generated buildings: lowest wall vertex at each footprint corner against the ground 0.3 m outside | 139 corners / 77 buildings | 1 (Baltic Petroleum 4.87 m, (826.6,715.6)) |
+| models | GLB model groups: 25 base-outline points (lowest vertex and per-direction farthest low vertices) against the rendered ground at the point itself; float > 10 cm, sink > 30 cm | 8 float, 20 sink | 6 float, 20 sink |
+| windows | ground-floor window walls (merged `bld`/`kit` mesh, edge at uv.y 0, storey from the quad): window bottom = wall base + 0.22 storey against the rendered ground 15 cm outside; counted per building, at or below ground + 5 cm | 3,366 buildings | 3,501 (3,138 sunk, 1,476 > 30 cm, 258 > 1 m) |
+| banks | edges of the stream bank mesh and of ground sheets near a channel with a jump > 25 cm over a run < 1/3 of it (culvert mouths skipped) | 108 (43 places) | 108 (43 places) |
+| props | tagged instanced props: floating > 5 cm, sunk > 20 cm, > 5 cm into a building | 498 | 32 (13 floating, 18 sunk, 1 in a wall) |
+| feet | points 0.45 and 0.9 m outside house/flats/civic/shop/church walls where `sup` is 0.15-0.9 m over `gnd`: player put there, `walk()` x4, feet = `GY + world.surf` against the surface under him | 5,337 points (2,035 > 30 cm) | **70** (10 > 30 cm) |
+| cars | 65 upward rays under each car body: a hole is no face or a first face in the upper half | 26 | 16 |
+| parked | `PARKED.cars` as oriented 4.3 x 1.75 m boxes, separating-axis test against other cars and prop footprints (> 5 cm), grid test against buildings (> 5 cm) | 14 | 14 (4 car pairs, 6 buildings, 4 props) |
+| camera | player on 1,200 street/path points on foot and 300 street points driving (`player.mode='car'`), chase camera as the game puts it, 160x90 depth render near 0.05 / far 1 m; share of the screen covered; hits split by what covers most: wall (`bld`/`kit`/`sty` meshes), fence (fence, picket, breakable props), leaf, other | 45 | 45: wall 29, fence 0, leaf 1, other 15; driving: 2 walls |
+| snowgrass | with `env(13,'snow')`: blades and flowers the shaders still draw, 2 m lattice in every 12th built-up cell | 183,966 points, all with blades (5.6 cm mean, 8.2 max); flowers 0 | 183,812, same |
+| snowroof | roofs seen top-down on a clear day and in snow through the real materials; bare = brightening under 0.5 x the brightening of the open ground beside the building | 253 of 5,764 | 254 (130 houses, 93 sheds, 13 shops, 6 civic, 4 apartments, 6 industrial, 2 churches) |
+| occluder | every shot's lens: share of the picture with geometry within 1 m, flagged over 10 % | 41 shots | 42 shots (4 places over 50 %) |
+
+Precision notes: thresholds are the brief's (5 cm water/road/props, 10 cm buildings, 20 cm sunk, 1 m camera). Known false positives and
+limits: `feet` counts stairs whose underside is low; `models` sinks include deliberate foundations (the five worst are churches, Maxima,
+kultūros centras at 3-4 m); `windows` assumes the sill at 0.22 of a storey and cannot tell a blank wall from a windowed one, so its
+numbers are an upper bound; `snowroof` compares brightening, so a roof that is white anyway reads bare; the camera sweep only covers
+streets and paths; model-building names are often missing (`model`). The grass lattice stops at 56 m from the 70 m cell centre (the
+grass map's edge texels are not what the game ever shows), so a very large building loses its far walls.
 
 ## Diff mode
 
@@ -97,34 +138,41 @@ foam), up to 7.4 % in snow (falling flakes); 37 of 450 non-snow shots over 1 %. 
 v87 against v86 (`work/qa/diff_v87_v86/`): 84 non-snow shots over 3 %; the top ones are exactly the round's intended changes (trees3
 foliage fade around the chase camera at shed-016 and pathcrossing-095, swim's stream channels, water4 ponds), which is what it should find.
 
-## Findings on v87 (ranked)
+## Run on v87 and v88 (`work/qa/v87n`, `work/qa/v88n`, `work/qa/diff_v87n_v88n`)
 
-I looked at all 33 sheets (`work/qa/v87/sheets/`) and the shots behind the hits. Severity: 3 = seen in normal play everywhere or breaks
-the look, 2 = clearly wrong where it happens, 1 = cosmetic. I fixed nothing.
+Both on the same 111 fixed spots and 40 rotating spots each (different seeds: 2884286805 and 3196595978). Detector counts above.
+The two stale detectors now agree with the screenshots: `grass` falls from 6,116 lifted buildings to 6 (the steps fix; the 6 are the
+0.12-0.18 m slope residue the steps report gives), `feet` from 5,337 points to 70. Diff: 478 pairs, 104 over 1 % changed (the
+roads, water, steps and grass changes between the builds).
+
+## Findings on v88 (ranked)
+
+I looked at the rotating-spot sheet, `det_windows`, and ran leave-one-out renders on the camera hits. Severity: 3 = seen in normal play
+everywhere or breaks the look, 2 = clearly wrong where it happens, 1 = cosmetic.
 
 | # | what is wrong | where (examples) | sev | likely owner and fix |
 |---|---|---|---|---|
-| 1 | **Grass blades and flowers on house walls.** The blade shader samples the 448 px half-float grass map with linear filtering. At a wall, `step(.5,hm.g)` still passes while `hm.r` is a mix of ground and roof height, so blades start halfway up the wall (up to half the building height). Every building: 5,567 have lifted blades. | house-001 eye (1428,1035), flats-010, flats-012, landmark-040/041, `det_grass.jpg` (chimney 37.7,-1171.8; tower 729.6,894.4) | 3 | grass map, `pipeline/ground.js` (it wraps `buildGrass`); flowers (`nature.js`) read the same map. Read the height with nearest filtering (`texelFetch`, or Nearest on `grass.rt`), or require all four texels to be grass (`hm.g > .99`). One change fixes blades and flowers. |
-| 2 | **Water floats over a dug ring, and everything next to water floats with it.** At ponds and lakes the rendered ground is far below `GY`: the water edge stands 1-4 m above its bank (pond 1: 3-4 m all round; lake at 492,890: 2.7 m; 613,-659: 2.4 m), and buildings, roads and fences placed at `GY` beside the water float over the hollow (sheds 593,-641 at 1.55 m, 612,-665 at 1.39 m, 434,975 at 1.37 m, 490,926 at 1.21 m; roads 422,-227 at 1.81 m, 734,1211 at 1.69 m, 685,1044, 420,993). Checked one: shed base = `GY`-0.3 as designed, rendered ground 1.5 m lower. Likely cause: `sinkGround(WA)` pushes whole 24 m ground-grid vertices below the water level, so the hollow reaches up to a full cell beyond the water. | pond-047, pond-051, `det_water.jpg` (camera ends up below the water), `det_buildings.jpg` 01-05, `det_roads.jpg` | 3 | floatwater (in progress); `pipeline/fix_ground.js` / `water3.js` (`sinkGround` callers). Sink only inside the water outline (or split the cells), and set each pond's level from the lowest surrounding rendered bank. Rerun water, buildings and roads: they should drop together. |
-| 3 | **The player sinks into door steps, porch floors and landings.** `walk()` keeps the feet at `GY` and nothing pushes him off low solids: 5,609 points by walls, 2,052 deeper than 30 cm. Kit concrete steps (0.45 m) at most front doors; the post office landing (-158.5,-387.5) 0.77 m; kultūros centras (-18,-547). | stoop-057..064, `det_feet.jpg` | 3 | steps (in progress, `pipeline/steps.js`): stand on the top surface of kit steps, porches and model landings (gvhouse's `gvLift` does this for one house). |
-| 4 | **Road and path edges are raised steps.** The ground under ribbons is pushed down at 24 m vertices and the ribbon has no skirt, so its edge floats over the grass: 28,330 edge points > 10 cm, 5,944 > 20 cm, 1,306 > 40 cm, spread over 9,506 15 m cells. | `det_roads.jpg`, mainstreet-084, path crossings | 2 | `pipeline/fix_ground.js` (with roads2): drop the ground only under the ribbon, or give ribbons a sloped skirt down to the rendered ground. Most of the worst ones are the water hollow (#2). |
-| 5 | **Chase camera inside walls and fences.** 56 of 1,800 street samples (3 %) have geometry within 1 m of the camera, covering up to 48 % of the screen: 28 facades, wooden fences, pole/trunk; only 2 foliage (v87's leaf fade works). `desiredCam` only shortens the boom for tall buildings on the line to the player; fences, kit and model walls and side clearance are ignored. | (864.6,672.3), (-731.1,-921.3) fence, (296.7,-762.3), (-92.2,-230.3) in the centre, `det_camera.jpg`; pathcrossing-095 (camera in a pine trunk, 100 % near cover) | 2-3 | camera (base `desiredCam`, no step owns it; a new camera step wrapping `desiredCam`): test the wall/fence grid along the boom and to the sides, or fade near solids the way trees3 fades leaves. |
-| 6 | **Car underbodies are open.** 14 of 17 traffic body meshes (cars4 GLB fleet) have no face at all under the body (one more is 31 % open): rays from below go straight in and the roof is seen from inside. Parked fleet parts are 0-54 % open. Shows when a car rolls, jumps a stunt ramp, or is seen from ground level. | `det.json` cars | 2 | cars4 (and cabin/doors in progress, which cuts the body): add a dark underbody quad per model at sill height when the GLB is loaded. |
-| 7 | **Props floating on slopes.** 485: street-file picket fences 161 (rigid panels over dips), breakable garden fences 76 (hanging 0.9 m over the pond bank at 155,-1222), mailboxes 36, doghouses 39, firewood 28, wells 14, signs 53. | `det_props.jpg` 02/03, yard sheets | 2 | `props2.js` (fpicket, mailbox, sign) and yardprops (doghouse, logs, well); `breakables.js` for garden fences: drop each prop to the lowest rendered ground under its footprint, split or tilt fence panels on slopes. |
-| 8 | **A garden fence runs 7.4 m through a block of flats.** Posts cross the windows at (-146.4,-571.7) to (-145.8,-583.9). | `det_props.jpg` 00/01 | 2 | `breakables.js`: clip generated fence lines against building footprints. |
-| 9 | **Parked cars overlap each other, houses and a playground.** 4 pairs closer than 1.7 m (1210.7,909.7), (1305.9,663.0), (1203.1,478.6), (1276.9,816.6); one in a playground slide (-601.9,-558.2); 0.63 m into a house (4.1,-258.5). | `det_parked.jpg` | 2 | `parked2.js` placement (check walls, props2 sites and other parked cars). |
-| 10 | **Grass grows inside yard props.** Instanced props are not in the grass map, so blades stand inside 609 doghouses, log piles, bales and wells. | `det_grass.jpg` 03-05 | 1-2 | props2 / yardprops: draw prop footprints into the grass map's layer-7 blocker (gvhouse and aivhouse already do). |
-| 11 | **Model buildings floating.** 11 GLB groups have an edge > 10 cm above the ground: one 1.34 m at (-268.0,-185.7) in the centre, lmvil3a 0.25 m (-61.7,-58.8), house5a 0.34 m (60.9,190.6). | `det.json` buildings | 2 | the landmark's own step (`lmstation`/`lmvil3`/`house5a`): base the model on the lowest rendered ground of its footprint, or add a plinth skirt. |
-| 12 | **Ground-floor windows at or under the grass on sloped lots.** Window rows start from the wall base at the lowest corner, so on the uphill side the sills touch or go under the ground. | house-001, house-003, flats-014 | 1-2 | `kit.js` / `facades2.js`: start rows from the ground at that wall, not the lowest corner. |
-| 13 | **Stream channels look cut with a knife.** Flat grass sheets end in vertical edges over the channel, with dark seams along the banks. | stream-052, -054, -055 | 1-2 | `swim.js` (channel banks and the green sheet cut). |
-| 14 | **Snow: green blades poke through everywhere, and many roofs stay bare.** Blades keep 20 % height under snow, so snow fields are speckled green; flat and some pitched roofs get no snow. | `sheets/snow.jpg` (house-008, flats-012, stream-052) | 1 | `ground.js` grass (`uSnow` factor to 0 when snow lies), `weather2.js` roof cover. |
-| 15 | **Low-poly yard props read as crude next to the GLB houses.** The doghouse is a dark box and firewood a flat stack; well and bale are fine. No log pile reaches more than 5 cm into a footprint after the 20 % shrink, so the owner's firewood-in-the-wall case is shallower than that or against a kit extension. | yard-066, yard-068, stoop-059 | 1 | yardprops (in progress). |
+| 1 | **Ground-floor windows at or under the grass on slopes.** 3,501 buildings (2,623 houses, 477 sheds, 208 industrial, 105 flats) have a ground window whose estimated bottom is within 5 cm of or below the rendered ground; 1,476 by more than 30 cm, 258 by more than 1 m. | civic (866.2,-782.7) 5.8 m, sheds (-786.5,-923.2) 4.3 m and (-817.4,-951.1) 4.2 m, `det_windows.jpg` | 2-3 | `kit.js` / `facades2.js`: start the window rows from the ground at that wall, or step the base of the wall along the slope. |
+| 2 | **Road and path edges are raised steps.** 26,799 edge points > 10 cm (9,317 places); v87's > 20 cm count fell from 5,944 to 477 and > 40 cm from 1,306 to 15, so the water hollow is gone and what is left is the 10-20 cm lip. | (654.2,129.2) 1.63 m, (542.3,23.1) 1.16 m, (1068.6,703.6) | 2 | `pipeline/fix_ground.js` (roads2): skirt or drop the ground only under the ribbon. |
+| 3 | **Snow: every blade pokes through; many roofs stay bare.** All 183,812 sampled grass points keep a blade (5.6 cm mean) at `uSnow` 1; flowers are gone. 254 of 5,764 roofs do not brighten (130 houses, 93 sheds, 13 shops, 6 civic, 6 industrial, 4 flats): both churches, Lidl, Maxima XX and the bus station are all GLB models, which have no snow shader. | `snow.jpg`; (174.2,-117.5) church, (-623.9,-319.7) Lidl, (-415.2,-184.2) Maxima XX, (-294.1,-99.7) bus station | 1-2 | `ground.js` blade height (`1-.8*uSnow` -> 0 under cover), `weather2.js` / model materials: give model roofs the facade snow mix. |
+| 4 | **Some landings still sink the player.** 70 feet points left (10 > 30 cm); all in two places the steps bake does not cover: the post office landing and stairs (-158.5,-387.5) 0.77 m (`pastas`, 4 points over 0.5 m) and kultūros centras (-18.1,-546.9) 0.5 m, plus (-85.6,-119.0) 0.39 m. | `det_feet.jpg` | 2 | `steps.js` bake: those two model groups' platforms are higher than the bake's 1.5 m limit or sit inside an outline. |
+| 5 | **Stream banks are 5.7 m walls in ravines.** 108 bank edges (43 places) rise more than 25 cm over 1.5 m, up to 5.7 m, where the water level (never climbing) meets rising ground: outer ring vertex at `min(G0, L+1.3)` against `G0+.03`. Same in v87. | (-1357.8,-1796.8) to (-1394,-1795.9), `det_banks.jpg` | 2 | `swim.js` `swChanBuild`: cap the bank height per ring or lift the level where the ground climbs. |
+| 6 | **Parked cars overlap each other, houses and props.** 14: 4 pairs (1210.7,909.7) 1.65 m, (1305.9,663.0), (1203.1,478.6), (1276.9,816.6); 6 into houses ((4.1,-258.5) 0.67 m, (342.4,243.0), (86.2,411.6), (418.1,912.2)); 4 into props (play_399 at (-601.9,-558.2), bell_y (-170.1,-182.6), two picket fences). Unchanged since v87. | `det_parked.jpg` | 2 | `parked2.js` placement. |
+| 7 | **Chase camera inside walls.** 27 of the 1,200 foot samples have a facade within 1 m (up to 48 % of the screen): (864.6,672.3), (-731.1,-921.3), (296.7,-762.3), (-768.9,-962.1); driving: (-223.0,-1375.3), (114.6,305.9). No fence hits on streets (checked a garden fence by hand: the classifier sees it). Leave-one-out renders: all walls are the merged `bld` mesh. | `det_camera.jpg` | 2 | a camera step wrapping `desiredCam`: test the building grid to the sides and along the boom, not only the tall buildings on the line. |
+| 8 | **Shots with the lens inside something.** 4 places over 50 % (day/snow): industrial-028 eye (-322.5,-368.5) and pathcrossing-095 chase (481.8,648.4) at 100 % (a pole or trunk: `other`), rot-09-civic eye (-5.3,-723.7) 50 %, parkedcar-104 eye (-1814.1,-1410.7) 46 %. | `det.json` occluder | 1-2 | stand picker in the bot for the eye views; the pathcrossing chase camera is the game's. |
+| 9 | **Landmark models.** 6 floating (worst 0.59 m at the centre model (-268.2,-185.7)), 20 sunk > 30 cm (churches (156.7,-98.5) 4.2 m, Maxima (-377.8,-199.2) 4.0 m, kultūros centras (-13.6,-551.7) 3.8 m: foundations, so mostly by design). Baltic Petroleum (826.6,715.6) floats 4.87 m. | `det_models.jpg`, `det_buildings.jpg` | 1-2 | the landmark's own step; the petrol station canopy likely needs a skirt. |
+| 10 | **Yard props still grow grass inside them.** 478 yard props (doghouses, logs, bales, wells, kiosks) have blades inside; 356 buildings have blades > 0.4 m inside the OSM outline (mostly hidden behind walls). | `det_grass.jpg` | 1 | yardprops: add every prop's footprint to `GRASS_MASK`. |
+| 11 | **Car underbodies are open.** 16 meshes still > 10 % open from below. | `det.json` cars | 1-2 | cars4: dark underbody quad. |
+| 12 | **Props.** 13 floating (9 posts), 18 sunk (11 crossing signs), 1 breakable fence 0.15 m into flats at (-145.5,-588.8). Much better than v87's 485 floating. | `det_props.jpg` | 1 | props2 / breakables. |
+| 13 | **Shed with a blank grey wall and no door or window**, seen by chance in the rotating spots. | rot-02-shed (-793.7,-665.5) | 1 | a promote candidate: `--promote v88n rot-02-shed_chase_day`. |
 
-The detectors that found almost nothing useful: buildings outside water areas (most of the 77 sit by ponds, #2) and props sunk (1). The
-camera sweep and feet each have known false positives (see Precision notes), so treat their counts as places to look, not as exact counts.
+Fixed since v87 (the detectors confirm): water floating over the dug ring (3,570 -> 0), buildings floating (139 corners -> 1), the grass
+on walls (6,116 -> 6), stoops (5,337 -> 70), props floating (485 -> 13).
 
 ## Known limits
 - Pedestrians, traffic and animals are hidden in shots. People's feet are not checked; they stand at `GY` like the player, so #3 applies to them too.
 - Snow is a weather setting only (`W2.cover=1`, -5 °C), not a long session (no ruts, no frozen-pond progression).
 - The camera sweep tests streets and paths only, not yards or the open field.
-- Spots were picked on v87. If a later build moves buildings, rerun with `--gen` and take a new baseline before diffing.
+- Fixed spots were picked on v87. If a later build moves buildings, rerun with `--gen` and take a new baseline before diffing; promoted spots are added by hand and are lost by `--gen`.
+- Rotating spots differ per build, so they are never diffed; a run of the same build repeats its picks only while no run of another build has visited those cells for the first time since (delete `coverage.json` to reset).
+- The occluder check classifies only by share (the `leaf/wall/fence` split costs 3 more renders per view and is in `det.camera` only).

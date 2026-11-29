@@ -23,11 +23,12 @@ varying vec4 vHm;uniform float hsQ,hsAO,hsPart;float hsA=9.,hsB=9.,hsD=0.,hsG=0.
 void hsLev(){hsN=normalize(vWN);float m=vWP.y-cameraPosition.y,s2=max(vHm.x-m*m,0.),r=(vHm.y-m*(3.*s2+m*m))/max(s2,1e-6),d=sqrt(r*r+4.*s2);
   hsD=d;hsA=r>0.?2.*s2/(d+r):.5*(d-r);hsB=r>0.?.5*(d+r):2.*s2/max(d-r,1e-6);}`);
   rep('fragmentShader','vec3 tM=texM();','hsLev();vec3 tM=texM();');
-  // glass: darker, with the reveal's shadow along the top and left edge (one more atlas read, glass pixels only)
+  // glass: darker, with the reveal's shadow along the top and left edge (one more atlas read, glass pixels only). Glass coverage is a
+  // smooth function of the filtered atlas texel, so pane edges antialias instead of flipping per pixel
   rep('fragmentShader','totalEmissiveRadiance+=vec3(1.,.74,.42)*uNight*step(.42,hh)*(.5+.5*hh);}',`totalEmissiveRadiance+=vec3(1.,.74,.42)*uNight*step(.42,hh)*(.5+.5*hh);}
-      hsG=tx.a*step(tx.r+.04,tx.b);vec2 hgx=dFdx(vMapUv)*sc,hgy=dFdy(vMapUv)*sc;
-      if(hsG>.5){float rv=0.;if(hsQ>.5&&length(vWP-cameraPosition)<90.){vec4 t2=textureGrad(map,auv+vec2(-2./2048.,4./512.),hgx,hgy);rv=1.-t2.a*step(t2.r+.04,t2.b);}
-        diffuseColor.rgb=tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv);}`);
+      hsG=tx.a*smoothstep(.01,.08,tx.b-tx.r);vec2 hgx=dFdx(vMapUv)*sc,hgy=dFdy(vMapUv)*sc;
+      if(hsG>.01){float rv=0.;if(hsQ>.5&&length(vWP-cameraPosition)<90.){vec4 t2=textureGrad(map,auv+vec2(-2./2048.,4./512.),hgx,hgy);rv=1.-t2.a*smoothstep(.01,.08,t2.b-t2.r);}
+        diffuseColor.rgb=mix(diffuseColor.rgb,tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv),hsG);}`);
   // weathering, before snow covers it: plinth splash band and eave streaks on walls, tint and moss or rust patches on roofs.
   // Unstyled triangles (gables, sheds, churches) take the wall terms at about half strength: a gable's base sits on the wall top,
   // not on the ground, and nothing in the mesh tells the two apart

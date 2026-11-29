@@ -67,11 +67,11 @@ if(IN_ON){
     hs1(sh);Object.assign(sh.uniforms,IN_U);
     const rep=(a,b)=>{if(sh.fragmentShader.split(a).length!==2)throw new Error('interiors: shader anchor missing: '+a);sh.fragmentShader=sh.fragmentShader.replace(a,b);};
     rep('float gM=0.;','float gM=0.;'+IN_GLSL);
-    rep('hsG=tx.a*step(tx.r+.04,tx.b);vec2 hgx=dFdx(vMapUv)*sc,hgy=dFdy(vMapUv)*sc;',`$&
+    rep('hsG=tx.a*smoothstep(.01,.08,tx.b-tx.r);vec2 hgx=dFdx(vMapUv)*sc,hgy=dFdy(vMapUv)*sc;',`$&
       vec3 inPx=dFdx(vViewPosition),inPy=dFdy(vViewPosition);vec2 inQx=dFdx(vMapUv),inQy=dFdy(vMapUv);
       float inDt=inQx.x*inQy.y-inQx.y*inQy.x,inD=length(vViewPosition),inM=max(length(inPx),length(inPy));`);
     // ws 6 (industrial strip windows) and 7 (curtain wall) keep their glass; ws 2 on the ground floor is a shop window
-    rep('diffuseColor.rgb=tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv);}',`diffuseColor.rgb=tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv);
+    rep('diffuseColor.rgb=mix(diffuseColor.rgb,tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv),hsG);}',`diffuseColor.rgb=mix(diffuseColor.rgb,tx.rgb*vec3(.58,.64,.72)*(1.-.5*rv),hsG);
         if(inQ>.5&&inD<120.&&(ws<5.5||(ws>10.5&&ws<13.5))&&abs(inDt)>1e-14){
           vec3 Pu=(inPy*inQx.y-inPx*inQy.y)/inDt,Pv=(inPx*inQy.x-inPy*inQx.x)/inDt;float W=length(Pu),H=length(Pv);
           if(W<9.&&H<9.){
@@ -87,7 +87,7 @@ if(IN_ON){
             vec3 alb=mix(wm*.5,cm.rgb*.6,cm.a),em=mix(wm*.95,cm.rgb*.75,cm.a);
             if(cf>0.){float lw;vec3 rc=shop?inShop(o,r,s,hr,fd,lw):inRoom(o,r,s,hr,fd,lw);vec4 cu=shop?vec4(0.):inCurt(o.xy+r.xy*(.06/-r.z),s.xy,hr,fd);
               alb=mix(alb,mix(rc*.5,cu.rgb*.6,cu.a),cf);em=mix(em,mix(rc*lw,cu.rgb*.75,cu.a),cf);}
-            inF=1.-smoothstep(100.,120.,inD);
+            inF=(1.-smoothstep(100.,120.,inD))*hsG;
             diffuseColor.rgb=mix(diffuseColor.rgb,alb,inF);
             totalEmissiveRadiance=mix(totalEmissiveRadiance,lkWin(hw)*uNight*em*1.7+(shop?(1.-uNight)*.3*em:vec3(0.)),inF);}}}`);
     // glass: Fresnel against the sky of the hour instead of the fixed painted sky

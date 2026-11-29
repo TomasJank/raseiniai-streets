@@ -114,13 +114,17 @@ function w3Shore(A,b,r,hole,GY,wall){
   for(let i=0;i<n;i++){const a=P[(i+n-1)%n],c=P[(i+1)%n],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1;N.push([-dz/l*sg,dx/l*sg]);}
   // one row where the bank meets the ground, so the strip follows GY's carve (a straight slope, then the terrain); over a
   // neighbouring pond it dips under that one's water
-  const O=P.map((p,i)=>{let k=Math.max(0,GY(p[0],p[1])-b.L-.05)/W3_BANK;k=Math.max(0,GY(p[0]+N[i][0]*k,p[1]+N[i][1]*k)-b.L-.05)/W3_BANK;const m=hole?mh:W3_RIM;k=clamp(k,.3,m*.8);return[o0,0,k/2,k,(k+m)/2,m];});
+  // a tilted pond (terrain2) has its banks and dam in GY: rows every 0.8 m over the dam's crown, then every 2 m down the straight 1:2 faces, out to their reach
+  const D2=typeof T2!=='undefined'&&T2.byBB.get(b.bb.join()),R2=D2&&(()=>{const e=hole?mh:D2.reach+1,l=[o0,0,.35,.7].filter(d=>d<e);for(let d=1.2;d<e;d+=d<4?.8:2)l.push(d);l.push(e);return l;})();
+  const O=P.map((p,i)=>{if(R2)return R2;let k=Math.max(0,GY(p[0],p[1])-b.L-.05)/W3_BANK;k=Math.max(0,GY(p[0]+N[i][0]*k,p[1]+N[i][1]*k)-b.L-.05)/W3_BANK;const m=hole?mh:W3_RIM;k=clamp(k,.3,m*.8);return[o0,0,k/2,k,(k+m)/2,m];}),nr=O[0].length;
   const bl=P.map((p,i)=>[1.2,O[i][2],O[i][3]].some(d=>wall(p[0]+N[i][0]*d,p[1]+N[i][1]*d)));
-  for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],m=Math.max(O[i][5],O[(i+1)%n][5]);w3Seg.push([a[0],a[1],c[0],c[1],b.L,bl[i]||bl[(i+1)%n],Math.max(b.reach,m)+1,m]);}
+  for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],m=Math.max(O[i][nr-1],O[(i+1)%n][nr-1]);w3Seg.push([a[0],a[1],c[0],c[1],b.L,bl[i]||bl[(i+1)%n],Math.max(b.reach,m)+1,m]);}
   const V=P.map((p,i)=>O[i].map(d=>{const x=p[0]+N[i][0]*d,z=p[1]+N[i][1]*d,w=d>0&&w3Body(x,z),y=w?w.L-.1:d<0?b.L-.3:d===0?b.L+.01:bl[i]?GY(x,z)-.02:Math.min(GY(x,z)-.02,b.L+.05+W3_BANK*d),k=y<GY(x,z)-.03?W3_BANK:0,l=Math.hypot(k,1);
     return[x,y,z,-N[i][0]*k/l,1/l,-N[i][1]*k/l];}));
+  if(R2)for(let i=0;i<n;i++)for(let k=1;k<nr;k++){const a=Math.max(1,k-1),c=Math.min(nr-1,k+1),s=(V[i][c][1]-V[i][a][1])/(O[i][c]-O[i][a]),l=Math.hypot(s,1);
+    V[i][k][3]=-N[i][0]*s/l;V[i][k][4]=1/l;V[i][k][5]=-N[i][1]*s/l;}
   const put=(...q)=>{for(const v of q){A.pos.push(v[0],v[1],v[2]);A.col.push(.27,.30,.19);A.nor.push(v[3],v[4],v[5]);}};
-  for(let i=0;i<n;i++){const a=V[i],c=V[(i+1)%n];for(let k=0;k<5;k++){
+  for(let i=0;i<n;i++){const a=V[i],c=V[(i+1)%n];for(let k=0;k<nr-1;k++){
     // wound to face up whichever way the ring runs
     if(sg<0){put(a[k],c[k],c[k+1]);put(a[k],c[k+1],a[k+1]);}else{put(a[k],c[k+1],c[k]);put(a[k],a[k+1],c[k+1]);}}}
 }

@@ -1,0 +1,103 @@
+// climb: node test_climb.mjs page.html [shotsDir]   (Metal; writes _climb.html beside itself; exits 1 on a failed check)
+// Real key presses: Space beside a parked car climbs onto its roof, walking off the roof is a fall; Space at a 1.8 m test wall
+// mantles onto it, walking along it stays up; Space at a real fence vaults it; Space at a low shed climbs onto its roof; a running
+// jump into a 2 m ledge grabs it; Space in the open is still a plain jump.
+import {createRequire} from 'module';import fs from 'fs';
+const require=createRequire('/Users/tomasjankauskas/Desktop/Projects/career-ops/');
+const {chromium}=require('playwright');
+const [file,shots]=process.argv.slice(2);
+const dir=new URL('.',import.meta.url).pathname;
+let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
+if(h.split(o).length!==2)throw new Error('hook');
+fs.writeFileSync(dir+'_climb.html',h.replace(o,'window.__ev=s=>eval(s);'+o));
+const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:960,height:540}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/fonts|ERR_/.test(m.text()))errs.push(m.text().slice(0,300))});
+await p.goto('file://'+dir+'_climb.html',{timeout:300000});
+await p.waitForFunction(()=>window.__ev&&__ev('world&&world.cars.length&&document.getElementById("loader").hidden&&CHAR.ready&&CLB.clips'),null,{timeout:300000});
+await p.waitForTimeout(2000);
+const ev=s=>p.evaluate(s=>__ev(s),s),wait=ms=>p.waitForTimeout(ms),K=p.keyboard;
+let fails=0;
+const check=async(name,fn)=>{let r;try{r=await fn();}catch(e){r={ok:false,err:e.message.split('\n')[0]};}console.log(r&&r.ok?'PASS':'FAIL',name,JSON.stringify(r));if(!r||!r.ok)fails++;};
+const shot=async n=>{if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:`${shots}/${n}.jpg`,type:'jpeg',quality:82});}};
+await ev(`$('#help').hidden=true;tod=13;weather.kind='clear';weather.amt=0;weather.want=0;weather.force=999;1`);
+// stand at x,z facing h; the far parked traffic stays where it is
+const place=(x,z,h)=>ev(`(()=>{if(player.mode==='car')enterExit();heat=0;while(cops.length)removeCop(cops[0]);fight.pDown=0;clReset();
+  Object.assign(JUMP,{air:false,y:0,vy:0,pre:0,land:0,feet:0});player.x=${x};player.z=${z};player.h=${h};player.speed=0;camH=player.h;snapCamera();CLB.lx=player.x;CLB.lz=player.z;})()`);
+const state=`(()=>{const P=player,g=cbG(P.x,P.z);return{x:+P.x.toFixed(2),z:+P.z.toFixed(2),e:+CLB.e.toFixed(3),air:JUMP.air,y:+JUMP.y.toFixed(3),mv:!!CLB.mv,feet:+(g+CLB.e+JUMP.y).toFixed(3)}})()`;
+const space=async()=>{await K.down('Space');await wait(60);await K.up('Space');};
+const walkFor=async(ms,run)=>{if(run)await K.down('ShiftLeft');await K.down('KeyW');await wait(ms);await K.up('KeyW');if(run)await K.up('ShiftLeft');};
+// an open spot: no building, collision, water or car within r, ground within .3 m of level
+const OPEN=`const open=(x,z,r)=>{for(let a=-r;a<=r;a+=.5)for(let c=-r;c<=r;c+=.5){if(world.inBuilding(x+a,z+c)||world.collide(x+a,z+c,.5).hit||inWater(x+a,z+c)||Math.abs(GY(x+a,z+c)-GY(x,z))>.3)return false;
+  const L=walls.get(Math.floor((x+a)/8)+','+Math.floor((z+c)/8))||[];if(L.some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x+a-s[0])*dx+(z+c-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x+a-s[0]-dx*t,z+c-s[1]-dz*t)<.6;}))return false;}
+  return!world.cars.some(q=>Math.hypot(q.x-x,q.z-z)<r+3);};`;
+
+// 1. a parked car with open ground beside it
+const car=await ev(`(()=>{${OPEN}let best=null;for(const c of PARKED.cars){const rx=Math.cos(c.h),rz=-Math.sin(c.h);for(const s of[1,-1]){const x=c.x+rx*s*2.6,z=c.z+rz*s*2.6;
+  if(Math.hypot(c.x-player.x,c.z-player.z)>600||!open(x,z,1)||CLB.pn(x,z).some(q=>q!==c&&Math.hypot(q.x-x,q.z-z)<3.2))continue;const d=Math.hypot(c.x-player.x,c.z-player.z);if(!best||d<best.d)best={d,x,z,h:Math.atan2(-rx*s,-rz*s),cx:c.x,cz:c.z,ch:c.h};}}return best;})()`);
+await check('Space beside a parked car climbs onto its roof',async()=>{
+  if(!car)return{ok:false,why:'no car'};
+  await place(car.x+Math.sin(car.h),car.z+Math.cos(car.h),car.h);await wait(500);await shot('car_0');
+  await space();await wait(250);await shot('car_1');await wait(250);await shot('car_2');await wait(700);const s=await ev(state);await shot('car_3');
+  const top=await ev(`clCarTop(CLB.pn(${s.x},${s.z}).find(q=>Math.hypot(q.x-(${car.cx}),q.z-(${car.cz}))<.01),${s.x},${s.z})`);
+  return{ok:!s.mv&&!s.air&&s.e>1.1&&s.e<1.7&&top!==null&&Math.abs(s.feet-top)<.05,...s,roof:top&&+top.toFixed(3)};});
+await check('walking off the car roof is a fall to the ground',async()=>{
+  await ev(`player.h+=Math.PI;camH=player.h;1`);const tr=[];await K.down('KeyW');for(let i=0;i<30;i++){await wait(30);tr.push(await ev(state));}await K.up('KeyW');await wait(600);const s=await ev(state);await shot('car_off');
+  return{ok:tr.some(t=>t.air&&t.y>.5)&&!s.air&&s.e===0&&Math.hypot(s.x-car.cx,s.z-car.cz)>1.2,end:s,fell:tr.filter(t=>t.air).length};});
+
+// 2. a 1.8 m test wall (a box mesh in worldGroup, 4 x 0.5 m) on open ground
+const wall=await ev(`(()=>{${OPEN}const P=player;for(let k=0;k<4000;k++){const a=k*2.399,r=8+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!open(x,z,4))continue;
+  const g=GY(x,z),m=new THREE.Mesh(new THREE.BoxGeometry(4,1.8,.5),new THREE.MeshLambertMaterial({color:0x9a8f80}));m.position.set(x,g+.9,z);m.name='test_wall';worldGroup.add(m);m.updateMatrixWorld();
+  return{x,z,g};}return null;})()`);
+await check('Space at a 1.8 m wall mantles onto it; walking along stays up; off the end is a fall',async()=>{
+  if(!wall)return{ok:false,why:'no spot'};
+  await place(wall.x,wall.z-.75,0);await wait(400);await shot('wall_0');await space();await wait(300);await shot('wall_1');await wait(300);await shot('wall_2');await wait(600);
+  const on=await ev(state);await shot('wall_3');
+  await ev(`player.h=Math.PI/2;camH=player.h;1`);const tr=[];await K.down('KeyW');for(let i=0;i<40;i++){await wait(30);tr.push(await ev(state));}await K.up('KeyW');await wait(700);
+  const off=await ev(state);await shot('wall_off');
+  const along=tr.filter(t=>t.x<wall.x+1.8);
+  return{ok:Math.abs(on.feet-wall.g-1.8)<.06&&Math.abs(on.z-wall.z)<.25&&along.length>5&&along.every(t=>Math.abs(t.feet-wall.g-1.8)<.06)&&tr.some(t=>t.air)&&!off.air&&off.e===0,on,off};});
+
+// 3. a real garden picket fence (no height in the collision data), open on both sides: Space vaults it
+const fence=await ev(`(()=>{${OPEN}const P=player,L=(world.hedgeSegs||[]).filter(s=>s[4]===1.25&&Math.hypot(s[2]-s[0],s[3]-s[1])>1);
+  L.sort((a,b)=>Math.hypot((a[0]+a[2])/2-P.x,(a[1]+a[3])/2-P.z)-Math.hypot((b[0]+b[2])/2-P.x,(b[1]+b[3])/2-P.z));
+  for(const s of L.slice(0,600)){const mx=(s[0]+s[2])/2,mz=(s[1]+s[3])/2,l=Math.hypot(s[2]-s[0],s[3]-s[1]),nx=-(s[3]-s[1])/l,nz=(s[2]-s[0])/l;
+    if(!open(mx+nx*1.8,mz+nz*1.8,.5)||!open(mx-nx*1.8,mz-nz*1.8,.5))continue;const y=cbG(mx+nx*1.2,mz+nz*1.2);clBake(mx,mz,y);
+    if(clF(mx+nx*.3,mz+nz*.3)>y+.3||clF(mx-nx*.3,mz-nz*.3)>y+.3)continue;const t=clFence(mx,mz,-nx,-nz,y);if(t>.9&&t<1.7)return{x:mx+nx*1.1,z:mz+nz*1.1,h:Math.atan2(-nx,-nz),mx,mz,nx,nz,top:t,street:world.street(mx,mz)};}
+  return null;})()`);
+await check('Space at a fence vaults it and lands on the far side',async()=>{
+  if(!fence)return{ok:false,why:'no fence'};
+  await place(fence.x,fence.z,fence.h);await wait(400);await shot('fence_0');await space();await wait(200);await shot('fence_1');await wait(200);await shot('fence_2');await wait(800);
+  const s=await ev(state);await shot('fence_3');const side=(s.x-fence.mx)*fence.nx+(s.z-fence.mz)*fence.nz;
+  return{ok:side<-.4&&!s.air&&!s.mv&&s.e<.05,side:+side.toFixed(2),...s,fence};});
+
+// 4. a low shed: a building no more than 2.4 m over the ground whose roof the field sees, approached square to its longest open edge
+const shed=await ev(`(()=>{${OPEN}const P=player,B=world.buildings.filter(b=>Math.hypot(b.mnx-P.x,b.mnz-P.z)<900).sort((a,b)=>Math.hypot(a.mnx-P.x,a.mnz-P.z)-Math.hypot(b.mnx-P.x,b.mnz-P.z));
+  for(const b of B){const p=b.pts;let g=1e9;for(const q of p)g=Math.min(g,GY(q[0],q[1]));if(b.top>2.5||b.top<1.6)continue;
+    for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<3)continue;let nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l;
+      const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;if(world.inBuilding(mx+nx*.3,mz+nz*.3)){nx=-nx;nz=-nz;}if(!open(mx+nx*1.5,mz+nz*1.5,.6))continue;
+      const y=cbG(mx+nx*.7,mz+nz*.7);clBake(mx,mz,y);const t=clF(mx-nx*.6,mz-nz*.6);if(!(t-y>1.4&&t-y<2.2))continue;
+      return{x:mx+nx*.7,z:mz+nz*.7,h:Math.atan2(-nx,-nz),mx,mz,nx,nz,roof:t-y,kind:b.kind,top:b.top,street:world.street(mx,mz)};}}return null;})()`);
+await check('Space at a low shed climbs onto its roof',async()=>{
+  if(!shed)return{ok:false,why:'no shed'};
+  await place(shed.x,shed.z,shed.h);await wait(400);await shot('shed_0');await space();await wait(300);await shot('shed_1');await wait(300);await shot('shed_2');await wait(800);
+  const s=await ev(state);await shot('shed_3');const inside=await ev(`!!world.inBuilding(${s.x},${s.z})`);
+  return{ok:inside&&s.e>1.4&&!s.air&&!s.mv,inside,...s,shed};});
+
+// 5. a running jump into the side of the test wall from 3 m grabs the ledge (body lift + reach)
+await check('a running jump at a wall grabs the ledge and climbs up',async()=>{
+  await place(wall.x,wall.z-3.4,0);await wait(400);await K.down('ShiftLeft');await K.down('KeyW');await wait(220);await space();
+  let grab=false;for(let i=0;i<30&&!grab;i++){await wait(20);grab=await ev('!!CLB.mv');}await K.up('KeyW');await K.up('ShiftLeft');await wait(1000);const s=await ev(state);
+  return{ok:grab&&Math.abs(s.feet-wall.g-1.8)<.06,grab,...s};});
+
+await check('Space in the open is a plain jump',async()=>{
+  await place(wall.x+6,wall.z,0);await wait(400);await space();await wait(150);const s=await ev(state);await wait(600);const e=await ev(state);
+  return{ok:s.air&&!s.mv&&!e.air&&e.e===0,mid:s,end:e};});
+
+await check('a bake costs a few ms',async()=>{const r=await ev(`(()=>{const t=[];for(let i=0;i<6;i++){const a=performance.now();clBake(player.x+i*13,player.z,GY(player.x,player.z));t.push(performance.now()-a);}return t.map(v=>+v.toFixed(1));})()`);
+  return{ok:Math.max(...r.slice(1))<25,ms:r};});
+console.log('errors',JSON.stringify(errs.slice(0,6)));
+await b.close();
+if(errs.length)fails++;
+if(fails){console.log('FAIL',fails);process.exit(1);}
+console.log('PASS');
