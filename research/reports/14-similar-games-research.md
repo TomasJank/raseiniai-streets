@@ -146,7 +146,7 @@ in `add_credits` and update that repo's `SOURCE.md`.
 Both games ran at a steady 60 fps (vsync), with the slowest 5% of frames at 16.7–16.8 ms, including Raseiniai while
 driving at 102 km/h. Sketchbook's world is one hand-built island of about 700 meshes with no traffic or crowds.
 Screenshots:
-`/private/tmp/claude-501/-Users-tomasjankauskas/81b3e3bf-e8a8-4de3-a70b-1aa557ee2bcc/scratchpad/cmp/compare.png`.
+`/tmp/scratch/cmp/compare.png`.
 
 Why it looks better, in order of how much it shows:
 1. Every surface has a tiled photo texture with grime on it. In Raseiniai the walls have textures (`tex`), but road,

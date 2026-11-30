@@ -38,7 +38,7 @@ have no defaults (see Tests).
   Instancing keeps a part at 76 B instead of ~200 B per triangle in the merged mesh.
 
 ## Numbers
-All on the final build (`build.sh` chain with this kit.js, page `/private/tmp/claude-501/defaults-agent/defaults.html`) against
+All on the final build (`build.sh` chain with this kit.js, page `/tmp/scratch/defaults/defaults.html`) against
 the same chain before (= v75, byte-identical to `work/build/v75.html`). Two builds are byte-identical.
 
 | | before | after | change |
@@ -59,7 +59,7 @@ windows, 4,929 front doors, 1,190 garage doors, 1,970 shed doors, 34,560 boards;
 
 ## Shots
 Same cameras, before (v75 chain) | after, in `research/prototypes/defaults/sheets/` (views `views_all.json`, made with
-`shots.mjs` and `pair.py`; raw frames in `/private/tmp/claude-501/defaults-agent/shotsF/`):
+`shots.mjs` and `pair.py`; raw frames in `/tmp/scratch/defaults/shotsF/`):
 - `vysniu.jpg`: Vyšnių g. at house5a (front-right, along the street, the drive side, c1580 next door), `vysniu_aerial.jpg`.
 - `vilniaus.jpg`: c2464 and c2463 (described, so only roof boards change) and the street at night (attic windows glow).
 - `maironio_vytauto.jpg`: Maironio c2707, c2713, Vytauto Didžiojo c3446, c3451 (owner-reviewed, described: boards only).

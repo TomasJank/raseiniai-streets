@@ -36,8 +36,8 @@ node:fs:3675
 
 TypeError [ERR_INVALID_ARG_TYPE]: The "src" argument must be of type string or an instance of Buffer or URL. Received undefined
     at Object.copyFileSync (node:fs:3675:5)
-    at built (file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_tex.mjs:10:54)
-    at file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_tex.mjs:11:10
+    at built (file:///tmp/scratch/agents/house5a/test_tex.mjs:10:54)
+    at file:///tmp/scratch/agents/house5a/test_tex.mjs:11:10
     at ModuleJob.run (node:internal/modules/esm/module_job:447:25)
     at async node:internal/modules/esm/loader:646:26
     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
@@ -52,7 +52,7 @@ node:fs:1652
 
 TypeError [ERR_INVALID_ARG_TYPE]: The "path" argument must be of type string or an instance of Buffer or URL. Received undefined
     at Object.mkdirSync (node:fs:1652:5)
-    at file:///private/tmp/claude-501/-Users-tomasjankauskas-Desktop-Projects-career-ops/769a9647-8e41-40c2-82dd-3e07e6d36892/scratchpad/agents/house5a/test_facades.mjs:6:52
+    at file:///tmp/scratch/agents/house5a/test_facades.mjs:6:52
     at ModuleJob.run (node:internal/modules/esm/module_job:447:25)
     at async node:internal/modules/esm/loader:646:26
     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
