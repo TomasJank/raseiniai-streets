@@ -85,3 +85,7 @@ research/mh/samples/ubc/
 research/mh/samples/ubc_outfits/
 research/mh/samples/
 research/mh/trial/ubc/
+!work/runtests.sh
+# live working notes: one local copy shared by all agents, never committed
+CLAIMS.md
+NOTES_ARCHIVE.md

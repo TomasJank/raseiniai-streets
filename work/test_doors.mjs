@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get CE(){return CE},get CARS4(){return CARS4},get DOORS(){return DOORS},
-get KEY(){return KEY},set tod(v){tod=v},THREE,enterExit,resetToRoad,renderer,scene,camera,ceAt,ceLoc,newCar,syncCar,dent,get fixCar(){return fixCar},get doorsFit(){return doorsFit},get doorSplit(){return doorSplit},
+get KEY(){return KEY},set tod(v){tod=v},THREE,enterExit,resetToRoad,renderer,scene,camera,ceAt,ceLoc,newCar,syncCar,get dent(){return dent},get fixCar(){return fixCar},get doorsFit(){return doorsFit},get doorSplit(){return doorSplit},
 get driverRunsOff(){return driverRunsOff},get cabField(){return cabField},get CAB_GLASSL(){return typeof CAB_GLASSL!=='undefined'?CAB_GLASSL:{}},get CAB_MASKGLASS(){return CAB_MASKGLASS},get ENV(){return ENV},get GY(){return GY},get gfxRender(){return gfxRender},get doorStep(){return doorStep},get cabBuild(){return cabBuild},get cabCards(){return cabCards},get CAB_PAL(){return CAB_PAL},get camera(){return camera},get PERF(){return PERF},walk,get pedPush(){return pedPush},get idmLead(){return idmLead},peds,grassMap,updateTraffic,
 steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(player.car,dt);else walk(dt);updateTraffic(dt);updatePeople(dt);if(each&&each(i))return i+1;}return n;},
 hideAll(){for(const q of peds){q.mode='hide';q.lead=null;}},
@@ -37,6 +37,9 @@ await p.waitForTimeout(1500);
 await p.evaluate(()=>{window.MYCAR=__t.player.car;__t.tod=13;__t.hideAll();});
 await p.keyboard.press('KeyM');await p.waitForTimeout(300);
 const fails=[];
+// see-through glass is a switch in doors.js (D.glass); its checks run only while it is on, glassOpaque while it is off
+const SEE=await p.evaluate(()=>{const T=__t,c=T.spawn('audi80'),g=!!T.doorsFit(c).glass;T.drop(c);T.home();return g;});
+if(!SEE)console.log('SKIP cabinThroughTheGlass glassNeverOnPaint sideWindowIsGlass glassSwitchInvisible: see-through glass is off for every car (doors.js D.glass=false)');
 const ONLY=process.env.ONLY&&process.env.ONLY.split(',');
 const check=async(name,fn,arg)=>{if(ONLY&&!ONLY.includes(name))return{ok:true};let r;try{r=await p.evaluate(fn,arg);}catch(e){r={ok:false,err:e.message.split('\n')[0]};}console.log(name,JSON.stringify(r));if(!r||!r.ok)fails.push(name);return r;};
 
@@ -135,13 +138,14 @@ await check('cabinEveryModel',()=>{const T=__t,bad=[],rows={};
   return{ok:!bad.length,bad,tris:rows};});
 
 // the player's car near the camera: glass-less body and a glass pass over a lit cabin; the cabin shows through the rear window
-await check('cabinThroughTheGlass',()=>{const T=__t,P=T.player,c=T.spawn('passat_b3');P.mode='car';P.car=c;T.CE.ph=null;const D=T.doorsFit(c),b=c.g.userData.body.children[0];
+await check(SEE?'cabinThroughTheGlass':'glassOpaque',see=>{const T=__t,P=T.player,c=T.spawn('passat_b3');P.mode='car';P.car=c;T.CE.ph=null;const D=T.doorsFit(c),b=c.g.userData.body.children[0];
   const f=Math.sin(c.h),g=Math.cos(c.h),y=c.g.position.y;T.camera.position.set(c.x-f*5.6,y+2.3,c.z-g*5.6);T.camera.lookAt(c.x+f*1.5,y+1,c.z+g*1.5);T.camera.updateMatrixWorld();T.steps(2);
   const r=T.renderer,rt=new T.THREE.WebGLRenderTarget(320,180),px=new Uint8Array(320*180*4),grab=()=>{r.setRenderTarget(rt);r.render(T.scene,T.camera);r.readRenderTargetPixels(rt,0,0,320,180,px);r.setRenderTarget(null);return px.slice();};
-  const on=grab();D.cabin.visible=false;const off=grab();D.cabin.visible=true;let d=0,sum=0;for(let i=0;i<px.length;i+=4)sum+=on[i];for(let i=0;i<px.length;i+=4)d+=Math.abs(on[i]-off[i])+Math.abs(on[i+1]-off[i+1])+Math.abs(on[i+2]-off[i+2])>24?1:0;
+  const cv=D.cabin.visible;D.cabin.visible=true;const on=grab();D.cabin.visible=false;const off=grab();D.cabin.visible=cv;let d=0,sum=0;for(let i=0;i<px.length;i+=4)sum+=on[i];for(let i=0;i<px.length;i+=4)d+=Math.abs(on[i]-off[i])+Math.abs(on[i+1]-off[i+1])+Math.abs(on[i+2]-off[i+2])>24?1:0;
   const glassless=D.on&&!b.layers.isEnabled(0)&&b.children.some(q=>q.material&&q.material.side===T.THREE.DoubleSide),overlays=[];c.g.traverse(q=>{if(q.isMesh&&q.renderOrder===1)overlays.push(q.material.transparent);});
   rt.dispose();P.car=window.MYCAR;T.home();T.drop(c);
-  return{ok:D.near&&D.cabin.visible&&glassless&&overlays.length===3&&overlays.every(Boolean)&&d>150,near:D.near,glassless,overlays,cabinPx:d,sum};});
+  if(!see)return{ok:!D.near&&!D.on&&!cv&&b.layers.isEnabled(0)&&!overlays.length&&d<20,near:D.near,on:D.on,cabinShown:cv,overlays,cabinPx:d};
+  return{ok:D.near&&D.cabin.visible&&glassless&&overlays.length===3&&overlays.every(Boolean)&&d>150,near:D.near,glassless,overlays,cabinPx:d,sum};},SEE);
 
 // the download's own interior replaces the built one once unpacked (desktop), with door cards in its colour
 await check('sourceInterior',()=>{const T=__t,rows={};let ok=true;
@@ -176,7 +180,7 @@ await check('underbodyClosed',()=>{const T=__t,TH=T.THREE,r=T.renderer,N=200,rt=
 // the glass pass never covers paint: silver and white cars near the camera (the glass on), whole and after three dents, seen from
 // the side, rear and front; B pixels (alpha in a render of the car alone with A writing depth only) against paint pixels (the paint
 // mask and a light texel, lighter than the glass's range on models whose mask covers the windows, drawn by A in a flat paint-id material), and none of that paint left undrawn by A itself
-await check('glassNeverOnPaint',()=>{const T=__t,TH=T.THREE,r=T.renderer,P=T.player,N=256,rt=new TH.WebGLRenderTarget(N,N),cam=new TH.PerspectiveCamera(50,1,.1,30),rows={},bad=[];
+if(SEE)await check('glassNeverOnPaint',()=>{const T=__t,TH=T.THREE,r=T.renderer,P=T.player,N=256,rt=new TH.WebGLRenderTarget(N,N),cam=new TH.PerspectiveCamera(50,1,.1,30),rows={},bad=[];
   const grab=c=>{r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(c.g,cam);const px=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,px);r.setRenderTarget(null);return px;};
   const cc=new TH.Color(),ca=r.getClearAlpha();r.getClearColor(cc);
   for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w124',0xb7bbbf],['e46_roh',0xe6e6e1],['primera',0xb7bbbf],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
@@ -207,7 +211,7 @@ for(const k of['accord7','audi80','p406']){
       v.set(0,B.yb+.18,D.z0+.25).applyMatrix4(b.matrixWorld).project(T.camera);const x=Math.round((v.x+1)/2*cv.width),y=Math.round((v.y+1)/2*cv.height);
       if(x>3&&y>3&&x<cv.width-4&&y<cv.height-4){gl.readPixels(x-3,y-3,7,7,gl.RGBA,gl.UNSIGNED_BYTE,px);let L=0;for(let i=0;i<px.length;i+=4)L+=px[i]*.3+px[i+1]*.59+px[i+2]*.11;lum.push(L/49);}
       if(++n<60)requestAnimationFrame(tick);else{const flips=st.filter((q,i)=>i&&q!==st[i-1]).length,jumps=lum.filter((q,i)=>i&&Math.abs(q-lum[i-1])>25).length;
-        res({ok:!flips&&!jumps&&D.on,flips,jumps,on:D.on,frames:n,lum:[Math.min(...lum),Math.max(...lum)].map(Math.round),state:st[0]});}};
+        res({ok:!flips&&!jumps&&D.on===!!D.glass,flips,jumps,on:D.on,frames:n,lum:[Math.min(...lum),Math.max(...lum)].map(Math.round),state:st[0]});}};
     requestAnimationFrame(()=>requestAnimationFrame(tick));}));
   await p.evaluate(()=>{const T=__t,P=T.player;P.car=window.MYCAR;T.home();T.drop(window.__fc);});}
 await p.keyboard.press('KeyM');await p.waitForTimeout(300);
@@ -261,7 +265,7 @@ await check('cabinHiddenByShell',()=>{const T=__t,TH=T.THREE,r=T.renderer,W=400,
 // A3: the side window of the driver's door, seen from the side near the car: the share of its outline (the door's window region, 6-7 cm
 // in, 25 cm behind its slanted front edge: the mirror's sail) where the glass pass draws; the Sprinter's door region reaches past its
 // window's rear edge (the pillar's trim takes the lower rear quarter of the outline), 70% there (A writes depth only, the cabin hidden); at least 90% on every model
-await check('sideWindowIsGlass',()=>{const T=__t,TH=T.THREE,r=T.renderer,W=320,H=240,rt=new TH.WebGLRenderTarget(W,H),cam=new TH.PerspectiveCamera(50,W/H,.05,80),rows={},bad=[];
+if(SEE)await check('sideWindowIsGlass',()=>{const T=__t,TH=T.THREE,r=T.renderer,W=320,H=240,rt=new TH.WebGLRenderTarget(W,H),cam=new TH.PerspectiveCamera(50,W/H,.05,80),rows={},bad=[];
   const cc=new TH.Color(),ca=r.getClearAlpha();r.getClearColor(cc);
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const c=T.spawn(F.key),D=T.doorsFit(c);T.steps(2);const b=c.g.userData.body.children[0],B=D.box;
     const yb=B.yb+.07,yt=B.y1-.06,a=(B.zF-B.zT)/(B.y1-B.yb),p=(B.zBt-B.zB)/(B.y1-B.y0),fz=y=>B.zF-a*(y-B.yb)-.25,rz=y=>B.zB+p*(y-B.y0)+.06;
@@ -292,7 +296,7 @@ await check('doorRegionClean',()=>{const T=__t,bad=[],rows={};
 // A5: no visible switch to the plain body: at the switch-off (34 m) and switch-on (30 m) distances the near look and the plain body
 // differ in under 1.5% of the car's pixels (same camera; a pair 0.6 m apart also moves every edge), and 12 frames from 40 m to 15 m (zoomed to keep the car's size) never change by 2% more from one to the next than
 // the plain body does
-await check('glassSwitchInvisible',()=>{const T=__t,bad=[],rows={},cam=T.camera,cv=document.createElement('canvas'),x2=cv.getContext('2d',{willReadFrequently:true}),f0=cam.fov;
+if(SEE)await check('glassSwitchInvisible',()=>{const T=__t,bad=[],rows={},cam=T.camera,cv=document.createElement('canvas'),x2=cv.getContext('2d',{willReadFrequently:true}),f0=cam.fov;
   for(const k of['audi80','w210','primera']){const c=T.spawn(k),f=Math.sin(c.h+.8),g=Math.cos(c.h+.8),y0=T.GY(c.x,c.z);T.doorsFit(c);
     const at=d=>{cam.position.set(c.x+f*d,y0+1.6,c.z+g*d);cam.lookAt(c.x,y0+.8,c.z);cam.fov=8*30/d;cam.updateProjectionMatrix();cam.updateMatrixWorld();T.doorStep(c,.016);};
     const px=()=>{T.gfxRender();T.gfxRender();const e=T.renderer.domElement;cv.width=e.width>>1;cv.height=e.height>>1;x2.drawImage(e,0,0,cv.width,cv.height);return x2.getImageData(0,0,cv.width,cv.height).data;};

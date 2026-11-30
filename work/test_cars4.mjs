@@ -97,7 +97,8 @@ await check('stealCars4Car',()=>{const T=__t,c=T.world.cars.find(q=>q.ai&&q.g.us
   return{ok:T.player.car===c&&T.player.mode==='car',key:c.g.userData.car2.key};});
 
 // a detailed car near the camera draws its wheels from its close-up instances (instHi)
-await check('wheelsTurnAndSteer',()=>{const T=__t,c=T.player.car;T.resetToRoad();c.speed=0;c.steer=0;T.syncCar(c);const W=c.g.userData.wheels,x0=W.map(w=>w.rotation.x);
+// the car stolen above may have been over 400 m away, where perf.js hides traffic; the frame pass that shows the player's car does not run here
+await check('wheelsTurnAndSteer',()=>{const T=__t,c=T.player.car;T.resetToRoad();c.g.visible=true;c.speed=0;c.steer=0;T.syncCar(c);const W=c.g.userData.wheels,x0=W.map(w=>w.rotation.x);
   c.x+=Math.sin(c.h);c.z+=Math.cos(c.h);T.syncCar(c);const d=W.map((w,i)=>+(w.rotation.x-x0[i]).toFixed(3));const y0=W.map(w=>w.rotation.y);c.steer=1;T.syncCar(c);
   const st=W.map((w,i)=>+(w.rotation.y-y0[i]).toFixed(3));c.steer=0;T.syncCar(c);const y=T.GY(c.x,c.z);T.camera.position.set(c.x+5,y+2,c.z+5);T.camera.lookAt(c.x,y+.5,c.z);T.camera.updateMatrixWorld();T.renderer.render(T.scene,T.camera);const F=c.g.userData.car2;
   return{ok:W.length===4&&d.every(v=>Math.abs(Math.abs(v)-1/.3)<.01)&&st.filter(v=>Math.abs(v-.28)<1e-3).length===2&&F.inst.count+(F.instHi?F.instHi.count:0)>=4,spinPerMetre:d,steer:st,wheelInstances:F.inst.count+(F.instHi?F.instHi.count:0)};});

@@ -17,7 +17,7 @@ look(i,age){return randomLook(i,age)},
 steps(n,dt=.033){for(let i=0;i<n;i++)updatePeople(dt);},
 hideAll(keep){for(const q of peds)if(!keep.includes(q)){q.mode='hide';q.lead=null;}},
 // a child is hidden the moment it has no adult in charge: every subject gets one that goes where it goes
-put(q,d,side=0){Object.assign(q,{mode:'idle',timer:999,lead:null,pair:null,grp:null,seat:null,react:0,nerv:0,hp:null,ko:0,fall:0,hop:0,gait:0,dest:null,seen:1e9,pr:.9,
+put(q,d,side=0){Object.assign(q,{mode:'idle',timer:999,lead:null,pair:null,grp:null,seat:null,react:0,nerv:0,hp:null,ko:0,fall:0,hop:0,gait:0,yaw:0,dest:null,seen:1e9,pr:.9,
   guard:{mode:'idle',look:{age:'adult'},get x(){return q.x},get z(){return q.z}}});
   const f=player.h,rx=Math.cos(f),rz=-Math.sin(f);q.x=player.x+Math.sin(f)*d+rx*side;q.z=player.z+Math.cos(f)*d+rz*side;q.h=f+Math.PI;return q;},
 FOV:3.2,
@@ -49,6 +49,8 @@ const p = await b.newPage({viewport: {width: 560, height: 800}});
 const errs = [];
 p.on('pageerror', e => errs.push(e.message));
 p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning' && /MakeHuman|characters/.test(m.text())) && !/fonts|ERR_/.test(m.text())) errs.push(m.text().slice(0, 300)); });
+// unpinned, perf3's CPU tier decides whether the near body shows at 58 m
+await p.addInitScript('window.__GFX={level:0};');
 await p.goto('file://' + page, {timeout: 300000});
 await p.waitForFunction(() => window.__t && __t.world && __t.world.cars.length, null, {timeout: 180000});
 const fails = [];

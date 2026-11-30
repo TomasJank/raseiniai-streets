@@ -10,7 +10,7 @@ const dir=new URL('.',import.meta.url).pathname,out=shotArg||dir+'shots_cars2/';
 const o='function drawMini(){';
 let h=fs.readFileSync(file,'utf8');if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={enterExit,camera,get GY(){return GY},get heat(){return heat},set heat(v){heat=v},set paused(v){mapOpen=v},set sinkS(v){sinkS=v},get world(){return world},get player(){return player},get CARS2(){return CARS2},get PARKED(){return PARKED},get LOT_GEOS(){return LOT_GEOS},get smoke(){return smoke},
-get cops(){return cops},get drv(){return drv},get ENV(){return ENV},KEY,driveCar,syncCar,resetToRoad,makeCarMesh,makeCop,dent,fixCar,breakLamps,kick,fumes,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
+get cops(){return cops},get drv(){return drv},get ENV(){return ENV},KEY,driveCar,syncCar,resetToRoad,makeCarMesh,makeCop,get dent(){return dent},get fixCar(){return fixCar},breakLamps,kick,fumes,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
 step(n,dt=.033,each){for(let i=0;i<n&&player.car;i++){driveCar(player.car,dt);if(each)each(i);}},
 render(){renderer.render(scene,camera);},
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();const f=scene.fog;scene.fog=null;renderer.render(scene,camera);scene.fog=f;return renderer.domElement.toDataURL('image/png');}};`;
