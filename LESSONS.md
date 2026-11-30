@@ -27,7 +27,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 ## 3. Build from your own snapshot, not the shared working tree
 - **Rule:** use a git worktree per agent (or `git archive HEAD pipeline` into your scratch folder and copy your own files in), and compare against a build of that same snapshot.
 - **Why:** other agents edit `pipeline/` while you build, so their half-done changes land in your out.html. A QA diff blamed the terrain change for house windows another agent was rewriting.
-- **Check:** HEAD with your files left out should reproduce `work/build/vNN.html` byte for byte. Link `research/`, `refs/` and `work/voice` into the snapshot, or the build tries to fetch assets and TTS.
+- **Check:** HEAD with your files left out should reproduce `work/build/vNN.html` byte for byte. Link `research/`, `refs/` and `work/voice` into the snapshot, or the build tries to fetch assets and TTS. Since the landmark registry step (`lmreg`, 2026-11-30) HEAD's build no longer equals `work/build/v90.html`: about 50 lines of landmark code differ, the world is the same mesh for mesh; until v91 is saved, compare against a build of the commit you started from.
 
 ## 4. Debugging order (the car-body bug took three wrong theories before this)
 1. **Reproduce the user's exact path** (walk up, E, drive), not a shortcut. A shortcut (`takePark` instead of E) gave a different bug.
@@ -69,6 +69,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_carentry`: `headUnderRoof` (a sample sits on the zone edge, about 1.05 m to the side). Failed 1 of 2.
 - `test_trees5`: "same tree near and far ... 1440p" (IoU 0.829). Failed 1 of 2.
 - `test_kit`: `cost` (`meshesAdded` 0 instead of 1). Failed 1 of 2.
+- `test_houseshade` (not in the runner; run by hand on the chain cut after `houseshade` against the chain cut after `slim`): "same draw calls, triangles..." (140971 against 146603 triangles) and "level 5: wall foot darker". Failed 1 of 3 on the v90 chain.
 - Seen once on 2026-11-29, not since: `test_carentry` `throttleCancelsLatch`, `test_cars4` `vanCollidesAlongItsLength`.
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
@@ -77,6 +78,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_ground`: the two "rendered ground within 35% of the map colour" checks (same on v89).
 - `test_mhchars`: `topColourMatches`, `legColourMatches`: far and near bodies differ in colour (same on v89 once the level is pinned).
 - `test_kit`: `partsOnTheRightWall` since v90's "no windows in the ground" rule (the v89 chain passes 14 of 14).
+- `test_objects` (not in the runner): "nothing in buildings, roads or lots; ground things on the ground; wall things on their wall": air conditioners and barrels sit 4 to 5 cm low, same on v90 and after `lmreg`.
 - `test_cars2` is skipped by the runner: six checks read cars2 internals that cars3/cars4 replaced.
 
 **What the runner supplies**
