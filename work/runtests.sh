@@ -40,6 +40,7 @@ run(){
     /^SKIP /{skip=skip "\n    " $0;next}
     /^[A-Za-z0-9_]+ \{"ok":(true|false)/{if($2~/^\{"ok":true/)bp++;else{bf++;bn=bn"; "$1}next}
     /^[A-Za-z0-9_]+ (ok|FAIL)( |$)/{if($2=="ok")bp++;else{bf++;bn=bn"; "$1}next}
+    /^\{"check":"/{c=substr($0,11);k=index(c,"\",\"ok\":");if(substr(c,k+7,4)=="true")bp++;else{bf++;bn=bn"; "nm(substr(c,1,k-1))}next}
     /^PASS ./{ap++;next}
     # a closing "FAIL name name" line repeats checks already counted
     /^FAIL ./{for(i=2;i<=NF&&($i in seen);i++);if(i>NF)next;seen[$2];af++;an=an"; "nm(substr($0,6));next}
