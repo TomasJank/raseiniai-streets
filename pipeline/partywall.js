@@ -3,13 +3,15 @@
 // styled wall triangles it drew are clipped in atlas space: in each window bay (u) any of 3 points across the window .8 m outside the
 // wall inside another footprint or another part of the same building (so gaps under .6 m count), the storeys whose window the roof
 // there reaches take the blank tiles (facades2 mask, sty+16); storeys above keep their windows, so no window is half hidden.
-// Pieces stay in the building's own vertex range, so tex, slim,
+// The same cut drops windows the ground reaches: a bay whose ground (15 cm out, highest of 3 points across the window) is less than
+// .1 m under a row's sill loses that row and the ones below (sty + 32 x rows, decoded in facades2's shader line); the wall keeps its
+// datum, so rows stay level. Pieces stay in the building's own vertex range, so tex, slim,
 // kit and defaults see them as theirs.
 // window.__PW=false turns it off; 'count' finds the neighbours but changes nothing.
 const PTW={on:window.__PW!==false,clip:window.__PW!=='count',grid:new Map(),recs:[],walls:[],kit:[],cells:0,tris:0,ms:0,B:null};
 const pwKey=(i,j)=>i*65536+j;
 function pwPre(ways,P,inBox){
-  PTW.grid.clear();PTW.recs=[];PTW.walls=[];PTW.kit=[];PTW.cells=0;PTW.tris=0;
+  PTW.grid.clear();PTW.recs=[];PTW.walls=[];PTW.kit=[];PTW.cells=0;PTW.tris=0;PTW.dropped=0;
   if(!PTW.on)return;const t0=performance.now();
   for(const w of ways){
     const t=w.tags;if(!t.building||t.building==='no'||!(w.refs.length>3&&w.refs[0]===w.refs[w.refs.length-1]))continue;
@@ -19,7 +21,7 @@ function pwPre(ways,P,inBox){
     const specs=t.parts?t.parts.map(q=>{const pp=q[0].map(P);return[pp,buildingSpec({id:w.id,tags:Object.assign({},t,{roof:q.slice(1)})},pp,area)];}):[[pts,buildingSpec(w,pts,area)]];
     for(const [pp,s] of specs){
       if(s.roofOnly)continue;
-      const y0=(glo+ghi)/2,r={id:w.id,kind:s.kind,p:pp,h:y0+(s.tops?Math.min(...s.tops):s.h),rh:0};
+      const y0=(glo+ghi)/2;s.yb=glo-.3;s.y0=y0;s.gw=gwOf(pts);f2Lift(s);const r={id:w.id,kind:s.kind,p:pp,h:y0+(s.tops?Math.min(...s.tops):s.h),rh:0};
       if(s.pitched&&pp.length===4&&!s.tops){
         if(s.front)s.front=P(s.front);
         const [a,b,c,d]=pitchOrder(polyArea(pp)>0?pp.slice().reverse():pp,s),half=Math.hypot(c[0]-b[0],c[1]-b[1])/2,run=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -65,40 +67,43 @@ function pwClip(B,n0,id){
       if(!lo||s<S(lo)-1e-3||Math.abs(s-S(lo))<1e-3&&P[i*3+1]>P[lo*3+1])lo=i;if(!hi||s>S(hi)+1e-3||Math.abs(s-S(hi))<1e-3&&P[i*3+1]>P[hi*3+1])hi=i;}
     const s0=S(lo),s1=S(hi);if(s1-s0<1||Math.abs(U[hi*2]-U[lo*2])<1e-3||v1<.5)continue;
     const ul=U[lo*2],du=(U[hi*2]-ul)/(s1-s0),uOf=s=>ul+(s-s0)*du,sOf=u=>s0+(u-ul)/du;
-    const ua=Math.min(uOf(s0),uOf(s1)),ub=Math.max(uOf(s0),uOf(s1)),runs=[];let Hm=-Infinity;
+    const ua=Math.min(uOf(s0),uOf(s1)),ub=Math.max(uOf(s0),uOf(s1)),runs=[],dv=(v1-v0)/Math.max(yt-yb,.1),sf=F2_SILL[B.sty[g.tris[0]]%16];let Hm=-Infinity;
     for(let j=Math.floor(ua+1e-4);j<ub-1e-4;j++){
       const sa=clamp(Math.min(sOf(j),sOf(j+1)),s0,s1),sb=clamp(Math.max(sOf(j),sOf(j+1)),s0,s1);if(sb-sa<.4)continue;
-      const H=[];for(const f of [.22,.5,.78]){const s=sa+(sb-sa)*f,x=-g.nz*s+g.nx*g.d,z=g.nx*s+g.nz*g.d,y=pwTop(x+g.nx*.8,z+g.nz*.8,id,x-g.nx*.3,z-g.nz*.3);if(y>yb+.5)H.push(y);}
-      if(!H.length)continue;
-      const h=Math.max(...H),dv=(v1-v0)/Math.max(yt-yb,.1),k=Math.min(Math.ceil(v1-1e-3),Math.ceil(v0+(h-yb)*dv-.2-.1*dv));
-      if(k<=0)continue;Hm=Math.max(Hm,h);const q=runs[runs.length-1];
-      if(q&&q.u1===j&&q.k===k)q.u1=j+1;else runs.push({u0:j,u1:j+1,k});}
+      // gm: the highest ground across the window, 15 cm out; kg: rows whose sill is not .1 m clear of it (their windows are dropped)
+      const H=[];let gm=-Infinity;for(const f of [.22,.5,.78]){const s=sa+(sb-sa)*f,x=-g.nz*s+g.nx*g.d,z=g.nx*s+g.nz*g.d,y=pwTop(x+g.nx*.8,z+g.nz*.8,id,x-g.nx*.3,z-g.nz*.3);if(y>yb+.5)H.push(y);
+        gm=Math.max(gm,GY(x+g.nx*.15,z+g.nz*.15));}
+      let kg=0;if(sf!=null)while(kg<Math.ceil(v1-1e-3)&&yb+(kg+sf-v0)/dv<gm+.1)kg++;
+      const h=H.length?Math.max(...H):-Infinity,k=H.length?Math.max(0,Math.min(Math.ceil(v1-1e-3),Math.ceil(v0+(h-yb)*dv-.2-.1*dv))):0;
+      if(k<=0&&kg<=0)continue;if(k>0)Hm=Math.max(Hm,h);const q=runs[runs.length-1];
+      if(q&&q.u1===j&&q.k===k&&q.g===kg)q.u1=j+1;else runs.push({u0:j,u1:j+1,k,g:kg});}
     if(!runs.length)continue;
-    const cuts=[...new Set(runs.flatMap(q=>[q.u0,q.u1]))].sort((a,b)=>a-b),kAt=u=>{const q=runs.find(q=>u>q.u0&&u<q.u1);return q?q.k:0;};
+    const cuts=[...new Set(runs.flatMap(q=>[q.u0,q.u1]))].sort((a,b)=>a-b),kAt=u=>runs.find(q=>u>q.u0&&u<q.u1)||{k:0,g:0};
     for(const t of g.tris){
       let rest=[0,1,2].map(i=>({x:P[(t+i)*3],y:P[(t+i)*3+1],z:P[(t+i)*3+2],u:U[(t+i)*2],v:U[(t+i)*2+1]}));const out=[];let lastU=-Infinity;
       for(const c of [...cuts,Infinity]){if(!rest)break;
         const piece=c===Infinity?rest:pwCut(rest,'u',c,1);rest=c===Infinity?null:pwCut(rest,'u',c,-1);
-        if(piece){const k=kAt((Math.max(lastU,Math.min(...piece.map(q=>q.u)))+Math.min(c,Math.max(...piece.map(q=>q.u))))/2);
-          if(k>0){const a=pwCut(piece,'v',k,1),b=pwCut(piece,'v',k,-1);if(a)out.push([a,16]);if(b)out.push([b,0]);}else out.push([piece,0]);}
+        if(piece){const {k,g:kg}=kAt((Math.max(lastU,Math.min(...piece.map(q=>q.u)))+Math.min(c,Math.max(...piece.map(q=>q.u))))/2);
+          if(k>0){const a=pwCut(piece,'v',k,1),b=pwCut(piece,'v',k,-1);if(a)out.push([a,16,kg]);if(b)out.push([b,0,kg]);}else out.push([piece,0,kg]);}
         lastU=c;}
-      if(!out.some(q=>q[1]))continue;
+      if(!out.some(q=>q[1]||q[2]))continue;
       const st=B.sty[t],col=B.col.slice(t*3,t*3+3),nor=B.nor.slice(t*3,t*3+3),tx=B.tx&&B.tx[t];let tn=null;
       for(let k=B.tr.length-5;k>=0&&B.tr[k]>=n0;k-=5)if(B.tr[k]===t){tn=B.tr.slice(k+1,k+5);break;}
       let first=true;
-      for(const [poly,bl] of out)for(let i=1;i<poly.length-1;i++){
+      for(const [poly,bl,kg] of out)for(let i=1;i<poly.length-1;i++){
         const T=[poly[0],poly[i],poly[i+1]],ux=T[1].x-T[0].x,uy=T[1].y-T[0].y,uz=T[1].z-T[0].z,wx=T[2].x-T[0].x,wy=T[2].y-T[0].y,wz=T[2].z-T[0].z;
         if(Math.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx)<1e-5)continue;
         const at=first?t:B.pos.length/3;
-        T.forEach((q,j)=>{const o=at+j;P[o*3]=q.x;P[o*3+1]=q.y;P[o*3+2]=q.z;U[o*2]=q.u;U[o*2+1]=q.v;B.sty[o]=st+bl;
+        T.forEach((q,j)=>{const o=at+j;P[o*3]=q.x;P[o*3+1]=q.y;P[o*3+2]=q.z;U[o*2]=q.u;U[o*2+1]=q.v;B.sty[o]=st%32+32*Math.max(Math.floor(st/32),kg)+bl;
           if(!first){B.col.push(...col);B.nor.push(...nor);if(tx!=null)B.tx[o]=tx;}});
         if(!first){PTW.tris++;if(tn)B.tr.push(at,...tn);}
         first=false;}
     }
+    PTW.dropped=(PTW.dropped||0)+runs.reduce((a,q)=>a+(q.u1-q.u0)*q.g,0);if(!runs.some(q=>q.k>0))continue;
     let cells=0;for(const q of runs)cells+=(q.u1-q.u0)*Math.min(q.k,Math.round(v1));PTW.cells+=cells;
-    const sm=(s0+s1)/2,big=runs.reduce((a,b)=>b.u1-b.u0>a.u1-a.u0?b:a),sc=sOf((big.u0+big.u1)/2);
+    const sm=(s0+s1)/2,big=runs.filter(q=>q.k>0).reduce((a,b)=>b.u1-b.u0>a.u1-a.u0?b:a),sc=sOf((big.u0+big.u1)/2);
     PTW.walls.push({id,x:-g.nz*sm+g.nx*g.d,z:g.nx*sm+g.nz*g.d,at:[-g.nz*sc+g.nx*g.d,g.nx*sc+g.nz*g.d],nx:g.nx,nz:g.nz,L:+(s1-s0).toFixed(1),yb:+yb.toFixed(2),H:+Hm.toFixed(2),
-      runs:runs.map(q=>[q.u0,q.u1,q.k]),cells,kit:!!(id&&typeof KIT!=='undefined'&&KIT[id])});
+      runs:runs.filter(q=>q.k>0).map(q=>[q.u0,q.u1,q.k]),cells,kit:!!(id&&typeof KIT!=='undefined'&&KIT[id])});
   }
 }
 // attic windows (defaults) and other single-cell window quads added once a house is whole: blank when the neighbour's roof reaches

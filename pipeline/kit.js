@@ -3,7 +3,7 @@
 // Large parts (extensions, closed porches, porch roofs, balconies, dormers, cross gables) go into the merged building mesh and cast
 // shadows; small ones (window and door panels, steps, plinth, chimneys, shutters) into one extra mesh without shadows.
 // A window is a patch of the facade atlas: the wall it sits on loses its automatic windows (the facades2 face mask).
-const KIT_S={pos:[],col:[],nor:[],uv:[],sty:[],tr:[],tx:[],cs:-1,tn:NOTONE},KIT_WARN=[],KIT_LOOKW=new Set(),KIT_DONE=new Set(),KIT_PI=new Map();let kitWarned=false,KIT_TREES=0;
+const KIT_N={};const KIT_S={pos:[],col:[],nor:[],uv:[],sty:[],tr:[],tx:[],cs:-1,tn:NOTONE},KIT_WARN=[],KIT_LOOKW=new Set(),KIT_DONE=new Set(),KIT_PI=new Map();let kitWarned=false,KIT_TREES=0;
 const KIT_DOOR={single:[.95,2.1,[.36,.23,.15]],double:[1.5,2.1,[.36,.23,.15]],glass:[1.0,2.15,[.26,.32,.38]],garage:[2.6,2.15,[.8,.8,.78]]};
 const KIT_SHAPE={normal:1,wide:1.7,narrow:.7},KIT_EXT_STY=['plaster','brick','silicate','plank','panel','corrugated','sheet','none'];
 const kitN=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,kitC=v=>Array.isArray(v)&&v.length===3&&v.every(x=>kitN(x,0,1));
@@ -108,6 +108,10 @@ function kitHouse(B,P,s,K,prev,rev,R,EG,RE,OF,XE,PT){
   // one: the wall has one storey; on a house without winSize its windows take the one-storey size (winK, facades2.js), as the automatic ones do
   const stWin=(F,sm,j,k,ya,fh,ww,o,one)=>{const oo=F.off?F.off(sm):0,Q=spanAt(o.ii,sm),c=o.col||(Q&&Q.col)||wcol(ya),tx=o.tx??(Q&&Q.sty?TI[Q.sty]:wm),st=o.sty??sty;
     let y0=ya+fh*.2,y1=ya+fh*.8;const wk=one&&o.z==null&&!o.band&&(s.kind==='house'||s.kind==='shed')&&K.winSize==null?winK(st,ww/.6,fh):null;
+    // a window whose sill the ground reaches (highest of 3 points across it, 15 cm out, within .1 m) is not drawn: on a slope the
+    // described row would sit in the ground
+    const sill=wk?ya+fh*(1-wk[2][3]/128):o.band?ya+.1:o.z!=null?ya+fh*(.55-.35*o.z):ya+fh*(F2_SILL[st]??.2);
+    if([-.45,0,.45].some(d=>{const p=F.P(sm+d*ww,.15+oo,0);return GY(p[0],p[2])>sill-.1;})){KIT_N.sunk=(KIT_N.sunk||0)+1;return;}
     if(wk){const [kx,ky,q]=wk,a=q[0]/128,b=q[1]/128,yb0=1-q[3]/128,yt=1-q[2]/128,bw=ww/.6;y0=ya+fh*yb0;y1=y0+fh*(yt-yb0)/ky;ww/=kx;
       kitWin(F,sm+((a+b)/2-.5)*bw,(b-a)*bw/kx,y0,y1,a,b,k+yb0,k+yt,st,c,tx,j,F.off?.03+oo:undefined);}
     else if(o.z==null&&!o.band)kitWin(F,sm,ww,ya,ya+fh,.2,.8,k,k+.999,st,c,tx,j,F.off?.03+oo:undefined);

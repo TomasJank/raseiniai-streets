@@ -71,3 +71,33 @@ and slop-newyork (MIT), nothing copied; list as inspiration if the credits page 
 - The club's buildings are skipped by containment of their sign points, so Norfa no longer gets a second sign. 13 signs
   placed (Lafa pizza now gets one). Windows are texture-based, so the clearance is by height only; it is not checked per bay.
 - Re-shot all six views; test_shopsigns PASS.
+
+## Placement rewrite after the owner's "labels are off" report (2026-11-28)
+Audit of v89 (`work/shopsigns2/audit.mjs`, page-side checks in `work/shopsigns_audit.js`): 12 of the 13 signs were bad. Reasons
+counted: sign inside the window rows (12), overhang of a wall end (6), overlapping a balcony, fascia or awning (3), floating
+15 to 25 cm off the wall (3), above the roofline (2), on a side wall (2). Worst ten in v89: Benu c3512 (on a balcony row, 33 m wall,
+sunk 0.84 m into balcony parapets), Dubysa c948 (inside the shop fascia), Skuba c758 (24 cm off the wall, side wall),
+IKI Cento c2929 (above the roofline, 6.6 m on a 2.4 m storey), Kebabai c7195 (above the roofline, floating), Picasa Pizza c2957,
+Benu c2932, Varle c2658, Bite c2220, Lafa pizza c2182 (all over windows).
+The grey boxes beside Benu are balconies from the c3512 kit description (`balc`, floors 1 and 2) and the fascia boxes from
+the base shop code, not signs; they sit on the wall as modelled.
+
+Rules now (`ssBuild`, `ssScan` in `pipeline/shopsigns.js`):
+- the building is the one the OSM point is in, else the nearest outline; no jumping to a neighbour; skipped landmarks stay skipped.
+- of its walls (at least 3 m, free in front) the two facing the nearest road best are tried (road grid, 2 m in front of the wall).
+- the storey grid is the one the facades use (`yb`, wall top, `round(h/3)` storeys, windows from .2 to .8 of a storey). The sign
+  goes in the band between window rows, centred on the first floor line, or just under the wall top on a one-storey shop.
+- one pass over the town's merged triangles and the `fx_*` shop details finds what stands more than 10 cm proud of each wall
+  (balconies, porches, awnings, fascias, poles); the sign slides along the wall from the door (kit `door` entry) or the OSM
+  point to the nearest clear span, with 30 cm margin from the wall ends, shrinking by 15% up to four times, else the next band, the
+  next wall, else it is dropped. Kit doors are keep-out columns below the door head.
+- a sign is flush: the wall plane is read from the wall's own triangles (median over the sign area, +6 cm), and on a shop with a
+  fascia it is mounted on the fascia front (+4 cm), clipped to the wall top.
+- the sign needs wall behind it (13 of 15 sample points on a wall face), so it can never hang past a corner.
+- built after `landmarks2` (the shop details exist by then).
+After: 13 signs, 0 bad by the same audit (raycast 5x3 samples per sign: all within +3 to +8 cm of the wall). Dropped: the second
+Kebabai (c7195, too short to hold a sign inside the fascia/roofline) and Varle (no clear span within 4 m of the ground on its road
+walls); Norfa and the club buildings stay skipped. Cost: `ssBuild` 82 ms once per world build (the triangle pass), render +0 ms.
+Shots: `work/shopsigns2/shots/<name>_before.png` (v89) and `_after.png` (same camera), `shots_own/` (camera on the new sign),
+`cmp/worst4.png`. Limit: window rows are placed by the storey grid, not read from the textures, so a house whose windows
+follow another rhythm can still touch a sill; the test measures the grid, the raycast and the corners.

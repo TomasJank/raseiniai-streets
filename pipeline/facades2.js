@@ -23,17 +23,18 @@ const WIN_GLSL=(()=>{const n=v=>v.toFixed(5);let s='';
       float c=(wb.x+wb.y)*.5;vec2 a=wb.xz,b=wb.yw,a2=vec2(c-(c-a.x)/k.x,a.y),b2=vec2(c+(b.x-c)/k.x,a.y+(b.y-a.y)/k.y),i0=step(a2,f),i1=step(b2,f);
       vec2 g=mix(mix(f*a/a2,a+(f-a2)*(b-a)/(b2-a2),i0),b+(f-b2)*(1.-b)/(1.-b2),i1);
       auv=vec2((ws+g.x)*sc.x,((vMapUv.y<1.?2.:3.)+g.y)*sc.y);sc*=mix(mix(a/a2,(b-a)/(b2-a2),i0),(1.-b)/(1.-b2),i1);}}`;})();
-// window rows start at the building's baseline yw, not at the wall foot: raised (at most .6 m, storeys kept 2.05 m or more) so the
-// ground row's window box bottom (sill) clears the highest ground along the outline (gw) by .25 m; rows are level round the house and
-// the plinth band (v < 0 in the shader) takes up the slope. Where a wall's own ground still covers a row's sill, that wall's lowest
-// rows are blank (f2Drop, sent to the shader as sty + 32 x rows; only rows whose sill is under GY, as the rendered ground is coarser).
-// F2_SILL: the box bottom as a share of the storey, per window style. Kit houses keep their rows.
+// window rows start at the building's baseline yw, not at the wall foot: raised so the ground row's window box bottom (sill) clears the
+// highest ground along the outline (gw) by .4 m, at most 2.4 m; rows are level round the house and the downhill side shows a socle
+// (v < 0 in the shader). The storey count stays what the wall from its foot gives; where the raise would squeeze storeys under 2.6 m
+// the building is lifted by the shortfall (at most the raise), so it stands on its lowest corner with the socle below. Windows the
+// ground still reaches are dropped per bay by partywall's cut (sty + 32 x rows). F2_SILL: the box bottom as a share of the storey.
+// Kit houses and single-slope roofs keep their rows.
 const F2_SILL={0:.227,1:.18,2:0,3:.227,4:.227,5:.227,11:.227,12:.156,13:.227};
-function f2Base(s,yb,H){const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||typeof KIT!=='undefined'&&KIT[s.rid])return yb;
+function f2Lift(s){const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||s.tops||s.roofOnly||typeof KIT!=='undefined'&&KIT[s.rid])return;
+  const H=s.y0+s.h,n=Math.max(1,Math.round((H-s.yb)/3)),r=clamp(s.gw+.4-sf*(H-s.yb)/n-s.yb,0,2.4),lift=clamp(2.6*n-(H-s.yb-r),0,r);
+  s.h+=lift;s.yw=s.yb+r;}
+function f2Base(s,yb,H){if(s.yw!=null&&s.yb===yb)return Math.min(s.yw,H-1.9);const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||typeof KIT!=='undefined'&&KIT[s.rid])return yb;
   const n=Math.max(1,Math.round((H-yb)/3)),st=(H-yb)/n;return Math.max(yb,Math.min(s.gw+.25-sf*st,yb+.6,H-(n>1?2.05*n:1.9)));}
-function f2Drop(s,a,b,yw,st){const sf=F2_SILL[s.sty];if(s.gw==null||sf==null||typeof KIT!=='undefined'&&KIT[s.rid])return 0;
-  const k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));let g=-Infinity;for(let j=0;j<=k;j++)g=Math.max(g,GY(a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k));
-  return Math.max(0,Math.ceil((g-.05-yw)/st-sf-1e-3));}
 function gwOf(p){let g=-Infinity;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));
   for(let j=0;j<k;j++)g=Math.max(g,GY(a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k));}return g;}
 function facade2(sp,w){

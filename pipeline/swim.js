@@ -310,7 +310,9 @@ const SWH={S:1024,rt:null,cam:null,scene:new THREE.Scene(),c:new THREE.Vector2(1
 {const gs=grainShader;grainShader=function(sh){gs(sh);if(PHONE)return;Object.assign(sh.uniforms,SWH.U);
   sh.fragmentShader=sh.fragmentShader.replace('varying vec2 vWXZ;','varying vec2 vWXZ;\nuniform sampler2D uSwH;uniform vec2 uSwC;float swH1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float swVN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(swH1(i),swH1(i+vec2(1,0)),f.x),mix(swH1(i+vec2(0,1)),swH1(i+vec2(1,1)),f.x),f.y);}')
     .replace('void main() {',`void main() {
-    {vec2 hu=vec2(vWXZ.x-uSwC.x,uSwC.y-vWXZ.y)/${SWH.S}.+.5;if(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.){float r=texture2D(uSwH,hu).r;if(r>.95||r>.05&&r>clamp(.5+1.3*(.6*swVN(vWXZ*2.5)+.4*swVN(vWXZ*7.)-.5),.05,.95))discard;}}`);};}
+    #ifndef SW_BANK
+    {vec2 hu=vec2(vWXZ.x-uSwC.x,uSwC.y-vWXZ.y)/${SWH.S}.+.5;if(hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.){float r=texture2D(uSwH,hu).r;if(r>.95||r>.05&&r>clamp(.5+1.3*(.6*swVN(vWXZ*2.5)+.4*swVN(vWXZ*7.)-.5),.05,.95))discard;}}
+    #endif`);};}
 // the mask (half-metre texels) follows the camera in 200 m steps
 function swHole(){
   if(!SWH.scene.children.length)return;const c=camera.position;if(Math.hypot(c.x-SWH.c.x,c.z-SWH.c.y)<200)return;
@@ -321,8 +323,14 @@ function swHole(){
   renderer.setRenderTarget(SWH.rt);renderer.setClearColor(0,0);renderer.clear();renderer.render(SWH.scene,SWH.cam);renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);
   SWH.U.uSwH.value=SWH.rt.texture;SWH.U.uSwC.value.copy(SWH.c);
 }
-// plain Lambert: grainShader's surface classes read the mud as snow-catching ground
+// the lawn's own shader (map colour, photo tiles, grain, wet, snow) without the channel hole; the grass rows take it, the mud keeps
+// its plain vertex colour (grainShader's surface classes would read the mud as snow-catching ground). The map is read at the bank's
+// outer edge (aSwL): nearer the channel it holds the photo's dark water.
 const swBankMat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});swBankMat.userData.keep=true;
+swBankMat.onBeforeCompile=sh=>{sh.fragmentShader='#define SW_BANK\n'+sh.fragmentShader;
+  worldGroup.children.find(o=>o.isMesh&&o.userData.grass&&o.geometry.parameters).material.onBeforeCompile(sh);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aSwL;varying vec2 vSwL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSwL=aSwL;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vSwL;').replace('gmap(vWXZ)','gmap(vSwL)').replace('#include <alphamap_fragment>','diffuseColor.rgb=mix(vColor.rgb,diffuseColor.rgb,smoothstep(0.,.05,vColor.g-vColor.r));\n#include <alphamap_fragment>');};
 const SW_REED=(()=>{const g=new THREE.BufferGeometry(),p=[],c=[];
   for(let i=0;i<7;i++){const a=i*2.4,r=.04+.1*((i*37)%7)/7,h=.9+.5*((i*53)%9)/9,x=Math.cos(a)*r,z=Math.sin(a)*r,tx=Math.cos(a+1.3)*.035,tz=Math.sin(a+1.3)*.035,lx=x*1.8,lz=z*1.8;
     p.push(x-tx,0,z-tz,x+tx,0,z+tz,lx,h,lz);const k=(i%3)*.04;c.push(.20+k,.26+k,.10,.20+k,.26+k,.10,.42+k,.40+k,.20);}
@@ -335,8 +343,8 @@ function swChanBuild(W,G0){
   const pipe=(x,z)=>SW_PIPE.some(l=>{for(let i=0;i<l.length-2;i+=2){const ax=l[i],az=l[i+1],dx=l[i+2]-ax,dz=l[i+3]-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-ax-dx*t,z-az-dz*t)<3)return true;}return false;});
   // a stream leaving a dammed pond runs through the dam in a pipe (terrain2)
   const under=(x,z,hw)=>W.inBuilding(x,z)||water3At(x,z)||typeof t2DamAt==='function'&&t2DamAt(x,z)||W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+hw+.8;});
-  const bp=[],bc=[],bi=[],wp=[],wc=[],wn=[],wf=[],hp=[],fp=[],fc=[],segs=[],reeds=[],top=swTop(lines);
-  const vert=(a,c)=>{bp.push(...a);bc.push(...c);return bp.length/3-1;};
+  const bp=[],bc=[],bl=[],bi=[],wp=[],wc=[],wn=[],wf=[],hp=[],fp=[],fc=[],segs=[],reeds=[],top=swTop(lines);
+  const vert=(a,c,l=a)=>{bp.push(...a);bc.push(...c);bl.push(l[0],l[2]);return bp.length/3-1;};
   const tri=(a,b,d,ca,cb,cd)=>bi.push(vert(a,ca),vert(b,cb),vert(d,cd));
   // both windings, so no face of the culvert is lit from behind
   const quad=(a,b,c,d,ca,cb,cc,cd,two)=>{tri(a,b,c,ca,cb,cc);tri(a,c,d,ca,cc,cd);if(two){tri(a,c,b,ca,cc,cb);tri(a,d,c,ca,cd,cc);}};
@@ -364,8 +372,8 @@ function swChanBuild(W,G0){
     // banks: a ring of vertices across each point, shared by the strips on both sides of it; each side runs from under the water
     // up the 1:2 slope, and its outer edge (past the mask's hw+1.9) always meets the ground
     const ring=new Int32Array(n).fill(-1),at=i=>{if(ring[i]<0){ring[i]=bp.length/3;const p=P[i],nn=N[i];
-      for(const s of[-1,1])for(const o of OFF){const d=K.hw+o,x=p[0]+nn[0]*d*s,z=p[1]+nn[1]*d*s,t=o>1.8?top(x,z):NaN;
-        vert([x,o<0?L[i]+o*.6:o>1.8?(t===t?t+(wide?.03:-.02):G0(x,z)+.03):Math.min(G0(x,z),L[i]+o*.5),z],mud(x,z,o));}}return ring[i];};
+      for(const s of[-1,1])for(const o of OFF){const d=K.hw+o,x=p[0]+nn[0]*d*s,z=p[1]+nn[1]*d*s,t=o>1.8?top(x,z):NaN,e=K.hw+Math.max(o,OFF[OFF.length-1]);
+        vert([x,o<0?L[i]+o*.6:o>1.8?(t===t?t+(wide?.03:-.02):G0(x,z)+.03):Math.min(G0(x,z),L[i]+o*.5),z],mud(x,z,o),[p[0]+nn[0]*e*s,0,p[1]+nn[1]*e*s]);}}return ring[i];};
     for(let i=0;i<n-1;i++){if(hid[i]||hid[i+1])continue;
       const a=P[i],b=P[i+1],na=N[i],nb=N[i+1],ra=at(i),rb=at(i+1),m=OFF.length;
       segs.push(a[0],a[1],b[0],b[1],L[i],L[i+1],K.hw,K.wd);
@@ -383,7 +391,7 @@ function swChanBuild(W,G0){
   }
   if(!segs.length)return;
   const geo=(p,c,nn)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(c)g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));if(nn)g.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3));return g;};
-  const bg2=geo(bp,bc);bg2.setIndex(bi);bg2.computeVertexNormals();
+  const bg2=geo(bp,bc);bg2.setAttribute('aSwL',new THREE.Float32BufferAttribute(bl,2));bg2.setIndex(bi);bg2.computeVertexNormals();
   const banks=new THREE.Mesh(bg2,swBankMat);banks.receiveShadow=true;worldGroup.add(banks);
   const wg=geo(wp,wc,wn);wg.setAttribute('aFlow',new THREE.Float32BufferAttribute(wf,2));
   const water=new THREE.Mesh(wg,waterMat);water.receiveShadow=true;worldGroup.add(water);

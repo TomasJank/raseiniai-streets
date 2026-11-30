@@ -32,7 +32,7 @@ rep("const stains=(n,col)=>{for(let i=0;i<n;i++)R(ri(T),ri(T-20),1+ri(2),8+ri(30
 rep("for(let s=0;s<16;s++)for(let r=0;r<2;r++){\n    ox=s*T;oy=r*T;const ground=r===1;sd=s*977+r*131+7;",
     "for(let s=0;s<16;s++)for(const r of[2,3,0,1]){\n    ox=s*T;oy=r*T;const ground=(r&1)===1;NOWIN=r>1;WB=null;sd=s*977+(r&1)*131+7;")
 rep("vec2 f=fract(vMapUv),sc=vec2(.0625,.5),auv=vec2((vSty+f.x)*sc.x,((vMapUv.y<1.?0.:1.)+f.y)*sc.y);",
-    "float b0=floor(vSty/32.+.01),bl=step(15.5,vSty-32.*b0),ws=vSty-32.*b0-16.*bl;vec2 f=fract(vMapUv);if(vMapUv.y<b0)bl=1.;if(vMapUv.y<0.){bl=1.;f.y=.04;}vec2 sc=vec2(.0625,.25),auv=vec2((ws+f.x)*sc.x,((vMapUv.y<1.?2.:3.)-2.*bl+f.y)*sc.y);${WIN_GLSL}")
+    "float b0=floor(vSty/32.+.01),bl=step(15.5,vSty-32.*b0),ws=vSty-32.*b0-16.*bl;vec2 f=fract(vMapUv);bool pl=vMapUv.y<0.;if(pl||vMapUv.y<b0)bl=1.;vec2 sc=vec2(.0625,.25),auv=vec2((ws+f.x)*sc.x,((vMapUv.y<1.&&!pl?2.:3.)-2.*bl+f.y)*sc.y);${WIN_GLSL}")
 rep("(vSty<7.5||(vSty>10.5&&vSty<13.5))", "(ws<7.5||(ws>10.5&&ws<13.5))", 2)
 
 # atlas grain: the tall atlas ran vn (closure per call) over 1M pixels, 200 MB of garbage; the grain repeats per tile so it is cached
@@ -71,6 +71,8 @@ rep("    const want=[-dz,0,dx];\n    const u1=fw?", "    const want=[-dz,0,dx];i
 rep("    const uA=fw?[0,0]:UV0,uB=fw?[u1,0]:UV0,uC=fw?[u1,v1]:UV0,uD=fw?[0,v1]:UV0;",
     "    const wo=fw&&v1===1&&winFix(s)?WIN_U:0,uA=fw?[wo,0]:UV0,uB=fw?[wo+u1,0]:UV0,uC=fw?[wo+u1,v1]:UV0,uD=fw?[wo,v1]:UV0;")
 rep("  B.cs=-1;\n  if(s.pitched){\n    let [a,b,c,d]=p;", "  B.cs=-1;B.tn=NOTONE;\n  if(s.pitched){\n    let [a,b,c,d]=p;")
+# below the baseline (v < 0) the wall is the plain wall pattern, darkened by the core's foot shading: a socle under the ground row's
+# painted plinth band; rows dropped for the ground (sty + 32 x rows) are blank wall
 # walls: rows from the window baseline (f2Base; as many storeys as from the foot), level on single-slope walls (the part above the lower corner is a plain cap, as a gable),
 # short or low walls blank
 rep("""    const want=[-dz,0,dx];if(fw)B.cs=s.sty+(faceOff(s,i,n,rev,gb)?16:0);
@@ -81,7 +83,7 @@ rep("""    const want=[-dz,0,dx];if(fw)B.cs=s.sty+(faceOff(s,i,n,rev,gb)?16:0);
   }
   B.cs=-1;B.tn=NOTONE;""","""    const want=[-dz,0,dx];let ta=top(i),tb=top(i+1);const tm=Math.min(ta,tb);if(fw&&Math.abs(ta-tb)>.01){caps.push([a,b,ta,tb,tm,want]);ta=tb=tm;}
     const zh=Math.max(tm-yw,.5),u1=fw?Math.max(1,Math.round(L/3.2)):0,v1=fw?Math.max(1,Math.round((tm-yb)/3)):0,vb=fw?(yb-yw)*v1/zh:0;
-    if(fw){const off=faceOff(s,i,n,rev,gb)||L<1.6||tm-yw<1.8,k=off?0:f2Drop(s,a,b,yw,zh/v1);B.cs=s.sty+(off||k>=v1?16:32*k);}
+    if(fw)B.cs=s.sty+(faceOff(s,i,n,rev,gb)||L<1.6||tm-yw<1.8?16:0);
     const wo=fw&&v1===1&&winFix(s)?WIN_U:0,uA=fw?[wo,vb]:UV0,uB=fw?[wo+u1,vb]:UV0,uC=fw?[wo+u1,v1]:UV0,uD=fw?[wo,v1]:UV0;
     addTri(B,[a[0],yb,a[1]],[b[0],yb,b[1]],[b[0],tb,b[1]],s.wall,uA,uB,uC,want);
     addTri(B,[a[0],yb,a[1]],[b[0],tb,b[1]],[a[0],ta,a[1]],s.wall,uA,uC,uD,want);
@@ -89,7 +91,7 @@ rep("""    const want=[-dz,0,dx];if(fw)B.cs=s.sty+(faceOff(s,i,n,rev,gb)?16:0);
   B.cs=-1;for(const [a,b,ta,tb,tm,want] of caps)addTri(B,[a[0],tm,a[1]],[b[0],tm,b[1]],ta>tb?[a[0],ta,a[1]]:[b[0],tb,b[1]],s.wall,UV0,UV0,UV0,want);
   B.tn=NOTONE;""")
 rep("const fw=s.sty>=0;B.cs=fw?s.sty:-1;\n", "const fw=s.sty>=0;B.cs=fw?s.sty:-1;const yw=fw?f2Base(s,yb,T?(s.y0||0)+Math.min(...T):h):yb,caps=[];\n")
-rep("sp.yb=glo-.3;sp.y0=(glo+ghi)/2;", "sp.yb=glo-.3;sp.y0=(glo+ghi)/2;sp.gw=gwOf(pts);")
+rep("sp.yb=glo-.3;sp.y0=(glo+ghi)/2;", "sp.yb=glo-.3;sp.y0=(glo+ghi)/2;sp.gw=gwOf(pts);f2Lift(sp);")
 rep("    else if(s.ridge===1)[a,b,c,d]=[b,c,d,a];\n    else if(s.ridge==null&&Math.hypot(b[0]-a[0],b[1]-a[1])<Math.hypot(c[0]-b[0],c[1]-b[1]))[a,b,c,d]=[b,c,d,a];\n    const shortL",
     "    if(!s.front)[a,b,c,d]=pitchOrder(p,s);\n    const shortL")
 rep("      const gA=[mA[0],h+rh,mA[1]],gB=[mB[0],h+rh,mB[1]];", "      const gA=[mA[0],h+rh,mA[1]],gB=[mB[0],h+rh,mB[1]];B.tn=s.gable?NOTONE:tn;")

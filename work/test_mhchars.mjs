@@ -133,6 +133,40 @@ if (NEW) {
     const far = {near: !!T.MH.on[0], instanced: Math.abs(fp.elements[0]) > 1e-6, mh: Math.abs(mp.elements[0]) > 1e-6};
     const ok = rows.every(r => r.near && r.cm < 6 && r.size.every(x => Math.abs(x - 1) < .01) && !r.rigPhone && r.handBelowChin > .1 && r.handBelowChin < .6) && !far.near && far.instanced && !far.mh;
     return {ok, rows, far}; });
+  // the phone hand on every body, blending in (w .15-.85), held (w=1) and while turning: (i) each finger joint folds towards the palm,
+  // 0-100 deg, < 25 deg sideways, < 15 deg roll about its own length (from the bind pose); (ii) no finger or thumb joint or tip more than
+  // 3 mm inside the phone; (iii) the thumb tip over the screen, within 1.5 cm of it; (iv) the screen within 35 deg of the eyes
+  await check('phoneGrip', () => { const T = __t, THREE = T.THREE, V = THREE.Vector3, Q = THREE.Quaternion, q = T.peds[0], F4 = ['index', 'middle', 'ring', 'pinky'], FG = [...F4, 'thumb'], deg = x => x * 180 / Math.PI, bad = {};
+    const J = ['01', '02', '03'], dt = .025;
+    for (const k of T.MH.all) {
+      T.wear(0, k); T.hideAll([]); T.steps(2); T.put(q, 6); q.pr = .1; T.hideAll([q]); T.steps(25);
+      const e = T.MH.on[0], v = e.v, B = e.bone, s = v.scene, B0 = {}; s.updateMatrixWorld(true); s.traverse(n => { if (n.isBone) B0[n.name] = n; });
+      const P0 = n => new V().setFromMatrixPosition(B0[n].matrixWorld), a0 = P0('middle_01_r').sub(P0('hand_r')).normalize(), n0 = P0('index_01_r').sub(P0('pinky_01_r')).cross(a0).normalize();
+      const L = {}, q0 = {}, tip = {}, ms = [], ms0 = []; s.traverse(o => { if (o.isSkinnedMesh) ms0.push(o); }); e.o.traverse(o => { if (o.isSkinnedMesh) ms.push(o); });
+      for (const f of FG) for (const j of ['hand', ...J]) { const n = j === 'hand' ? 'hand_r' : f + '_' + j + '_r'; L[n] = n0.clone().applyQuaternion(B0[n].getWorldQuaternion(new Q()).invert()); q0[n] = B0[n].quaternion.clone(); }
+      // the fingertip: the skin vertex of the last bone furthest along it
+      for (const f of FG) { const bn = f + '_03_r', o3 = P0(bn), y = new V(0, 1, 0).applyQuaternion(B0[bn].getWorldQuaternion(new Q())), u = new V(); let best = -1;
+        ms0.forEach((m, mi) => { const kb = m.skeleton.bones.findIndex(x => x.name === bn), G = m.geometry.attributes; if (kb < 0) return;
+          for (let i = 0; i < G.position.count; i++) { let dom = -1, w = 0; for (let j = 0; j < 4; j++) if (G.skinWeight.getComponent(i, j) > w) { w = G.skinWeight.getComponent(i, j); dom = G.skinIndex.getComponent(i, j); }
+            const d = dom === kb ? u.fromBufferAttribute(G.position, i).applyMatrix4(m.matrixWorld).sub(o3).dot(y) : -1; if (d > best) { best = d; tip[f] = [mi, i]; } } }); }
+      const wq = n => B[n].getWorldQuaternion(new Q()), Y = n => new V(0, 1, 0).applyQuaternion(wq(n)), P = n => new V().setFromMatrixPosition(B[n].matrixWorld);
+      const tipAt = f => ms[tip[f][0]].getVertexPosition(tip[f][1], new V()).applyMatrix4(ms[tip[f][0]].matrixWorld), M = new THREE.Matrix4(), G = T.phoneMesh.geometry.parameters;
+      const measure = tag => { const out = [];
+        for (const f of F4) for (const j of J) { const n = f + '_' + j + '_r', par = j === '01' ? 'hand_r' : f + '_0' + (+j - 1) + '_r', dp = j === '01' ? P(n).sub(P('hand_r')).normalize() : Y(par), dc = Y(n);
+          const pm = L[par].clone().applyQuaternion(wq(par)); pm.addScaledVector(dp, -pm.dot(dp)).normalize();
+          const flex = deg(Math.atan2(dc.dot(pm), dc.dot(dp))), side = deg(Math.asin(Math.max(-1, Math.min(1, dc.dot(new V().crossVectors(dp, pm))))));
+          const D = B[n].quaternion.clone().multiply(q0[n].clone().invert()), ax = new V(0, 1, 0).applyQuaternion(q0[n]), tw = ((deg(2 * Math.atan2(D.x * ax.x + D.y * ax.y + D.z * ax.z, D.w)) + 540) % 360) - 180;
+          if (flex < -5 || flex > 100 || Math.abs(side) > 25 || Math.abs(tw) > 15) out.push(`${n} flex ${flex.toFixed(0)} side ${side.toFixed(0)} twist ${tw.toFixed(0)}`); }
+        T.phoneMesh.getMatrixAt(0, M);
+        if (Math.abs(M.elements[0]) > 1e-6) { const inv = M.clone().invert(), hx = G.width / 2, hy = G.height / 2, hz = G.depth / 2;
+          for (const f of FG) for (const [nm, pt] of [...J.map(j => [f + '_' + j + '_r', P(f + '_' + j + '_r')]), [f + ' tip', tipAt(f)]]) { const l = pt.applyMatrix4(inv), d = Math.min(hx - Math.abs(l.x), hy - Math.abs(l.y), hz - Math.abs(l.z)); if (d > .003) out.push(`${nm} ${(d * 1000).toFixed(0)} mm in the phone`); }
+          const th = tipAt('thumb').applyMatrix4(inv); if (!(th.z - hz > -.003 && th.z - hz < .015 && Math.abs(th.x) < hx + .005 && Math.abs(th.y) < hy)) out.push(`thumb tip at ${th.toArray().map(x => (x * 100).toFixed(1))} cm`);
+          const eye = P('head').addScaledVector(new V(0, 1, 0), .07 * e.k).addScaledVector(new V(Math.sin(e.st.o.rotation.y), 0, Math.cos(e.st.o.rotation.y)), .08 * e.k), face = deg(new V().setFromMatrixColumn(M, 2).angleTo(eye.sub(new V().setFromMatrixPosition(M))));
+          if (face > 35) out.push(`screen ${face.toFixed(0)} deg off the eyes`); } else if (tag === 'w=1' || tag.startsWith('turn')) out.push('no phone');
+        if (out.length) (bad[k] || (bad[k] = [])).push(tag + ': ' + out.join(', ')); };
+      for (const w of [.15, .3, .5, .7, .85, 1]) { q.pr = .9; e.phw = 0; T.steps(1, dt); q.pr = .1; e.phw = Math.max(0, w - dt * 4); T.steps(1, dt); measure('w=' + w); }
+      for (let n = 0; n < 8; n++) { q.h += .1; T.steps(1); measure('turn ' + n); } }
+    return {ok: !Object.keys(bad).length, bodies: T.MH.all.length, failing: Object.keys(bad).length, bad: Object.fromEntries(Object.entries(bad).slice(0, 6).map(([k, v]) => [k, v.slice(0, 2)]))}; });
   await check('playerUntouched', () => { const T = __t, P = T.player, q = {x: P.x, z: P.z, h: P.h}; T.hideAll([]); T.see(q, 6, 40, 1.4); T.steps(3);
     const e = T.MH.on[T.PLAYER_I], c = new T.THREE.Color(), want = new T.THREE.Color(0x16171b); T.pedMesh[1].getColorAt(T.PLAYER_I, c); let tinted = 0, stripes = 0;
     if (e) e.o.traverse(o => { if (o.isMesh) { if (o.userData.mhT || /mhtint/.test(String(o.material.customProgramCacheKey()))) tinted++; if (o.material.userData.stripes) stripes++; } });

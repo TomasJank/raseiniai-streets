@@ -6,7 +6,7 @@ const [file,shots]=process.argv.slice(2);if(shots)fs.mkdirSync(shots,{recursive:
 const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
-const api=`window.__t={get world(){return world},get player(){return player},get camera(){return camera},get scene(){return scene},get renderer(){return renderer},get sun(){return sun},
+const api=`window.__t={get T5(){return typeof T5!=='undefined'?T5:null},get world(){return world},get player(){return player},get camera(){return camera},get scene(){return scene},get renderer(){return renderer},get sun(){return sun},
  get t3(){return t3},get bs(){return typeof bs!=='undefined'?bs:null},get t4(){return typeof t4!=='undefined'?t4:null},t3Cloud,t3Mat,get T3(){return T3},get TREES(){return TREES},get props(){return props},get falling(){return falling},get PERF(){return PERF},THREE,GY,snapTree,perfLevel,updateFalling(dt){updateFalling(dt);},
  gfxRender(){gfxRender();},aoVis(c){perfAOVis.call({_visibilityCache:c});},
  env(t,k){tod=t;weather.kind=k;weather.amt=weather.want=k==='clear'?0:1;if(typeof W2!=='undefined')W2.cover=k==='snow'?1:0;for(let i=0;i<60;i++)updateEnv(.05);tod=t;updateEnv(.0001);},
@@ -19,7 +19,8 @@ await p.addInitScript(()=>{window.__GFX={auto:false};});
 await p.goto('file://'+dir+'_trees3.html',{timeout:300000,waitUntil:'commit'});
 await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&document.getElementById('loader').hidden,null,{timeout:300000});
 await p.waitForTimeout(2500);
-await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const T=__t;for(const c of T.world.cars)if(c.g&&c!==T.player.car)c.g.visible=false;T.scene.traverse(o=>{if(o.isSkinnedMesh)o.visible=false;});T.env(13,'clear');});
+// trees5 draws most trees at level 0 when built in; this covers the cards and impostors it falls back to
+await p.evaluate(()=>{window.requestAnimationFrame=()=>0;const T=__t;if(T.T5)T.T5.on.fill(0);for(const c of T.world.cars)if(c.g&&c!==T.player.car)c.g.visible=false;T.scene.traverse(o=>{if(o.isSkinnedMesh)o.visible=false;});T.env(13,'clear');});
 await p.waitForTimeout(300);
 let fails=0;
 const check=async(name,fn,arg)=>{let r;try{r=await p.evaluate(fn,arg);}catch(e){r={ok:false,err:e.message.split('\n')[0]};}console.log(r&&r.ok?'PASS':'FAIL',name,JSON.stringify(r));if(!r||!r.ok)fails++;return r;};

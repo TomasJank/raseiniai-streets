@@ -21,8 +21,11 @@ await check('cameraStopsAtWall',`(()=>{if(player.mode==='car')enterExit();player
     const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2,nx=(c[1]-a[1])/l,nz=-(c[0]-a[0])/l;for(const s of[1,-1]){const x=mx+nx*s*1.2,z=mz+nz*s*1.2;
       if(world.inBuilding(x,z)||world.inBuilding(x+nx*s*3,z+nz*s*3)||world.inBuilding(x-nx*s*4.6,z-nz*s*4.6)===null)continue;
       player.x=x;player.z=z;player.h=Math.atan2(nx*s,nz*s);camH=player.h;M3.t=0;const out=new THREE.Vector3();desiredCam(out);
-      const d=Math.hypot(out.x-x,out.z-z);if(!world.inBuilding(out.x,out.z)&&d<3.5){res={ok:true,d:+d.toFixed(2),b:b.kind};break;}else res={ok:false,d,inb:!!world.inBuilding(out.x,out.z)};}}
+      const d=Math.hypot(out.x-x,out.z-z);if(d>=.75&&d<3.5){res={ok:true,d:+d.toFixed(2),b:b.kind};break;}else res={ok:false,d,inb:!!world.inBuilding(out.x,out.z)};}}
     if(res)break;}return res||{ok:false,err:'no spot'};})()`);
+await check('cameraNeverInHead',`(()=>{if(player.mode==='car')enterExit();player.mode='foot';const out=new THREE.Vector3(),r=[];
+  for(const [x,z,h] of [[1506.3,-350.7,1.57],[770,790,0],[770,790,3.14],[-731.13,-921.28,1.14],[864.55,672.26,.92]]){player.x=x;player.z=z;player.h=h;camH=h;M3.t=0;desiredCam(out);
+    r.push(+Math.hypot(out.x-x,out.y-GY(x,z)-1.4,out.z-z).toFixed(2));}return{ok:r.every(v=>v>=.75),r};})()`);
 await check('cameraOpenFieldUnchanged',`(()=>{const B=world.box;for(let k=0;k<4000;k++){const x=B.minX+Math.random()*(B.maxX-B.minX),z=B.minZ+Math.random()*(B.maxZ-B.minZ);
   let free=true;for(let a=0;a<6.3&&free;a+=.5)for(let r=0;r<=8;r+=1)if(world.inBuilding(x+Math.sin(a)*r,z+Math.cos(a)*r)||world.collide(x+Math.sin(a)*r,z+Math.cos(a)*r,.8).hit)free=false;
   for(let i=-2;i<=2&&free;i++)for(let j=-2;j<=2;j++)if((props.get((Math.floor(x/8)+i)+','+(Math.floor(z/8)+j))||[]).length||(walls.get((Math.floor(x/8)+i)+','+(Math.floor(z/8)+j))||[]).length){free=false;break;}

@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get CHAR(){return CHAR},THREE,GY,get CARS4(){return CARS4},get doorsFit(){return doorsFit},newCar,syncCar,worldGroup,get MH(){return MH},get CE(){return CE},get drv(){return drv},
-get KEY(){return KEY},set tod(v){tod=v},PLAYER_I,get pedMesh(){return pedMesh},enterExit,resetToRoad,renderer,scene,camera,susOf,ceAt,ceLoc,walk,
+get KEY(){return KEY},get DOORS(){return typeof DOORS!=='undefined'?DOORS:null},set tod(v){tod=v},PLAYER_I,updatePeople,get pedMesh(){return pedMesh},enterExit,resetToRoad,renderer,scene,camera,susOf,ceAt,ceLoc,walk,
 // the figure in the car's frame and whether it is inside the body's footprint (the car's own box, 5 cm in)
 fig(c){const f=(CE.ph==='in'||CE.ph==='out')&&CE.fig||player,[a,b]=ceLoc(c,f.x,f.z),M=c.g.userData.car2.M;return[a,b,Math.abs(a)<M.dims[1]/2-.05&&Math.abs(b)<M.dims[0]/2-.05];},
 steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(player.car,dt);else walk(dt);updateTraffic(dt);updatePeople(dt);if(each&&each(i))return i+1;}return n;},
@@ -23,6 +23,15 @@ home(){this.upAll();CE.ph=null;CE.coast=null;fight.pDown=fight.pStag=0;player.hp
 // on foot at lat/lon (m) from the car's centre, facing the car's way
 foot(lat,lon){const c=this.home();c.speed=0;enterExit();const[x,z]=ceAt(c,lat,lon);player.x=x;player.z=z;player.h=c.h;this.steps(2);return c;},
 shot(name,from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();renderer.render(scene,camera);window.__shots[name]=renderer.domElement.toDataURL('image/jpeg',.85);},
+// the player's posed body vertices in car c's frame with their dominant bone
+skin(c){const st=CHAR.list[PLAYER_I],e=MH.on&&MH.on[PLAYER_I],o=e&&e.st===st?e.o:st.o,b=c.g.userData.body.children[0];b.updateMatrixWorld(true);
+  const I=new THREE.Matrix4().copy(b.matrixWorld).invert(),out=[],v=new THREE.Vector3();o.updateMatrixWorld(true);
+  const b0=o===st.o?o.getObjectByProperty('isSkinnedMesh',true):null;o.traverse(m=>{if(!m.isSkinnedMesh||!m.visible&&!b0||b0&&m!==b0)return;const p=m.geometry.attributes.position,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,B=m.skeleton.bones;
+    for(let i=0;i<p.count;i++){m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld).applyMatrix4(I);let k=0;for(let j=1;j<4;j++)if(sw.getComponent(i,j)>sw.getComponent(i,k))k=j;out.push([v.x,v.y,v.z,B[si.getComponent(i,k)].name.toLowerCase()]);}});return out;},
+loc(c,o){const b=c.g.userData.body.children[0];return o.getWorldPosition(new THREE.Vector3()).applyMatrix4(new THREE.Matrix4().copy(b.matrixWorld).invert());},
+// a cut car of model F parked where the start car was (the start car 25 m back), the player at its wheel
+seatIn(F){const c=this.home(),x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;syncCar(c);const n=newCar(x,z,h,0x8d9196,F);n.speed=0;doorsFit(n);player.car=n;this.steps(4);return n;},
+drop(n){player.car=window.MYCAR;if(player.mode!=='car')player.mode='car';const i=world.cars.indexOf(n);if(i>=0)world.cars.splice(i,1);worldGroup.remove(n.g);},
 side(c,k=1){const f=Math.sin(c.h),g=Math.cos(c.h),y=GY(c.x,c.z);return[[c.x+g*7*k-f*2,y+2.2,c.z-f*7*k-g*2],[c.x+g*.8*k,y+.9,c.z-f*.8*k]];}};
 window.__shots={};`;
 fs.writeFileSync(dir+'_carentry.html',h.replace(o,api+o));
@@ -140,11 +149,11 @@ for(const k in shots)fs.writeFileSync(`${dir}${out}/${k}.jpg`,Buffer.from(shots[
 await check('firstFrameOnFootIsTheMannequin',()=>{const T=__t;T.home();T.enterExit();T.steps(1);const e=T.pedMesh[1].instanceMatrix.array,o=T.PLAYER_I*16;
   return{ok:T.player.mode==='foot'&&T.CHAR.use[T.PLAYER_I]===1&&(Math.abs(e[o])+Math.abs(e[o+5])<1e-3||e[o+13]<-100),use:T.CHAR.use[T.PLAYER_I],y:e[o+13]};});
 // the head stays under the roof surface the whole way in and out, on every model, from both sides
-// driving: the player sits at the wheel (seated clip, inside the car near the driver's seat, head under the roof, hands by the rim)
+// driving: the player sits at the wheel (seated clip, hip joints inside the car near the driver's seat, head under the roof, hands by the rim)
 await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
   for(const k of['audi80','passat_b3','w124','punto1','a4_b55']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
     const n=T.newCar(x,z,h,0x8d9196,F);P.car=n;T.steps(4);const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],V=new T.THREE.Vector3();
-    const hip=e?e.o.getWorldPosition(V).clone():st.o.getWorldPosition(V).clone(),[a,b]=T.ceLoc(n,hip.x,hip.z),hd=e&&(e.bone.Head||e.bone.head),hy=hd?hd.getWorldPosition(V).y+.15-n.g.position.y:0;
+    const Bn=e?e.bone:st.bone,hip=Bn.thigh_l.getWorldPosition(new T.THREE.Vector3()).add(Bn.thigh_r.getWorldPosition(V)).multiplyScalar(.5),[a,b]=T.ceLoc(n,hip.x,hip.z),hd=e&&(e.bone.Head||e.bone.head),hy=hd?hd.getWorldPosition(V).y+.15-n.g.position.y:0;
     const hand=e&&e.bone.hand_l?e.bone.hand_l.getWorldPosition(V).clone():null,[ha,hb]=hand?T.ceLoc(n,hand.x,hand.z):[0,0],G=T.doorsFit(n).box;
     const r={vis:st.o.visible,clip:st.clip,seat:[+a.toFixed(2),+b.toFixed(2)],head:+hy.toFixed(2),roof:F.M.dims[2],hand:[+ha.toFixed(2),+hb.toFixed(2)]};rows[k]=r;
     if(!r.vis||a<.2||a>.6||Math.abs(b-(Math.max(G.zB,G.zBt)+.4))>.25||hy>F.M.dims[2]+.02||(hand&&Math.abs(hb-(Math.max(G.zB,G.zBt)+.82))>.35))bad.push(k);
@@ -168,6 +177,60 @@ await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[];
       T.steps(10);c.speed=0;T.tap('KeyE');T.steps(300,.016,()=>{probe('out');return!T.CE.ph;});
       T.steps(10);T.enterExit();m0.x+=Math.sin(m0.h)*30;m0.z+=Math.cos(m0.h)*30;T.syncCar(m0);const k=T.world.cars.indexOf(c);if(k>=0)T.world.cars.splice(k,1);T.worldGroup.remove(c.g);}
     rows[F.key]=[+worst.toFixed(3),at];if(!(worst<-.01&&worst>-9))bad.push(F.key);}
+  T.home();return{ok:!bad.length,bad,rows};});
+
+// B1-B3: at the wheel of every model, with each body the player can have: hips on the cushion (lowest hip vertex within 3 cm of the
+// cabin under the hip joints), no foot vertex over 2 cm under the footwell's floor, palm centres within 1.5 cm of the rim's surface at
+// steer -1, -.5, 0, .5, 1, no finger joint bent backwards, forearms apart; the head turn stays
+const poseAll=body=>{const T=__t,P=T.player,TH=T.THREE,V=TH.Vector3,rows={},bad=[],into={},lowered={},mh0=T.MH.player;if(body==='ual')T.MH.player=null;
+  try{for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const n=T.seatIn(F),b=n.g.userData.body.children[0],D=b.userData.doors,G=T.CE.drv&&T.CE.drv.Z;
+    if(!G){bad.push(F.key);rows[F.key]='not seated';T.drop(n);continue;}
+    const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],B=e&&e.st===st?e.bone:st.bone,bp=k=>B[k]?T.loc(n,B[k]):null;
+    // the posed frame again (the skin reads bone matrices)
+    T.steps(2);let S=T.skin(n);
+    const tl=bp('thigh_l'),tr=bp('thigh_r'),H=tl.clone().add(tr).multiplyScalar(.5);let lo=9;for(const[x,y,z,k]of S)if(/pelvis|thigh|spine_01/.test(k)&&Math.hypot(x-H.x,z-H.z)<.15)lo=Math.min(lo,y);
+    // the cabin's cushion under the hips: the highest hit in a 4 cm patch round the seat point, none deeper than 15 cm under seat.y
+    const Sp=G.seat,Iw=new TH.Matrix4().copy(b.matrixWorld).invert();let cy=null;
+    for(const[dx,dz]of[[0,0],[.04,0],[-.04,0],[0,.04],[0,-.04]]){const h=new TH.Raycaster(new V(Sp.x+dx,Sp.y+.3,Sp.z+dz).applyMatrix4(b.matrixWorld),new V(0,-1,0).transformDirection(b.matrixWorld),0,.45),hh=h.intersectObject(D.cabin,false)[0];
+      if(hh){const y=hh.point.clone().applyMatrix4(Iw).y;cy=cy==null?y:Math.max(cy,y);}}
+    const hips=cy==null?null:lo-cy;
+    let ft=9;for(const[x,y,z,k]of S)if(/foot|ball/.test(k))ft=Math.min(ft,y-G.floor);
+    const W=G.wheel,C=new V(W.x,W.y,W.z),nn=new V(0,-Math.sin(W.tilt),Math.cos(W.tilt)),rim=p=>{const q=p.clone().sub(C),h=q.dot(nn);return Math.hypot(h,q.addScaledVector(nn,-h).length()-W.r)-.017;};
+    let palm=0,back=9,fa=9;const hq=()=>(B.head||B.Head).getWorldQuaternion(new TH.Quaternion());let q0=null,turn=0;
+    // a wheel that does not turn (doors.js found none in the download) is held at rest only
+    const fixed=!!(D.wheel&&D.wheel.fixed);
+    for(const s of fixed?[-1,0,1]:[-1,-.5,0,.5,1]){n.steer=s;T.updatePeople(.016);if(s===-1)q0=hq();if(s===1)turn=hq().angleTo(q0);if(fixed&&s)continue;
+      for(const r of['_l','_r']){const h=bp('hand'+r),m=bp('middle_01'+r);if(!h)continue;palm=Math.max(palm,rim(m?h.clone().lerp(m,.6):h.clone().addScaledVector(h.clone().sub(bp('lowerarm'+r)).normalize(),.048)));
+        if(B['index_01'+r]){const a=m.clone().sub(h).normalize(),pn=bp('index_01'+r).sub(bp('pinky_01'+r)).cross(a).multiplyScalar(r==='_r'?1:-1).normalize(),ax=a.clone().cross(pn);
+          for(const f of['index','middle','ring','pinky']){const Q=[h,bp(f+'_01'+r),bp(f+'_02'+r),bp(f+'_03'+r)];if(Q.some(q=>!q))continue;
+            for(let k=1;k<3;k++)back=Math.min(back,Q[k].clone().sub(Q[k-1]).normalize().cross(Q[k+1].clone().sub(Q[k]).normalize()).dot(ax));}}}
+      const la=bp('lowerarm_l'),lh=bp('hand_l'),ra=bp('lowerarm_r'),rh=bp('hand_r');for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)fa=Math.min(fa,la.clone().lerp(lh,i/8).distanceTo(ra.clone().lerp(rh,j/8)));}
+    n.steer=0;
+    // hips on the seat number (or on the cushion under it the pose lowered him to), less the headroom sink it reports; never more
+    // than 2 cm above the cabin's cushion; into a download's own cushion (the roof's seat number under it) up to 8 cm, listed
+    const R=T.CE.drv,sk=R.sink||0,sy=R.cy||G.seat.y,hy=lo-sy;if(R.cy)lowered[F.key]=+((G.seat.y-R.cy)*100).toFixed(1);
+    const dip=hips==null?0:-hips;if(D.src&&dip>.03)into[F.key]=+(dip*100).toFixed(1);
+    const r=rows[F.key]={src:!!D.src,fixed,sink:+(sk*100).toFixed(1),vsSeat:+(hy*100).toFixed(1),vsCushion:hips==null?null:+(hips*100).toFixed(1),foot:+(ft*100).toFixed(1),palm:+(palm*100).toFixed(1),fingerBack:+back.toFixed(2),forearms:+(fa*100).toFixed(1),headTurnRad:+turn.toFixed(2)};
+    if(Math.abs(hy+sk)>.03||hips!=null&&(hips>.02||D.src&&dip>.08)||ft<-.02||palm>.015||e&&(back<-.05||fa<.06||turn<.3))bad.push(F.key);T.drop(n);}}
+  // the mannequin is reported, not held to it: it is the player only until the MakeHuman bodies load, and once one has had him its
+  // outfit is hidden and split, so its hip and head heights read here are not the ones it had
+  finally{T.MH.player=mh0;}T.home();return{ok:body==='ual'||!bad.length,bad,intoCushion_cm:into,loweredOntoCushion_cm:lowered,rows};};
+await check('driverPoseEveryModelMH',poseAll,'mh');
+await check('driverPoseMannequinReport',poseAll,'ual');
+
+// B4: in and out on both sides (the passenger door when the driver's side is blocked): never more than 20 body vertices (hands apart,
+// they hold the handle) within 3.5 cm of the door's line between its bottom and top, never a head vertex
+await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
+  const slab=(c,s,S)=>{const D=c.g.userData.body.children[0].userData.doors,o=D[s],B=D.box,hx=s*D.hx,ux=s*Math.sin(o.a),uz=-Math.cos(o.a);let n=0,h=0;
+    for(const[x,y,z,k]of S){if(y<B.y0||y>B.y1||/hand|index|middle|ring|pinky|thumb/.test(k))continue;const t=Math.min(D.L,Math.max(0,(x-hx)*ux+(z-B.zF)*uz));if(Math.hypot(x-hx-ux*t,z-B.zF-uz*t)<.035){n++;if(/head|neck/.test(k))h++;}}return[n,h];};
+  for(const k of['audi80','sprinter','octavia2_pol','p406','zafira_a','accord7','w124','ibiza2']){const F=k==='octavia2_pol'?T.CARS4.police:T.CARS4.models[k],r=rows[k]={};
+    for(const s of[1,-1]){const n=T.seatIn(F),W=T.world,ib=W.inBuilding;T.enterExit();const[x,z]=T.ceAt(n,s*2.6,.3);P.x=x;P.z=z;P.h=n.h;T.steps(2);
+      let m=[0,0];const run=()=>T.steps(260,.016,i=>{if(i%2===0&&T.CE.ph){const q=slab(n,s,T.skin(n));m=[Math.max(m[0],q[0]),Math.max(m[1],q[1])];}return i>20&&!T.CE.ph;});
+      T.tap('KeyE');run();const seated=P.mode==='car';r[(s>0?'drv':'pas')+'In']=m;m=[0,0];
+      if(s<0)W.inBuilding=(x,z)=>T.ceLoc(n,x,z)[0]>.5&&Math.hypot(x-n.x,z-n.z)<5||ib(x,z);
+      try{n.speed=0;T.tap('KeyE');run();}finally{W.inBuilding=ib;}r[(s>0?'drv':'pas')+'Out']=m;
+      if(!seated||P.mode!=='foot')bad.push(k+s);T.drop(n);}
+    if(Object.values(r).some(q=>q[0]>20||q[1]>0))bad.push(k);}
   T.home();return{ok:!bad.length,bad,rows};});
 
 await check('noPageErrors',e=>({ok:!e.length,errs:e.slice(0,3)}),errs);

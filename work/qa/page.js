@@ -12,6 +12,7 @@ document.querySelectorAll('#tl,#tr,#bl,#br,#prompt,#toast,#credit,#touch').forEa
 const waterSet=new Set(),treeSet=new Set();
 worldGroup.traverse(o=>{if(o.isMesh&&(o.material===waterMat||w4Ponds.includes(o)||world.swChan&&o===world.swChan.water))waterSet.add(o);});
 for(const t of TREES)for(const k of ['L','C','Tk'])if(t[k])treeSet.add(t[k]);
+if(typeof t3!=='undefined'&&t3)for(const m of t3.ao)treeSet.add(m);
 const RD=worldGroup.children.find(o=>o.isMesh&&!o.isInstancedMesh&&!o.name&&!o.userData.grass&&o.material.vertexColors&&o.material.onBeforeCompile&&!o.geometry.attributes.sty&&!waterSet.has(o));
 const BLD=worldGroup.children.filter(o=>o.isMesh&&o.name==='bld');
 const isGnd=o=>o.userData.grass||world.swChan&&o===world.swChan.banks;

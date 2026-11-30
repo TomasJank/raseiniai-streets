@@ -179,3 +179,59 @@ None (no assets, no outside code).
 - `sty` on a wall triangle may now be `style + 32 x k` (k blank rows at the bottom). Anything reading `B.sty` or `vSty` should use
   `sty % 32` (JS) or the facade line's `ws`/`bl` (GLSL).
 - `test_bldg1` reads `work/bldg1/tools/winsweep.page.js`.
+
+## Follow-up (2026-11-28): "windows inside the ground"
+Measured against the rendered ground (QA's height map of the ground sheets, 15 cm outside the wall; a window counts when the ground
+is over its sill by more than 5 cm): `work/bldg1/tools/buried.mjs` (page code `buried.page.js`, also run by `test_bldg1`
+`windowsAboveGround`). Results in `work/bldg1b/buried_v89.json` / `buried_out.json`.
+
+| | v89 | after |
+|---|---|---|
+| atlas windows (merged mesh) | 63 on 15 buildings, 17 by > 30 cm (worst 0.59 m) | 4 on 3 buildings (worst 0.30 m, c9768 2.5 km out) |
+| kit window quads | 29 on 1 house (c2923), 8 by > 30 cm | 0 (47 of 267 kit windows not drawn) |
+| defaults doors | 0 of 9,750 | 0 |
+
+Cause: the per-wall row drop (`f2Drop`) used the highest GY along the whole wall and only dropped rows already under GY, and kit
+houses (c3512, c1629, c2923, c1401, c3446, ...) were excluded from it altogether, so their ground rows on the uphill side stayed.
+Fix (built in a scratch copy `work/bldg1b/root/`, then copied to `pipeline/`):
+- `partywall.js`: the cut it already makes per window bay now also drops rows the ground reaches: highest ground of 3 points across
+  the window, 15 cm out; a row whose sill is not .1 m clear loses its windows (`sty + 32 x rows`, vertical cuts only, so the
+  houseshade decode stays valid). Applies to every building, kit houses' automatic walls included. `PTW.dropped` counts the cells.
+- `facades2.js` / `add_facades2.py`: the per-wall `f2Drop` is gone (the per-bay rule replaces it); the level datum stays.
+- `kit.js` `stWin`: a described window whose sill the ground reaches (same rule) is not drawn (`KIT_N.sunk`).
+Landmark GLBs were not checked (no atlas windows to sample). Shots: `work/bldg1b/shots/worst_walls.jpg` (v89 | after: c1629
+basement windows, c2923 kit wall, c3512 kit shop; c2918's camera is too far to read).
+Tests on `work/bldg1b/out.html`: `test_bldg1` PASS (new check `windowsAboveGround`: atlas 4, kit 0, doors 0), `test_partywall`,
+`test_facades`, `test_interiors`, `test_housetypes` PASS. `test_kit` not run (needs a no-kit base).
+
+## Follow-up 2 (2026-11-28): slope buildings, blank boxes, Baltic Petroleum
+Built in `work/bldg1c/root/` (fresh copy of pipeline/ with the shopsigns change and the buried-window fix), copied back after the
+tests; only facades2.js, add_facades2.py, partywall.js and bldg1.js changed (other sessions' edits to edges/grass2/misc3/trees5 untouched).
+
+**Slopes.** `f2Lift` (facades2.js, also run in partywall's pre-pass): the window datum rises to clear the highest ground along the
+outline by .4 m, up to 2.4 m (was .6 m); the storey count stays what the wall from its foot gives, and if that squeezes storeys under
+2.6 m the building is lifted by the shortfall (at most the raise), so it stands on its lowest corner with a socle on the downhill side.
+Below the datum the shader now draws the plain wall pattern darkened by the core's foot shading (a socle under the ground row's
+plinth band) instead of a flat plinth colour. Skeleton-roof buildings (the technical school) are included; single-slope roofs and kit
+houses are not. Windows the ground still reaches are dropped per bay as before.
+
+Buildings with more than 1 m of ground rise along their walls that still show dropped (blank) window rows, current pipeline before
+-> after (`tools/dropped.mjs`): houses 447 -> 80 (472 such houses), apartments 48 -> 3, civic 18 -> 6, commercial 13 -> 5,
+industrial 17 -> 5, sheds 19 -> 1; buildings with any dropped row 1,034 -> 210. Windowed cells 118,973 -> 125,170. Windows in the
+ground (rendered ground, `buried.mjs`): atlas 4 -> 3, kit 0, doors 0. The school (6.3 m rise) is raised 2.4 m with 4 storeys of 2.7 m.
+
+**Blank boxes.** bldg1.js `buildingSpec` wrapper: the car wash (amenity car_wash, -694,-449) becomes a garage-type shed and gets
+the defaults' garage doors (6 bays); fuel-station shops left windowless by the views step (Žerminalis) get the shop style (shop
+front; it also shows an upper row). Landmark models with long blank walls (Maxima XX, Lidl, savivaldybė): downpipes on every wall
+run over 8 m found by raycasting the loaded model, and on the run farthest from a road a service door with a canopy board and two
+vents (instances in bldg1's meshes, near range only, added once when the camera first comes within ~190 m). Not changed: the
+garages c3838 (they already have their door) and the GLB's own blank block on the savivaldybė (only its downpipes).
+
+**Baltic Petroleum.** The canopy corner that hung 4.87 m in the air beside the shop gets a post (a canopy slab corner within 4 m
+of a building gets a 0.3 m post standing on the ground, in the merged mesh): QA `buildings` detector 1 -> 0. Pumps: kerb island,
+white body, head in the canopy's stripe colour, dark screen and nozzle band, over the core's grey boxes (near range).
+
+Shots `work/bldg1c/shots/`: `cmp_slope.jpg` (school, houses -1589,-1383 and 605,1047 up/downhill, shop 356,-1598, civic 131,-109),
+`cmp_school.jpg`, `cmp_school_more.jpg` (Baltic post, house, shop), `cmp_boxes.jpg` (car wash, Žerminalis, Baltic pumps, Maxima
+back, Lidl back). Tests on `work/bldg1c/out.html`: test_bldg1, test_partywall, test_facades (second run; the first timed out
+loading at load average 28), test_interiors, test_look2, test_housetypes PASS; QA `--dets buildings,windows`: buildings 0.

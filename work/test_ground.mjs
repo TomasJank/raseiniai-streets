@@ -28,7 +28,8 @@ for(const phone of [false,true]){
     // the map itself, read back: pick texels far from buildings and roads that are clearly soil or clearly grass
     const im=U.uGI.value.image,n=im.width,cv=document.createElement('canvas');cv.width=cv.height=n;const cx=cv.getContext('2d');cx.drawImage(im,0,0);const px=cx.getImageData(0,0,n,n).data;
     const E=T.E,at=(x,z)=>{const i=(Math.floor((z+E)/(2*E)*n)*n+Math.floor((x+E)/(2*E)*n))*4;return [px[i],px[i+1],px[i+2]];};
-    const clear=(x,z)=>!W.inBuilding(x,z)&&!W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/l));return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+6;});
+    // off buildings, roads and from under tree crowns (a camera straight down sees the tree, not the ground)
+    const clear=(x,z)=>!W.treeData.some(t=>Math.abs(t[0]-x)<12&&Math.abs(t[1]-z)<12&&Math.hypot(t[0]-x,t[1]-z)<t[3]+1)&&!W.inBuilding(x,z)&&!W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/l));return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+6;});
     out.classTexels=0;for(let i=3;i<px.length;i+=4*97)if(px[i]<250)out.classTexels++;
     const soil=[],green=[];
     for(let z=-1800;z<=1800;z+=90)for(let x=-1800;x<=1800;x+=90){

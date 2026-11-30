@@ -12,7 +12,7 @@ const o='function drawMini(){';
 let h=fs.readFileSync(file,'utf8');if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={enterExit,get heat(){return heat},set heat(v){heat=v},set paused(v){mapOpen=v},set sinkS(v){sinkS=v},get world(){return world},get player(){return player},
 get CARS2(){return CARS2},get CARS4(){return CARS4},get CARS4_FLEET(){return CARS4_FLEET},get PARKED2(){return PARKED2},get bus(){return bus},get placeBus(){return placeBus},get CARS4_STATIC(){return CARS4_STATIC},get CARS4_POLICE(){return CARS4_POLICE},skodaGeo,flash,copRed,copBlue,copOff,get LL(){return LL},get collideCar(){return collideCar},get PARKED(){return PARKED},get LOT_GEOS(){return LOT_GEOS},get TRAFFIC_GEOS(){return TRAFFIC_GEOS},get cops(){return cops},get ENV(){return ENV},
-THREE,driveCar,syncCar,resetToRoad,get makeCarMesh(){return makeCarMesh},makeCop,spawnCop,dent,breakLamps,fixCar,lampsSet,carLamps,get carOverlap(){return carOverlap},parkedNear,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
+THREE,driveCar,syncCar,resetToRoad,get makeCarMesh(){return makeCarMesh},makeCop,spawnCop,get dent(){return dent},breakLamps,get fixCar(){return fixCar},lampsSet,carLamps,get carOverlap(){return carOverlap},parkedNear,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
 step(n,dt=.033){for(let i=0;i<n&&player.car;i++)driveCar(player.car,dt);},traffic(dt){updateTraffic(dt);},
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();const f=scene.fog;scene.fog=null;renderer.render(scene,camera);scene.fog=f;return renderer.domElement.toDataURL('image/jpeg',.9);}};`;
 fs.writeFileSync(dir+'_cars4.html',h.replace(o,api+o));
@@ -48,8 +48,10 @@ await check('allWheelsTurnAndSteer',()=>{const T=__t,M=T.CARS4.models,pc=T.playe
 await check('startCarIsAudi80',()=>{const T=__t,c=T.player.car,F=c.g.userData.car2,ch=c.g.userData.body.children,m=ch[0];
   const tex=!!F&&F.key==='audi80'&&m.material.map===F.tex;
   const n0=T.ENV.night.value;T.ENV.night.value=1;T.lampsSet(c,1,false);const spot=T.carLamps(c).sl.map(l=>l.intensity);ch[4].onBeforeRender();const glow=ch[4].material.userData.uHead.value;T.lampsSet(c,0,false);T.ENV.night.value=n0;
-  const g0=m.geometry;T.dent(c,Math.sin(c.h),Math.cos(c.h),.18);const dented=m.geometry!==g0;T.breakLamps(c,Math.sin(c.h),Math.cos(c.h),20);const smashed=!ch[2].visible;
-  T.fixCar(c);const fixed=m.geometry===g0&&ch[2].visible;
+  // by vertex positions, not geometry identity: a door-cut body is dented in place and re-cut on repair
+  const P0=m.geometry.attributes.position.array.slice(),moved=()=>{const a=m.geometry.attributes.position.array;let d=a.length===P0.length?0:1;for(let i=0;i<a.length&&i<P0.length;i++)d=Math.max(d,Math.abs(a[i]-P0[i]));return d;};
+  T.dent(c,Math.sin(c.h),Math.cos(c.h),.18);const dented=moved()>.01;T.breakLamps(c,Math.sin(c.h),Math.cos(c.h),20);const smashed=!ch[2].visible;
+  T.fixCar(c);const fixed=moved()<1e-6&&ch[2].visible;
   c.speed=0;T.enterExit();const out=T.player.mode;T.player.x=c.x+1.2;T.player.z=c.z+1.2;T.heat=0;T.enterExit();const back=T.player.mode==='car'&&T.player.car===c;
   return{ok:tex&&spot.every(x=>x>0)&&glow>.9&&dented&&smashed&&fixed&&out!=='car'&&back,key:F&&F.key,textured:tex,spot,nightGlow:glow,dented,smashed,fixed,leftAs:out,reentered:back};});
 

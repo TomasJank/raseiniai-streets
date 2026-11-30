@@ -1,6 +1,7 @@
 // bldg1 checks: node work/test_bldg1.mjs page.html
 // 1. __SLIM=false: every windowed atlas cell of the merged mesh sampled (work/bldg1/tools/winsweep.page.js): none cut by a seam, a
-//    wall end or a blank piece, none half hidden, sills clear of the ground on all but a few. 2. shipped path: gutters near the camera
+//    wall end or a blank piece, none half hidden, sills clear of the ground on all but a few; then atlas windows, kit windows and
+//    doors against the rendered ground (bldg1/tools/buried.page.js). 2. shipped path: gutters near the camera
 //    and none past B1.R, level 2 hides them and turns the shader part off, frame cost on/off, windows sit back (pixels move), errors.
 // 3. phone context: nothing built.
 import {createRequire} from 'module';import fs from 'fs';
@@ -25,7 +26,7 @@ const check=async(p,name,expr)=>{let r;try{r=await p.evaluate(e=>__x.e(e),expr);
   console.log(name,JSON.stringify(r));if(!r||!r.ok)fails.push(name);return r;};
 
 let p=await load('window.__SLIM=false');
-const s=await p.evaluate(c=>__x.e(c),sweep);delete s.ex;console.log('sweep',JSON.stringify(s));
+const s=await p.evaluate(c=>__x.e('window.__WSP=[];'+c),sweep);delete s.ex;console.log('sweep',JSON.stringify(s));
 const ok=s.kink===0&&s.cut===0&&s.hidden<60&&s.buried<s.cells*.004&&s.rowsOff<40&&s.cells>100000;
 console.log('windowsWhole',JSON.stringify({ok,cells:s.cells,kink:s.kink,cut:s.cut,hidden:s.hidden,buried:s.buried,squeezed:s.squeezed,rowsOff:s.rowsOff}));if(!ok)fails.push('windowsWhole');
 await check(p,'singleSlopeWallsLevel',`(()=>{const m=worldGroup.children.find(o=>o.isMesh&&o.geometry.attributes.tone&&o.geometry.attributes.sty),g=m.geometry,P=g.attributes.position.array,U=g.attributes.uv.array,S=g.attributes.sty.array,N=g.attributes.normal.array;
@@ -34,6 +35,10 @@ await check(p,'singleSlopeWallsLevel',`(()=>{const m=worldGroup.children.find(o=
     if(new Set(y.map(q=>Math.round(q*100))).size<3)continue;three++;const w=[0,1,2].map(i=>U[(v+i)*2+1]);
     const lo=y.indexOf(Math.min(...y)),hi=y.indexOf(Math.max(...y)),md=3-lo-hi,k=(w[hi]-w[lo])/(y[hi]-y[lo]);if(Math.abs(w[lo]+k*(y[md]-y[lo])-w[md])>.02)bad++;}
   return{ok:bad===0,threeLevelStyled:three,bad};})()`);
+// windows and doors against the rendered ground (QA's height map of the ground sheets): sill, 15 cm out, under the ground by > 5 cm
+await p.evaluate(c=>__x.e(c),fs.readFileSync(dir+'qa/page.js','utf8'));
+{const r=await p.evaluate(c=>__x.e(c),fs.readFileSync(dir+'bldg1/tools/buried.page.js','utf8'));const sum={};for(const k in r)sum[k]={items:r[k].items,buried:r[k].buried,worst:r[k].worst.slice(0,3)};
+  const ok=r.windows.buried<=10&&r.kit.buried<=2&&r.doors.buried<=5;console.log('windowsAboveGround',JSON.stringify({ok,...sum}));if(!ok)fails.push('windowsAboveGround');}
 await p.close();
 
 p=await load('');

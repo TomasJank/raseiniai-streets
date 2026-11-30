@@ -293,8 +293,8 @@ function mhPose(e){
 }
 // Phones. The UAL rig held its phone to the ear in its own hand, which on a MakeHuman body is centimetres away, so the phone floated
 // by the cheek while standing and by the thigh while walking (the walk clip has no phone). A MakeHuman person with a phone instead
-// looks down at it: right upper arm down, forearm bent up across the front, palm up, head bowed; the far figure (pedAct) already
-// stands like that. The phone sits on that palm. MH_PHONE_GEO is a real phone's size in metres, centred, screen towards +z.
+// looks down at it: right upper arm down, forearm bent up across the front, palm to the eyes, head bowed; the far figure (pedAct)
+// already stands like that. The phone sits in that hand. MH_PHONE_GEO is a real phone's size in metres, centred, screen towards +z.
 // a dark body with a dimly lit screen on its +z face (the downloaded phone glowed cyan all over and read as a neon bar)
 const MH_PHONE_GEO=new THREE.BoxGeometry(.07,.15,.009);
 const MH_PHONE_BODY=new THREE.MeshLambertMaterial({color:0x1d1f23});
@@ -302,7 +302,8 @@ const MH_PHONE=new THREE.InstancedMesh(MH_PHONE_GEO,[MH_PHONE_BODY,MH_PHONE_BODY
   new THREE.MeshLambertMaterial({color:0x2a3440,emissive:0x5f7890}),MH_PHONE_BODY],PED_ALL);
 MH_PHONE.frustumCulled=false;for(let i=0;i<PED_ALL;i++)MH_PHONE.setMatrixAt(i,ZERO_M);scene.add(MH_PHONE);
 const _pa=new THREE.Vector3(),_pb2=new THREE.Vector3(),_pf=new THREE.Vector3(),_pr2=new THREE.Vector3(),_pu=new THREE.Vector3(),_pt2=new THREE.Vector3(),_pn=new THREE.Vector3(),_hw=new THREE.Vector3(),_hx=new THREE.Vector3(),
-  _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hid=new THREE.Quaternion(),_pm=new THREE.Matrix4();
+  _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hid=new THREE.Quaternion(),_pm=new THREE.Matrix4(),
+  _phx=new THREE.Vector3(),_phy=new THREE.Vector3(),_phc=new THREE.Vector3(),_phd=new THREE.Vector3();
 // turn bone b by the world rotation q (blended in by w), keeping its children attached
 function mhTurn(b,q,w){
   _hq2.copy(_hid).slerp(q,w).multiply(b.getWorldQuaternion(_mq));
@@ -311,33 +312,49 @@ function mhTurn(b,q,w){
 function mhAim(b,c,want,w){
   _pa.setFromMatrixPosition(c.matrixWorld).sub(_pb2.setFromMatrixPosition(b.matrixWorld)).normalize();
   mhTurn(b,_hq.setFromUnitVectors(_pa,want),w);}
+// The UAL rig has no finger bones, so the retarget never puts a MakeHuman finger back: each frame's turn has to start from the bind
+// pose (turned on top of the last frame's, the fingers spun round and round for as long as the phone was out, and stayed bent after)
+const MH_FB=['index','middle','ring','pinky'].map(n=>[1,2,3].map(j=>n+'_0'+j+'_r')),MH_FING=['thumb_01_r','thumb_02_r','thumb_03_r',...MH_FB.flat()],MH_CURL=[0,1.25,.8];
+// the palm side: the line across the knuckles, pinky to index, crossed with the hand's length a (the other order is the back of the hand)
+function mhPalm(B,a){return _pn.setFromMatrixPosition(B.index_01_r.matrixWorld).sub(_hx.setFromMatrixPosition(B.pinky_01_r.matrixWorld)).cross(a).normalize();}
 function mhPhone(e,i){
-  const st=e.st,B=e.bone;
+  const st=e.st,B=e.bone,F0=e.f0||(e.f0=MH_FING.filter(n=>B[n]).map(n=>[B[n],B[n].quaternion.clone()]));
+  for(const[b,q]of F0)b.quaternion.copy(q);
   const w=e.phw=clamp((e.phw||0)+(st.phone&&i<PED_N?1:-1)*pedDt*4,0,1);
-  if(!w||!B.hand_r||!B.middle_01_r||!B.index_01_r||!B.pinky_01_r){MH_PHONE.setMatrixAt(i,ZERO_M);return;}
+  if(!w||!B.hand_r||!B.head||!B.middle_01_r||!B.index_01_r||!B.pinky_01_r||!B.thumb_03_r){MH_PHONE.setMatrixAt(i,ZERO_M);return;}
   // the body's own frame: forward, up and its right-hand side
   const f=_pf.set(Math.sin(st.o.rotation.y),0,Math.cos(st.o.rotation.y)),u=_pu.set(0,1,0),r=_pr2.crossVectors(f,u);
-  // elbow by the side, forearm level and forward, a little in: the hand ends in front of the stomach, not up by the collarbone
+  // elbow by the side, forearm forward and in, the hand across the body pointing left: the phone stands upright in it, read portrait
   mhAim(B.upperarm_r,B.lowerarm_r,_pt2.set(0,-1,0).addScaledVector(f,.12).addScaledVector(r,.04).normalize(),w);
-  mhAim(B.lowerarm_r,B.hand_r,_pt2.copy(f).multiplyScalar(.9).addScaledVector(u,.18).addScaledVector(r,-.32).normalize(),w);
-  mhAim(B.hand_r,B.middle_01_r,_pt2.copy(f).multiplyScalar(.9).addScaledVector(u,.05).addScaledVector(r,-.2).normalize(),w);
-  // roll the hand about its length until the palm faces up and back, towards the eyes
+  mhAim(B.lowerarm_r,B.hand_r,_pt2.copy(f).multiplyScalar(.9).addScaledVector(u,.25).addScaledVector(r,-.45).normalize(),w);
+  mhAim(B.hand_r,B.middle_01_r,_pt2.copy(f).multiplyScalar(.55).addScaledVector(u,.1).addScaledVector(r,-.8).normalize(),w);
+  // roll the hand about its length until the palm faces the eyes
   const h=_pb2.setFromMatrixPosition(B.hand_r.matrixWorld),a=_pa.setFromMatrixPosition(B.middle_01_r.matrixWorld).sub(h),len=a.length();a.divideScalar(len);
-  // the hand's length crossed with the line across the knuckles, pinky to index: the palm side (signs settled by looking at the
-  // four combinations, research/mh/trial/phone/signs.png)
-  const palm=()=>_pn.copy(a).cross(_hw.setFromMatrixPosition(B.index_01_r.matrixWorld).sub(_hx.setFromMatrixPosition(B.pinky_01_r.matrixWorld))).normalize();
-  _pt2.copy(u).multiplyScalar(.6).addScaledVector(f,-.8);_pt2.addScaledVector(a,-_pt2.dot(a)).normalize();palm();_pn.addScaledVector(a,-_pn.dot(a)).normalize();
+  _pt2.setFromMatrixPosition(B.head.matrixWorld).sub(h);_pt2.addScaledVector(a,-_pt2.dot(a)).normalize();mhPalm(B,a).addScaledVector(a,-_pn.dot(a)).normalize();
   mhTurn(B.hand_r,_hq.setFromUnitVectors(_pn,_pt2),w);
-  // fingers closed round the phone's edges
-  palm();const curl=_pt2.crossVectors(_pn,a).normalize();
-  for(const n of['index','middle','ring','pinky'])for(const[j,g]of[['01',.3],['02',.55],['03',.45]]){const fb=B[n+'_'+j+'_r'];if(fb)mhTurn(fb,_hq.setFromAxisAngle(curl,g),w);}
+  // the fingers fold towards the palm, each about one hinge across it at the knuckle (a joint's own length crossed with the palm
+  // flips once the finger is past square)
+  const p=mhPalm(B,a);
+  for(const J of MH_FB){if(!B[J[0]])continue;_hw.setFromMatrixColumn(B[J[0]].matrixWorld,1).cross(p).normalize();
+    for(let j=0;j<3;j++)if(B[J[j]])mhTurn(B[J[j]],_hq.setFromAxisAngle(_hw,MH_CURL[j]),w);}
+  // the phone: screen (z) along the palm normal, up the screen (y) to the index side, leaning along the hand with the line of the
+  // middle joints; its back on the fingers' first bones and its far long edge just short of their middle joints, which fold round it
+  const y=_phy.setFromMatrixPosition(B.index_01_r.matrixWorld).sub(_hx.setFromMatrixPosition(B.pinky_01_r.matrixWorld)).normalize().addScaledVector(a,.3);
+  const x=_phx.crossVectors(y,p).normalize();y.crossVectors(p,x);
+  let far=1e9,hb=0;
+  for(const J of MH_FB)if(B[J[1]]){_phd.setFromMatrixPosition(B[J[1]].matrixWorld).sub(h);far=Math.min(far,-_phd.dot(x));hb=Math.max(hb,_phd.dot(p));}
+  const rf=.07*len,c=_phc.copy(h).addScaledVector(x,.035+rf-far).addScaledVector(y,.2*len).addScaledVector(p,hb+rf+.0045);
+  // the thumb: its first bone up beside the near long edge, the next over that edge onto the screen, the last along the screen
+  const t1=_hx.setFromMatrixPosition(B.thumb_01_r.matrixWorld);
+  mhAim(B.thumb_01_r,B.thumb_02_r,_phd.copy(c).addScaledVector(x,.035+.06*len).addScaledVector(p,.0045).addScaledVector(y,_pt2.copy(t1).sub(c).dot(y)).sub(t1).normalize(),w);
+  const t2=_phd.setFromMatrixPosition(B.thumb_02_r.matrixWorld),l2=_hx.setFromMatrixPosition(B.thumb_03_r.matrixWorld).distanceTo(t2);
+  mhAim(B.thumb_02_r,B.thumb_03_r,_pt2.copy(c).addScaledVector(x,.035-.7*l2).addScaledVector(y,_hx.copy(t2).sub(c).dot(y)+.5*l2).addScaledVector(p,.0135).sub(t2).normalize(),w);
+  _phd.setFromMatrixColumn(B.thumb_03_r.matrixWorld,1).normalize();
+  mhTurn(B.thumb_03_r,_hq.setFromUnitVectors(_phd,_pt2.copy(x).multiplyScalar(-.75).addScaledVector(y,.65).addScaledVector(p,-.1).normalize()),w);
   // head bowed to the screen
   for(const n of['neck_01','head'])if(B[n])mhTurn(B[n],_hq.setFromAxisAngle(r,-.28),w);
   if(w<1){MH_PHONE.setMatrixAt(i,ZERO_M);return;}
-  h.setFromMatrixPosition(B.hand_r.matrixWorld);a.setFromMatrixPosition(B.middle_01_r.matrixWorld).sub(h).normalize();palm();
-  const x=_pt2.crossVectors(a,_pn).normalize();a.crossVectors(_pn,x);
-  _pm.makeBasis(x,a,_pn).setPosition(h.addScaledVector(a,len*.6).addScaledVector(_pn,.016));
-  MH_PHONE.setMatrixAt(i,_pm);
+  MH_PHONE.setMatrixAt(i,_pm.makeBasis(x,y,p).setPosition(c));
 }
 // the UAL pelvis position at rest in its parent's space
 function mhPel(st){

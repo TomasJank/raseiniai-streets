@@ -23,7 +23,11 @@ function m3Block(x,y,z,m,near){
     t=Math.max(lo,.5);break;}
   const jump=dt>=.25||Math.hypot(ox-M3.x,oz-M3.z)>3;M3.x=ox;M3.z=oz;
   M3.k=jump||t<M3.k?t:M3.k+(t-M3.k)*(1-Math.exp(-dt*2.5));
-  let x=ox+dx*M3.k,z=oz+dz*M3.k;const w=world.collide(x,z,.8);if(w.hit){x=w.x;z=w.z;}out.set(x,Math.max(oy+dy*M3.k,GY(x,z)+.5),z);
+  let x=ox+dx*M3.k,z=oz+dz*M3.k;const w=world.collide(x,z,.8);if(w.hit){x=w.x;z=w.z;}
+  let y=Math.max(oy+dy*M3.k,GY(x,z)+.5);const d=Math.hypot(x-ox,z-oz);
+  // a wall just behind the player pushes the point into him: hold .8 m back along the boom and lift it over the shoulder
+  if(d<.8){const h=Math.hypot(dx,dz)||1;x=ox+dx/h*.8;z=oz+dz/h*.8;y=Math.max(y,oy+.5+(.8-d)*1.5);}
+  out.set(x,y,z);
 };}
 
 // parked cars: a car whose 4 x 1.6 m box meets a building wall, a fence or another car's outline, a prop footprint or a trunk is dropped, with its outline walls
