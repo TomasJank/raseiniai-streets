@@ -12,11 +12,10 @@ const lpuHere=p=>!!p&&p.length===8&&Math.hypot(p[4][0]-LPU.at[0],p[4][1]-LPU.at[
 // the model carries the station's own sign: the streets step's blue "POLICIJA" sign on the same wall goes
 if(lpuOn())for(const S of STREETS)if(S.signs)S.signs=S.signs.filter(g=>!(g.text==='POLICIJA'&&g.ll&&Math.hypot(g.ll[0]-55.3818636,g.ll[1]-23.1184639)<2e-4));
 // all three specs of c2158 carry its id; anything drawn without an id whose middle is inside the outline goes too
-{const ab=addBuilding;addBuilding=function(B,p,s){
+LMREG.ab.push((p,s)=>{
   if(s&&lpuOn()&&p&&p.length){let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}x/=p.length;z/=p.length;
-    if(s.rid===LPU.id&&Math.hypot(x-LPU.at[0],z-LPU.at[1])<40||!s.rid&&Math.abs(x-LPU.at[0])<60&&Math.abs(z-LPU.at[1])<60&&pip(x,z,LPU.poly))return(s.y0||0)+LPU.h;}
-  return ab(B,p,s);};}
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>!(r.id===LPU.id&&lpuOn()&&lpuHere(r.pts)));const v=bf(W);FX.recs=all;return v;};}
+    if(s.rid===LPU.id&&Math.hypot(x-LPU.at[0],z-LPU.at[1])<40||!s.rid&&Math.abs(x-LPU.at[0])<60&&Math.abs(z-LPU.at[1])<60&&pip(x,z,LPU.poly))return(s.y0||0)+LPU.h;}});
+LMREG.fx.push(r=>r.id===LPU.id&&lpuOn()&&lpuHere(r.pts));
 function lpuFrame(){
   const r=FX.recs.find(q=>q.id===LPU.id);if(!r||!lpuHere(r.pts)||!lpuOn())return null;
   const p=r.pts,o=p[LPU.io],t=p[LPU.it],l=Math.hypot(t[0]-o[0],t[1]-o[1]),R=[(t[0]-o[0])/l,(t[1]-o[1])/l],N=[R[1],-R[0]],y0=r.specs[0][1].y0;
@@ -39,4 +38,4 @@ function lpuBuild(){
       q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;});
     G.add(b);if(grass)grass.world=null;LPU.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();lpuBuild();};}
+LMREG.be.push(lpuBuild);

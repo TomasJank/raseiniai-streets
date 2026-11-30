@@ -18,9 +18,9 @@ function lpoEdge(x,z){const P=LPO.poly;let d=1e9;for(let i=0;i<P.length;i++){con
 // anything the base page builds for the outline has its middle inside it or within 2 m
 function lpoMine(p){if(!p||!p.length||!lpoOn())return false;let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}x/=p.length;z/=p.length;
   return Math.abs(x-LPO.at[0])<60&&Math.abs(z-LPO.at[1])<60&&(pip(x,z,LPO.poly)||lpoEdge(x,z)<2);}
-{const ab=addBuilding;addBuilding=function(B,p,s){if(lpoMine(p)){LPO.skipped=(LPO.skipped||0)+1;return((s&&s.y0)||0)+LPO.h;}return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{if(lpoMine(p)){LPO.skipped=(LPO.skipped||0)+1;return((s&&s.y0)||0)+LPO.h;}});
 const lpoRec=r=>r.id===LPO.id&&lpoOn()&&lpoNear(r.pts[LPO.io],LPO.at);
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>!lpoRec(r));const v=bf(W);FX.recs=all;return v;};}
+LMREG.fx.push(lpoRec);
 // the town step's five-storey block dressing (loggias, stairwell doors and canopies, the yard mark that brings a playground) skips it
 {const bt=buildTown;buildTown=function(){const off=world.buildings.filter(b=>b.blks&&b.blks.length&&lpoMine(b.pts)),k=off.map(b=>b.blks);
   off.forEach(b=>b.blks=[]);LPO.unblk=off.length;try{return bt();}finally{off.forEach((b,i)=>b.blks=k[i]);}};}
@@ -42,4 +42,4 @@ function lpoBuild(){
       q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;});
     G.add(m);if(grass)grass.world=null;b.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();lpoBuild();};}
+LMREG.be.push(lpoBuild);

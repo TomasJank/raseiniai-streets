@@ -14,9 +14,9 @@ function lspEdge(x,z){const P=LSP.poly;let d=1e9;for(let i=0;i<P.length;i++){con
 // anything the base page builds for the outline has its middle inside it or within 2 m (Kalno school, c44, shares a wall but its middle is 60 m away)
 function lspMine(p){if(!p||!p.length||!lspOn())return false;let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}x/=p.length;z/=p.length;
   return Math.abs(x-LSP.at[0])<80&&Math.abs(z-LSP.at[1])<80&&(pip(x,z,LSP.poly)||lspEdge(x,z)<2);}
-{const ab=addBuilding;addBuilding=function(B,p,s){if(lspMine(p)){LSP.skipped=(LSP.skipped||0)+1;return((s&&s.y0)||0)+LSP.h;}return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{if(lspMine(p)){LSP.skipped=(LSP.skipped||0)+1;return((s&&s.y0)||0)+LSP.h;}});
 const lspRec=r=>r.id===LSP.id&&lspOn()&&lspNear(r.pts[LSP.io],LSP.at);
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>!lspRec(r));const v=bf(W);FX.recs=all;return v;};}
+LMREG.fx.push(lspRec);
 function lspFrame(){const r=FX.recs.find(q=>q.id===LSP.id);if(!r||!lspNear(r.pts[LSP.io],LSP.at)||!lspOn())return null;
   const p=r.pts,o=p[LSP.io],t=p[LSP.it],l=Math.hypot(t[0]-o[0],t[1]-o[1]),R=[(t[0]-o[0])/l,(t[1]-o[1])/l],V=[-R[1],R[0]];
   return{o,R,V,y0:r.specs[0][1].y0,at:(u,v)=>[o[0]+R[0]*u+V[0]*v,o[1]+R[1]*u+V[1]*v]};}
@@ -35,7 +35,7 @@ function lspBuild(){
       q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;});
     G.add(m);if(grass)grass.world=null;b.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();lspBuild();};}
+LMREG.be.push(lspBuild);
 // the story stop "sale" (three missions drop at or pick up from the sports hall) was on the stadium road 11 m off the hall's blind
 // south-east side; it now sits on the paved path 7 m out from the entrance porch, the person who waits at the door
 {const bs=buildStory;buildStory=function(){bs();const F=lspFrame(),q=F&&storyPts.sale;if(!q)return;

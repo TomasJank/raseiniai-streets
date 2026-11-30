@@ -12,9 +12,8 @@ const LMC={
     solid:[[[-1.75,15.3],[-1.75,16.0]],[[-1.75,16.0],[1.75,16.0]],[[1.75,16.0],[1.75,15.3]]]},
   walls:[]};
 const lmcRec=k=>{const L=LMC[k],r=FX.recs.find(q=>q.id===L.id);return r&&Math.hypot(r.pts[0][0]-L.at[0],r.pts[0][1]-L.at[1])<1?r:null;};
-{const ab=addBuilding;addBuilding=function(B,p,s){
-  if(s)for(const k of['ch','ce']){const L=LMC[k];if(s.rid===L.id&&Math.hypot(p[0][0]-L.at[0],p[0][1]-L.at[1])<1&&ASSETS.has(L.asset))return(s.y0||0)+L.top;}
-  return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{
+  if(s)for(const k of['ch','ce']){const L=LMC[k];if(s.rid===L.id&&Math.hypot(p[0][0]-L.at[0],p[0][1]-L.at[1])<1&&ASSETS.has(L.asset))return(s.y0||0)+L.top;}});
 function lmcFrame(k){
   const L=LMC[k],r=lmcRec(k);if(!r||!ASSETS.has(L.asset))return null;
   const P=r.pts,[i,j]=L.ij,dx=P[j][0]-P[i][0],dz=P[j][1]-P[i][1],l=Math.hypot(dx,dz),U=[dx/l,dz/l],V=[-U[1],U[0]],y0=r.specs[0][1].y0;
@@ -56,4 +55,4 @@ function lmcBuild(){
   }
   LMC.hidden=lmcHideTownWindows(['ch','ce'].filter(k=>LMC[k].F).map(k=>lmcRec(k).pts));
 }
-{const be=buildExtra;buildExtra=function(){be();lmcBuild();};}
+LMREG.be.push(lmcBuild);

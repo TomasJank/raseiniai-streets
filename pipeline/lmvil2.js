@@ -7,11 +7,10 @@ const lv2Rec=L=>{const r=FX.recs.find(q=>q.id===L.id);return r&&r.pts.length>L.b
 // only on the Raseiniai map: the street-face corner must be where the model was made for
 const lv2At={c2909:[-494.48,-346.93],c2904:[-422.25,-320.62]};
 const lv2Here=(L,p)=>!!p&&p.length>L.a&&Math.hypot(p[L.a][0]-lv2At[L.id][0],p[L.a][1]-lv2At[L.id][1])<1;
-{const ab=addBuilding;addBuilding=function(B,p,s){const L=s&&LV2.find(q=>q.id===s.rid);
-  if(L&&lv2Here(L,p)&&ASSETS.has('lmvil2_'+L.id))return(s.y0||0)+L.top;return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{const L=s&&LV2.find(q=>q.id===s.rid);
+  if(L&&lv2Here(L,p)&&ASSETS.has('lmvil2_'+L.id))return(s.y0||0)+L.top;});
 // the facades step's balconies, chimneys, dormers and shop glazing are made per record: leave these two out
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>{const L=LV2.find(q=>q.id===r.id);return!(L&&lv2Here(L,r.pts)&&ASSETS.has('lmvil2_'+L.id));});
-  try{return bf(W);}finally{FX.recs=all;}};}
+LMREG.fx.push(r=>{const L=LV2.find(q=>q.id===r.id);return L&&lv2Here(L,r.pts)&&ASSETS.has('lmvil2_'+L.id);});
 function lv2Build(){
   for(const L of LV2){
     L.group=null;const r=lv2Rec(L);if(!r||!lv2Here(L,r.pts)||!ASSETS.has('lmvil2_'+L.id))continue;
@@ -29,4 +28,4 @@ function lv2Build(){
       G.add(b);if(grass)grass.world=null;L.loaded=true;});
   }
 }
-{const be=buildExtra;buildExtra=function(){be();lv2Build();};}
+LMREG.be.push(lv2Build);

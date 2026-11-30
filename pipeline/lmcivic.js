@@ -21,12 +21,12 @@ function lmvEdge(x,z,P){let d=1e9;for(let i=0;i<P.length;i++){const a=P[i],b=P[(
 // anything the base page builds for these two outlines (parts, wing, gables, canopy, tower) has its middle inside or within 5 m
 function lmvOwner(p){if(!p||!p.length)return null;let x=0,z=0;for(const q of p){x+=q[0];z+=q[1];}x/=p.length;z/=p.length;
   for(const b of LMV)if(lmvOn(b)&&Math.abs(x-b.at[0])<90&&Math.abs(z-b.at[1])<90&&(pip(x,z,b.poly)||lmvEdge(x,z,b.poly)<5))return b;return null;}
-{const ab=addBuilding;addBuilding=function(B,p,s){const b=lmvOwner(p);if(b){LMV.skipped=(LMV.skipped||0)+1;return((s&&s.y0)||0)+b.h;}return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{const b=lmvOwner(p);if(b){LMV.skipped=(LMV.skipped||0)+1;return((s&&s.y0)||0)+b.h;}});
 // the base page's tower spire on c171 is four loose triangles: skip triangles whose middle is inside an outline
 {const at=addTri;addTri=function(B,a,b,c,...r){const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;
   for(const k of LMV)if(Math.abs(x-k.at[0])<90&&Math.abs(z-k.at[1])<90&&lmvOn(k)&&pip(x,z,k.poly))return;return at(B,a,b,c,...r);};}
 const lmvRec=r=>LMV.find(b=>b.id===r.id&&lmvOn(b)&&lmvNear(r.pts[b.io],b.at));
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>!lmvRec(r));const v=bf(W);FX.recs=all;return v;};}
+LMREG.fx.push(lmvRec);
 function lmvFrame(b){
   const r=FX.recs.find(q=>q.id===b.id);if(!r||!lmvNear(r.pts[b.io],b.at)||!lmvOn(b))return null;
   const p=r.pts,o=p[b.io],t=p[b.it],l=Math.hypot(t[0]-o[0],t[1]-o[1]),R=[(t[0]-o[0])/l,(t[1]-o[1])/l],N=[R[1],-R[0]],y0=r.specs[0][1].y0;
@@ -54,4 +54,4 @@ function lmvBuild(){
       G.add(m);if(grass)grass.world=null;b.loaded=true;});
   }
 }
-{const be=buildExtra;buildExtra=function(){be();lmvBuild();};}
+LMREG.be.push(lmvBuild);

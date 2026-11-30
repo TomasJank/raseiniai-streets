@@ -15,10 +15,9 @@ function lshInPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)
 // the shop this part (or record) belongs to: right id and its centre inside the footprint (another map's c8100 is left alone)
 function lshOf(id,p){if(!p||!p.length)return null;let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length;}
   for(const L of LSH.b)if(L.id===id&&ASSETS.has(L.asset)&&lshInPoly(x,z,L.pts))return L;return null;}
-{const ab=addBuilding;addBuilding=function(B,p,s){if(s&&s.rid){const L=lshOf(s.rid,p);if(L)return(s.y0||0)+L.top;}return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{if(s&&s.rid){const L=lshOf(s.rid,p);if(L)return(s.y0||0)+L.top;}});
 // the facades step's balconies, chimneys, dormers and shop glazing are made per record: leave the two shops out
-{const bf=buildFacadeDetails;buildFacadeDetails=function(W){const all=FX.recs;FX.recs=all.filter(r=>!lshOf(r.id,r.pts));
-  try{return bf(W);}finally{FX.recs=all;}};}
+LMREG.fx.push(r=>lshOf(r.id,r.pts));
 function lshBuild(){
   LSH.props=[];
   for(const L of LSH.b){if(!FX.recs.some(r=>lshOf(r.id,r.pts)===L))continue;
@@ -36,4 +35,4 @@ function lshBuild(){
         q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;if(q.material===mats.atlas)W.landmarks[L.k]=q;});
       G.add(b);if(grass)grass.world=null;L.loaded=true;});}
 }
-{const be=buildExtra;buildExtra=function(){be();lshBuild();};}
+LMREG.be.push(lshBuild);

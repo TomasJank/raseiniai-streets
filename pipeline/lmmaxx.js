@@ -9,9 +9,9 @@ const LMX={id:'c3293',at:[417.5,-989.06],door:[18.6,0],walls:[],
 const lmxHere=p=>!!p&&p.length===6&&Math.hypot(p[5][0]-LMX.at[0],p[5][1]-LMX.at[1])<1;
 // both specs (main rectangle, SE strip) carry the north or the east corner; the tall "wing" an earlier step drew along the SW
 // side (from the west corner A to the south corner B) is drawn without an id
-{const ab=addBuilding,E=[430.34,-977.12],A=[402.96,-973.58],S=[414.66,-962.64],nr=(q,c)=>Math.hypot(q[0]-c[0],q[1]-c[1])<1;
-  addBuilding=function(B,p,s){if(s&&ASSETS.has('lmmaxx')&&(s.rid===LMX.id&&p.some(q=>nr(q,LMX.at)||nr(q,E))||!s.rid&&p.length===4&&nr(p[0],A)&&nr(p[1],S)))
-  return(s.y0||0)+8.2;return ab(B,p,s);};}
+{const E=[430.34,-977.12],A=[402.96,-973.58],S=[414.66,-962.64],nr=(q,c)=>Math.hypot(q[0]-c[0],q[1]-c[1])<1;
+  LMREG.ab.push((p,s)=>{if(s&&ASSETS.has('lmmaxx')&&(s.rid===LMX.id&&p.some(q=>nr(q,LMX.at)||nr(q,E))||!s.rid&&p.length===4&&nr(p[0],A)&&nr(p[1],S)))
+  return(s.y0||0)+8.2;});}
 function lmxFrame(){
   const r=FX.recs.find(q=>q.id===LMX.id);if(!r||!lmxHere(r.pts)||!ASSETS.has('lmmaxx'))return null;
   const p=r.pts,o=p[5],l=Math.hypot(p[0][0]-o[0],p[0][1]-o[1]),R=[(p[0][0]-o[0])/l,(p[0][1]-o[1])/l],N=[R[1],-R[0]],y0=r.specs[0][1].y0;
@@ -52,4 +52,4 @@ function lmxPave(F){
   const m=new THREE.MeshLambertMaterial({map:lmxPaving(),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});// double-sided: the frame's handedness flips the cells' winding
   const me=new THREE.Mesh(g,m);me.name='lmx_pave';me.receiveShadow=true;worldGroup.add(me);LMX.paveMesh=me;LMX.cells=cells;if(grass)grass.world=null;
 }
-{const be=buildExtra;buildExtra=function(){be();lmxBuild();if(LMX.F)lmxPave(LMX.F);};}
+LMREG.be.push(()=>{lmxBuild();if(LMX.F)lmxPave(LMX.F);});

@@ -15,7 +15,7 @@ function h5aPlot(b){
     if(h5aHere(own))for(const r of FX.recs)if(H5A.plot.includes(r.id))H5A.set.add(r.pts);}
   return H5A.set.has(b.pts);
 }
-{const ab=addBuilding;addBuilding=function(B,p,s){if(s&&s.rid===H5A.id&&Math.hypot(p[1][0]-H5A.at[0],p[1][1]-H5A.at[1])<1)return(s.y0||0)+8.6;return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{if(s&&s.rid===H5A.id&&Math.hypot(p[1][0]-H5A.at[0],p[1][1]-H5A.at[1])<1)return(s.y0||0)+8.6;});
 function h5aFrame(){
   const r=FX.recs.find(q=>q.id===H5A.id);if(!h5aHere(r))return null;
   const p=r.pts,p1=p[1],l=Math.hypot(p[0][0]-p1[0],p[0][1]-p1[1]),R=[(p[0][0]-p1[0])/l,(p[0][1]-p1[1])/l],N=[R[1],-R[0]],y0=r.specs[0][1].y0;
@@ -63,4 +63,4 @@ function h5aBuild(){
     if(grass)grass.world=null;
     H5A.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();h5aBuild();};}
+LMREG.be.push(h5aBuild);

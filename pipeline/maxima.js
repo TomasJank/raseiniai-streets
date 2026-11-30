@@ -12,7 +12,7 @@ const MXR={id:'c2134',at:[-415.23,-144.09],walls:[],door:[67,2.5],
 const mxrHere=p=>!!p&&Math.hypot(p[2][0]-MXR.at[0],p[2][1]-MXR.at[1])<1;
 // the base page's Maxima block asks this before it dresses the store walls
 const mxrOn=()=>ASSETS.has('maxima');
-{const ab=addBuilding;addBuilding=function(B,p,s){if(s&&s.rid===MXR.id&&p.length===4&&mxrHere(p)&&mxrOn())return(s.y0||0)+8.6;return ab(B,p,s);};}
+LMREG.ab.push((p,s)=>{if(s&&s.rid===MXR.id&&p.length===4&&mxrHere(p)&&mxrOn())return(s.y0||0)+8.6;});
 function mxrFrame(){
   const r=FX.recs.find(q=>q.id===MXR.id);if(!r||!mxrHere(r.pts)||!mxrOn())return null;
   const p=r.pts,o=p[2],l=Math.hypot(p[3][0]-o[0],p[3][1]-o[1]),R=[(p[3][0]-o[0])/l,(p[3][1]-o[1])/l],N=[R[1],-R[0]],y0=r.specs[0][1].y0;
@@ -35,7 +35,7 @@ function mxrBuild(){
       q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;if(q.material===mats.atlas)W.landmarks.maxima=q;});
     G.add(b);if(grass)grass.world=null;MXR.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();mxrBuild();};}
+LMREG.be.push(mxrBuild);
 // the story mission's Maxima stop: its ring was put on the road nearest the building's label; move it out from the corner
 // doors on the north-east side (clear of the kiosk), the person who waits standing at the doors under the canopy
 {const bs=buildStory;buildStory=function(){bs();const F=mxrFrame(),q=F&&storyPts['Maxima XX'];if(!q)return;

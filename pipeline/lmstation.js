@@ -21,10 +21,9 @@ function lmtInPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)
 // the station's ground: box, canopy and the bays out to 5.5 m from the bus face (the north-west road and its stop sign stay outside)
 function lmtIn(x,z){const[u,v]=lmtLoc(x,z);if(u<-31.5||u>21.5||v<-5.5)return false;return v<(u<0?14.27+(u+.73)*3.19/30.2:14.27+(u+.73)*2.22/20.52);}
 // the box is c5290 (corner-checked); everything the canopy drew stands inside c7167 (its slab .75 m, its four pillars 4.6 m), the apron is lower
-{const ab=addBuilding;addBuilding=function(B,p,s){if(lmtOn()&&s){
+LMREG.ab.push((p,s)=>{if(lmtOn()&&s){
     if(s.rid==='c5290'&&p.length===4&&Math.hypot(p[3][0]-LMT.o[0],p[3][1]-LMT.o[1])<1)return(s.y0||0)+5.6;
-    if(!s.rid&&s.h>.5&&p.length){let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length;}if(lmtInPoly(x,z,LMT.canopy))return(s.y0||0)+s.h;}}
-  return ab(B,p,s);};}
+    if(!s.rid&&s.h>.5&&p.length){let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length;}if(lmtInPoly(x,z,LMT.canopy))return(s.y0||0)+s.h;}}});
 // the generated yard (fence, gate gap) skips both buildings of the station: asked by the yard walk (splice in add_lmstation.py)
 function lmtPlot(b){if(!lmtOn())return false;if(LMT.recs!==FX.recs){LMT.recs=FX.recs;LMT.set=new Set();
     for(const r of FX.recs)if((r.id==='c5290'||r.id==='c7167')&&lmtIn(...r.pts[0]))LMT.set.add(r.pts);}
@@ -53,4 +52,4 @@ function lmtBuild(){
       q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;if(q.material===mats.atlas)W.landmarks.station=q;});
     G.add(b);if(grass)grass.world=null;LMT.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();lmtBuild();};}
+LMREG.be.push(lmtBuild);

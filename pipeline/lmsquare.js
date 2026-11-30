@@ -84,4 +84,4 @@ function lmsBuild(){
       q.material=mat;q.castShadow=q.receiveShadow=true;q.geometry.userData.keep=true;W.landmarks.zemaitis=q;});
     Gm.add(b);if(grass)grass.world=null;LMS.loaded=true;});
 }
-{const be=buildExtra;buildExtra=function(){be();lmsBuild();};}
+LMREG.be.push(lmsBuild);

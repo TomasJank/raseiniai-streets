@@ -12,11 +12,10 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 
 | function | defined in | layers |
 |---|---|---|
-| `buildExtra` | work/build/v37.html | props2.js (wraps) → house5a.js (wraps) → maxima.js (wraps) → lmchurch.js (wraps) → lmsquare.js (wraps) → lmcivic.js (wraps) → lmstation.js (wraps) → lmvil2.js (wraps) → lmvil3.js (wraps) → lmmaxx.js (wraps) → lmpost.js (wraps) → lmshops.js (wraps) → lmpublic.js (wraps) → lmsport.js (wraps) → kit.js (wraps) → objects.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → pedbush.js (wraps) → bushes.js (wraps) → breakables.js (wraps) → yardprops.js (wraps) → terrain2.js (wraps) |
-| `addBuilding` | work/build/v37.html | tex.js (wraps) → house5a.js (wraps) → maxima.js (wraps) → lmchurch.js (wraps) → lmcivic.js (wraps) → lmstation.js (wraps) → lmvil2.js (wraps) → lmvil3.js (wraps) → lmmaxx.js (wraps) → lmpost.js (wraps) → lmshops.js (wraps) → lmpublic.js (wraps) → lmsport.js (wraps) → kit.js (wraps) → objects.js (wraps) → slim.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → partywall.js (wraps) → bldg1.js (wraps) |
+| `buildExtra` | work/build/v37.html | props2.js (wraps) → lmreg.js (wraps) → kit.js (wraps) → objects.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → pedbush.js (wraps) → bushes.js (wraps) → breakables.js (wraps) → yardprops.js (wraps) → terrain2.js (wraps) |
 | `charAnim` | chars.js | fight2.js (defines again) → add_fight2.py (renamed to charAnim0) → fix_people.js (wraps) → kick.js (wraps) → jump.js (wraps) → mhchars.js (wraps) → gvidas.js (wraps) → fight3.js (wraps) → carentry.js (wraps) → climb.js (wraps) → perf3.js (wraps) |
 | `press` | work/build/v37.html | add_fight.py (text patched) → fight2.js (defines again) → add_fight2.py (renamed to press0) → jump.js (wraps) → gvpoker.js (wraps) → goals.js (wraps) → jobs.js (wraps) → start.js (wraps) → fun.js (wraps) → climb.js (wraps) |
-| `buildFacadeDetails` | facades.js | lmcivic.js (wraps) → lmvil2.js (wraps) → lmvil3.js (wraps) → lmpost.js (wraps) → lmshops.js (wraps) → lmpublic.js (wraps) → lmsport.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) |
+| `addBuilding` | work/build/v37.html | tex.js (wraps) → lmreg.js (wraps) → kit.js (wraps) → objects.js (wraps) → slim.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → partywall.js (wraps) → bldg1.js (wraps) |
 | `buildWorld` | work/build/v37.html | tex.js (wraps) → kit.js (wraps) → slim.js (wraps) → houseshade.js (wraps) → partywall.js (wraps) → swim.js (wraps) → yardprops.js (wraps) → bldg1.js (wraps) → bldg2.js (wraps) |
 | `buildGrass` | work/build/v37.html | ground.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → nature.js (wraps) → steps.js (wraps) → misc3.js (wraps) → edges.js (wraps) → grass2.js (wraps) |
 | `gfxRender` | gfx.js | perf2.js (wraps) → look2.js (wraps) → trees3.js (wraps) → bushes.js (wraps) → trees5.js (wraps) → water4.js (wraps) → edges.js (wraps) → fixshader.js (wraps) |
@@ -43,6 +42,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `updateEnv` | work/build/v37.html | look2.js (wraps) → weather2.js (wraps) → goals.js (wraps) → ambient.js (wraps) |
 | `updateFalling` | work/build/v37.html | trees3.js (wraps) → trees4.js (wraps) → trees5.js (wraps) → breakables.js (wraps) |
 | `updateFight` | fight.js | fight2.js (defines again) → add_fight2.py (renamed to updateFight0) → fightvox.js (wraps) → fight3.js (wraps) |
+| `buildFacadeDetails` | facades.js | lmreg.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) |
 | `carHitCar` | work/build/v37.html | carsound.js (wraps) → drive3.js (wraps) → crashsnd.js (wraps) |
 | `charMake` | chars.js | fix_people.js (wraps) → clothes.js (wraps) → mhchars.js (wraps) |
 | `charPose` | chars.js | fix_people.js (wraps) → clothes.js (wraps) → marozas.js (wraps) |
@@ -242,19 +242,13 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `randomLook` |
 | props2.js | `buildExtra`, `jumpTable` |
 | tex.js | `addBuilding`, `buildWorld`, `mkGeo` |
-| house5a.js | `addBuilding`, `buildExtra` |
-| maxima.js | `addBuilding`, `buildExtra`, `buildStory` |
-| lmchurch.js | `addBuilding`, `buildExtra` |
-| lmsquare.js | `buildExtra`, `sqLayout` |
-| lmcivic.js | `addBuilding`, `addTri`, `buildExtra`, `buildFacadeDetails` |
-| lmstation.js | `addBuilding`, `buildBus`, `buildExtra` |
-| lmvil2.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
-| lmvil3.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
-| lmmaxx.js | `addBuilding`, `buildExtra` |
-| lmpost.js | `addBuilding`, `buildExtra`, `buildFacadeDetails`, `buildTown` |
-| lmshops.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
-| lmpublic.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
-| lmsport.js | `addBuilding`, `buildExtra`, `buildFacadeDetails`, `buildStory` |
+| lmreg.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
+| maxima.js | `buildStory` |
+| lmsquare.js | `sqLayout` |
+| lmcivic.js | `addTri` |
+| lmstation.js | `buildBus` |
+| lmpost.js | `buildTown` |
+| lmsport.js | `buildStory` |
 | takepark.js | `enterExit` |
 | perf.js | `perfT`, `perfTick` |
 | perf2.js | `gfxFix`, `gfxRender`, `perfTick` |
@@ -320,4 +314,4 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 
 Earlier steps already baked into the v37 base, old copies, and files not built.
 
-club.js, extra.js, feel.js, kit/sheets/kit2/old/kit.js, kit/sheets/kit3/old/kit.js, lmvil1.js, more.js, people.js, play.js, play.v1.js, split.js, story.js, streets/kestucio.js, streets/zemaiciu.js, sw.js, town.js, water.js, world2.js
+club.js, extra.js, feel.js, kit/sheets/kit2/old/kit.js, kit/sheets/kit3/old/kit.js, lmvil1.js, more.js, people.js, play.js, play.v1.js, story.js, streets/kestucio.js, streets/zemaiciu.js, town.js, water.js, world2.js
