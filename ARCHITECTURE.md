@@ -45,6 +45,10 @@ The shipped script contains several of these chains: `driveCar0→driveCar`, `wa
 `charAnim0` → charAnim. Every system keeps its oldest behaviour as the bottom layer. The cost is that the real code path is
 spread across several files, so the order in `build.sh` is the only way to tell which layer wins.
 
+`pipeline/WRAPS.md` is the map of those layers: every function that a later step wraps, replaces, renames or patches, with the
+files involved in `build.sh` order. It is generated (`python3 pipeline/wrapmap.py > pipeline/WRAPS.md`); rebuild it after adding
+or reordering a step, and read a function's row before changing it.
+
 ---
 
 ## 2. Repository layout
