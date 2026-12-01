@@ -695,6 +695,95 @@
   "credit": "BMW 320i E90",
   "pageBytes": 264640
  },
+ "golf4_r32": {
+  "key": "golf4_r32",
+  "name": "VW Golf IV R32 2003",
+  "src": 5004,
+  "dims": [
+   4.152,
+   1.949,
+   1.354
+  ],
+  "axles": [
+   1.21,
+   -1.289
+  ],
+  "track": 0.754,
+  "r": 0.297,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.636,
+    0.572,
+    -0.443,
+    0.652,
+    2.014,
+    1
+   ],
+   [
+    0.443,
+    0.572,
+    0.636,
+    0.652,
+    2.014,
+    1
+   ],
+   [
+    -0.707,
+    0.707,
+    -0.53,
+    0.827,
+    -1.971,
+    -1
+   ],
+   [
+    0.53,
+    0.707,
+    0.707,
+    0.827,
+    -1.971,
+    -1
+   ]
+  ],
+  "paint": [
+   0.078,
+   0.294,
+   0.925
+  ],
+  "tris": 1899,
+  "wheelTris": 167,
+  "uvOut": 0,
+  "base": [
+   0.502,
+   0.502,
+   0.502
+  ],
+  "own": 1330156,
+  "lod": {
+   "tris": 10995,
+   "wheelTris": 899
+  },
+  "seen": {
+   "body": [
+    75240,
+    54377
+   ],
+   "wheel": [
+    13530,
+    8307
+   ]
+  },
+  "images": 5,
+  "swatches": 9,
+  "parts": 119,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "nickbroad",
+  "credit": "VW Golf R32",
+  "page": "https://sketchfab.com/3d-models/8171332b39be45e896a7fdf3c3e66354",
+  "pageBytes": 359236
+ },
  "ibiza2": {
   "key": "ibiza2",
   "name": "Seat Ibiza 1996",
@@ -843,6 +932,95 @@
   "author": "animara777",
   "credit": "Kamaz",
   "pageBytes": 107996
+ },
+ "lada2107": {
+  "key": "lada2107",
+  "name": "Lada 2107",
+  "src": 5021,
+  "dims": [
+   4.145,
+   1.789,
+   1.412
+  ],
+  "axles": [
+   1.426,
+   -1.003
+  ],
+  "track": 0.696,
+  "r": 0.285,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.577,
+    0.596,
+    -0.337,
+    0.716,
+    2.028,
+    1
+   ],
+   [
+    0.337,
+    0.596,
+    0.577,
+    0.716,
+    2.028,
+    1
+   ],
+   [
+    -0.599,
+    0.643,
+    -0.374,
+    0.742,
+    -2.035,
+    -1
+   ],
+   [
+    0.374,
+    0.643,
+    0.599,
+    0.742,
+    -2.035,
+    -1
+   ]
+  ],
+  "paint": [
+   0.839,
+   0.839,
+   0.839
+  ],
+  "tris": 1899,
+  "wheelTris": 169,
+  "uvOut": 0,
+  "base": [
+   0.502,
+   0.502,
+   0.502
+  ],
+  "own": 14079702,
+  "lod": {
+   "tris": 11000,
+   "wheelTris": 900
+  },
+  "seen": {
+   "body": [
+    31809,
+    19335
+   ],
+   "wheel": [
+    17665,
+    16615
+   ]
+  },
+  "images": 7,
+  "swatches": 13,
+  "parts": 67,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "Aslan_",
+  "credit": "Lada 2107",
+  "page": "https://sketchfab.com/3d-models/55bd23c141284e758e4eacc01df14037",
+  "pageBytes": 444284
  },
  "megane2_gt": {
   "key": "megane2_gt",

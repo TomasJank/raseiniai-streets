@@ -38,3 +38,16 @@ current line as "Skoda Octavia" in the tonielpro520 group (`credit.py --write`).
 Livery references only (not in the repo's page, not redistributed; files in `review/police/ref/`, gitignored):
 - "Police car in Jonava.jpg", Bearas, 2011-12-30, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Police_car_in_Jonava.jpg
 - "Volkswagen Jetta police (Lithuania).jpg", David Holt, 2011-09-14, CC BY-SA 2.0, https://commons.wikimedia.org/wiki/File:Volkswagen_Jetta_police_(Lithuania).jpg
+
+## New picks (2026-12-01): converted for the owner's review, not in traffic yet
+
+| file | model | author | page | licence | in the game |
+|---|---|---|---|---|---|
+| ../../sketchfab/glb/5004.glb | Golf R32 (VW Golf IV R32; 132,028 triangles, 33 materials) | nickbroad | https://sketchfab.com/3d-models/8171332b39be45e896a7fdf3c3e66354 | CC BY 4.0 | not yet: converted (key `golf4_r32`), not in `mix.json` |
+| ../../sketchfab/glb/5021.glb | Lada 2107 (106,933 triangles, 35 materials) | Aslan_ | https://sketchfab.com/3d-models/55bd23c141284e758e4eacc01df14037 | CC BY 4.0 | not yet: converted (key `lada2107`), not in `mix.json` |
+
+Modified: rescaled to the real length, hidden geometry dropped, reduced to 11,000 / 1,900 triangles plus wheels, glass made
+opaque, paint stored grey; the Lada's tail lamps drawn red by the converter (its textured lenses become plain lamps). Once
+either is added to `mix.json`, `credit.py --write` puts "VW Golf R32 by nickbroad" and "Lada 2107 by Aslan_" in the line.
+Not converted: 5028 Mercedes Benz 190 by diwdiw (CC BY 4.0, https://sketchfab.com/3d-models/004b5ef0bc1d4a42940e95bffd01f64e);
+see `why` in models.json.
