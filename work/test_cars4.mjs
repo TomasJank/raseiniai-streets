@@ -1,6 +1,6 @@
 // cars4 checks (also paint colours): node test_cars4.mjs page.html [shotdir]   (page = build.sh + add_cars4.py)
 // Real length per model, wheels on the ground, every traffic and parked car textured cars4 (the police car is its own cars4 model, never a civilian one),
-// parked instances textured, wheels turn, lamps glow only at night or braking, a car sinks, a parked car is solid, no errors.
+// parked instances textured, wheels turn, lamps glow only at night or braking, reverse lamps light when backing up, a car sinks, a parked car is solid, no errors.
 // Also: the van collides along its whole length, the route bus wears the coach, standing vehicles are solid, and a detailed
 // model shows its close-up version within 40 m and its distant one beyond, both inside their triangle budgets.
 import {createRequire} from 'module';import fs from 'fs';
@@ -12,7 +12,7 @@ const o='function drawMini(){';
 let h=fs.readFileSync(file,'utf8');if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={enterExit,get heat(){return heat},set heat(v){heat=v},set paused(v){mapOpen=v},set sinkS(v){sinkS=v},get world(){return world},get player(){return player},
 get CARS2(){return CARS2},get CARS4(){return CARS4},get CARS4_FLEET(){return CARS4_FLEET},get PARKED2(){return PARKED2},get bus(){return bus},get placeBus(){return placeBus},get CARS4_STATIC(){return CARS4_STATIC},get CARS4_POLICE(){return CARS4_POLICE},skodaGeo,flash,copRed,copBlue,copOff,get LL(){return LL},get collideCar(){return collideCar},get PARKED(){return PARKED},get LOT_GEOS(){return LOT_GEOS},get TRAFFIC_GEOS(){return TRAFFIC_GEOS},get cops(){return cops},get ENV(){return ENV},
-THREE,driveCar,syncCar,resetToRoad,get makeCarMesh(){return makeCarMesh},makeCop,spawnCop,get dent(){return dent},breakLamps,get fixCar(){return fixCar},lampsSet,carLamps,get carOverlap(){return carOverlap},parkedNear,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
+THREE,KEY,driveCar,syncCar,resetToRoad,get makeCarMesh(){return makeCarMesh},makeCop,spawnCop,get dent(){return dent},breakLamps,get fixCar(){return fixCar},lampsSet,carLamps,get carOverlap(){return carOverlap},parkedNear,inWater,worldGroup,renderer,scene,camera,get GY(){return GY},
 step(n,dt=.033){for(let i=0;i<n&&player.car;i++)driveCar(player.car,dt);},traffic(dt){updateTraffic(dt);},
 shot(from,to){camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();const f=scene.fog;scene.fog=null;renderer.render(scene,camera);scene.fog=f;return renderer.domElement.toDataURL('image/jpeg',.9);}};`;
 fs.writeFileSync(dir+'_cars4.html',h.replace(o,api+o));
@@ -107,6 +107,12 @@ await check('lampsGlowAtNightOnly',()=>{const T=__t,c=T.player.car,F=c.g.userDat
   const at=(n,brake)=>{T.ENV.night.value=n;const t=tail.material.color.r;if(brake)tail.material.color.setScalar(1.8);lm.onBeforeRender();const r=[+u.uHead.value.toFixed(2),+u.uTail.value.r.toFixed(2)];tail.material.color.setScalar(t);return r;};
   const day=at(0),night=at(1),brake=at(0,true);T.lampsSet(c,1,false);T.ENV.night.value=1;T.lampsSet(c,1,false);const spot=T.carLamps(c).sl.map(l=>l.intensity);T.lampsSet(c,0,false);T.ENV.night.value=n0;
   return{ok:!!F.cars4&&day[0]===0&&day[1]===0&&night[0]>.9&&night[1]>0&&brake[1]>1&&lm.material.blending===2&&spot.every(x=>x>0),day,night,dayBraking:brake,spot};});
+
+await check('reverseLampsWhenBackingUp',()=>{const T=__t,c=T.player.car,lm=c.g.userData.body.children[4],u=lm.material.userData,n0=T.ENV.night.value;T.resetToRoad();
+  const go=(k,n)=>{T.ENV.night.value=n;c.speed=0;T.KEY[k]=true;T.step(20);T.KEY[k]=false;lm.onBeforeRender();const rs=T.carLamps(c).rs||[];
+    return{speed:+c.speed.toFixed(1),lens:u.uRev?u.uRev.value:null,glow:rs.filter(p=>p.visible).length};};
+  const back=go('KeyS',0),fwd=go('KeyW',0),backNight=go('KeyS',1),fwdNight=go('KeyW',1);c.speed=0;T.lampsSet(c,0,false);T.ENV.night.value=n0;
+  return{ok:back.speed<0&&back.lens>0&&backNight.lens>0&&backNight.glow===2&&fwd.speed>0&&fwd.lens===0&&fwdNight.lens===0&&fwdNight.glow===0,back,fwd,backNight,fwdNight};});
 
 await check('parkedCarIsSolid',()=>{const T=__t,c=T.player.car,q=T.PARKED.cars[Math.floor(T.PARKED.cars.length/2)];
   c.x=q.x+Math.sin(q.h)*.4;c.z=q.z+Math.cos(q.h)*.4;c.h=q.h;c.speed=3;c.ride=null;T.syncCar(c);const near=T.parkedNear(c.x,c.z).includes(q),before=!!T.carOverlap(c,q,1.8);

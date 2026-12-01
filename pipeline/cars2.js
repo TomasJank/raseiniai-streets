@@ -46,16 +46,16 @@ const CARS2=(()=>{
   S.on=true;return S;
 })();
 const CARS2_LAMP=new THREE.MeshBasicMaterial({vertexColors:true});
-// lamps: head lamps (z>0) scaled by uHead, tail lamps by uTail; each car has its own copy, the program is shared
-CARS2_LAMP.onBeforeCompile=function(sh){sh.uniforms.uHead=this.userData.uHead;sh.uniforms.uTail=this.userData.uTail;
+// lamps: head lamps (z>0) scaled by uHead, tail lamps by uTail, white tail quads (reverse) by uRev; each car has its own copy, the program is shared
+CARS2_LAMP.onBeforeCompile=function(sh){sh.uniforms.uHead=this.userData.uHead;sh.uniforms.uTail=this.userData.uTail;sh.uniforms.uRev=this.userData.uRev;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vTail;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTail=position.z<0.?1.:0.;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTail;uniform float uHead;uniform vec3 uTail;')
-    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(uHead),uTail,vTail);');};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTail;uniform float uHead,uRev;uniform vec3 uTail;')
+    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(uHead),uTail,vTail);\nif(vTail>.5&&vColor.g>.5)diffuseColor.rgb=vec3(uRev);');};
 function cars2Lamps(F,head,tail){
-  const m=CARS2_LAMP.clone();m.onBeforeCompile=CARS2_LAMP.onBeforeCompile;m.userData={uHead:{value:1},uTail:{value:new THREE.Color(1,1,1)}};
+  const m=CARS2_LAMP.clone();m.onBeforeCompile=CARS2_LAMP.onBeforeCompile;m.userData={uHead:{value:1},uTail:{value:new THREE.Color(1,1,1)},uRev:{value:0}};
   const l=new THREE.Mesh(F.lamps,m);
   // a smashed lamp is a dead lens, not a hole: .3 of its colour (black read as a missing panel)
-  l.onBeforeRender=()=>{m.userData.uHead.value=head.visible?1:.3;m.userData.uTail.value.copy(tail.material.color).multiplyScalar(tail.visible?1:.3);};
+  l.onBeforeRender=()=>{m.userData.uHead.value=head.visible?1:.3;m.userData.uTail.value.copy(tail.material.color).multiplyScalar(tail.visible?1:.3);m.userData.uRev.value=tail.visible&&tail.material.userData.rev||0;};
   return l;
 }
 function makeCarMesh(color,G=carGeo){

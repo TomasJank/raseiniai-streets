@@ -22,17 +22,22 @@ function susStep(c,dt,ax,lat,az){
 function carLamps(c){
   if(c.lamps)return c.lamps;
   const b=c.g.userData.body,s=susOf(c),tm=tailM.clone();tm.userData.keep=true;b.children[3].material=tm;
-  const spr=[-1,1].map(k=>{const p=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff2a1a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
-    p.scale.setScalar(.75);p.position.set(k*s.hw*.74,s.H*.5,s.zb-.05);b.add(p);return p;});
+  const glow=(col,sc,x,y,z)=>{const p=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:col,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+    p.scale.setScalar(sc);p.position.set(x,y,z);b.add(p);return p;};
+  const spr=[-1,1].map(k=>glow(0xff2a1a,.75,k*s.hw*.74,s.H*.5,s.zb-.05));
+  // reverse glow: hidden while off, so it costs no draw calls
+  const rs=(c.g.userData.car2?.rev||[]).map(([x0,y0,x1,y1,z])=>{const p=glow(0xffffff,.4,(x0+x1)/2,(y0+y1)/2,z-.05);p.visible=false;return p;});
   const sl=(PHONE?[]:[-1,1]).map(k=>{const L=new THREE.SpotLight(0xfff0d2,0,60,.5,1,1.5);L.position.set(k*s.hw*.62,.72,s.zf-.1);
     L.target.position.set(k*s.hw*.5,-.3,s.zf+32);b.add(L,L.target);return L;});
-  return c.lamps={tm,spr,sl};
+  return c.lamps={tm,spr,sl,rs};
 }
-function lampsSet(c,lit,brake){
+function lampsSet(c,lit,brake,rev){
   const L=carLamps(c),on=c.lampsOut||c.dead||ENV.night.value<.2?0:lit;
   for(const l of L.sl)l.intensity=on*260;
   L.tm.color.setScalar(brake?1.8:.55+.25*lit);
   for(const p of L.spr)p.material.opacity=brake?.9:lit*.25;
+  L.tm.userData.rev=rev?.8:0;
+  for(const p of L.rs)p.visible=(p.material.opacity=rev?lit*.6:0)>0;
 }
 function carImpact(c,n,closing){
   if(closing<2.5||drv.t<drv.impT)return;drv.impT=drv.t+.3;
@@ -60,7 +65,7 @@ function driveCar(c,dt){
   s.sagR=(c.sagSide||0)*dmg*.07;s.sagP=dmg*.035;s.sagY=-dmg*.05;
   susStep(c,dt,s.ax,s.lat,az);
   drv.brake=(dn&&c.speed>.5)||(hand&&Math.abs(c.speed)>.5);
-  lampsSet(c,smooth(.35,.75,ENV.night.value),drv.brake);
+  lampsSet(c,smooth(.35,.75,ENV.night.value),drv.brake,(dn&&c.speed<=.5)||c.speed<-.1);
   if(hp>=.55&&hp<.8&&!REDUCED&&(drv.wT-=dt)<=0){drv.wT=.5+Math.random()*.4;puff(c.x+Math.sin(c.h)*1.7,GY(c.x,c.z)+1,c.z+Math.cos(c.h)*1.7,0xc8c8c4,.45);}
 }
 function walk(dt){

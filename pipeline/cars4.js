@@ -111,7 +111,9 @@ function cars4Geos(b,M){
 function cars4Model(key,M){
   const G=cars4Geos(cars4Bytes('asset_cars4_'+key),M);
   // lamps: head quads (z>0) white, tail (z<0) red, in the cars2 lamp material
-  const lp=[],lc=[],li=[];for(const[x0,y0,x1,y1,z,d]of M.lamps){const n=lp.length/3,c=d>0?[1,.95,.82]:[.9,.08,.05];
+  // reverse lamps: the inboard third of each tail box, white, 3 cm behind it (a lens that wraps forward hides that end of the box plane)
+  const rev=M.lamps.filter(l=>l[5]<0).map(([x0,y0,x1,y1,z])=>{const w=(x1-x0)/3,a=Math.abs(x0)<Math.abs(x1);return[a?x0:x1-w,y0,a?x0+w:x1,y1,z-.03,-2];});
+  const lp=[],lc=[],li=[];for(const[x0,y0,x1,y1,z,d]of[...M.lamps,...rev]){const n=lp.length/3,c=d>0?[1,.95,.82]:d<-1?[1,1,1]:[.9,.08,.05];
     lp.push(x0,y0,z,x1,y0,z,x1,y1,z,x0,y1,z);for(let k=0;k<4;k++)lc.push(...c);li.push(...(d>0?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]));}
   const flat=(P,C,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.length),3));
     g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(C),3));g.setIndex(I);g.userData.keep=true;return g;};
@@ -120,7 +122,7 @@ function cars4Model(key,M){
   const tex=img('asset_cars4_'+key+'_tex','image/jpeg');tex.anisotropy=4;const mask=M.mask?img('asset_cars4_'+key+'_mask','image/png'):null;
   G.paint.userData.cars4=G.lot.userData.cars4=key;
   const F={paint:G.paint,trim,lamps,wheel:G.wheel||trim,axles:M.axles,track:M.track,r:M.r,glb:true,key,tex,mask,cars4:true,base:new THREE.Color(...(M.base||M.paint)),own:M.own,
-    mat:cars4Paint(tex,mask,M.base,false),mats:new Map(),color:new THREE.Color(...M.paint),len:M.dims[0],wid:M.dims[1],M};
+    mat:cars4Paint(tex,mask,M.base,false),mats:new Map(),color:new THREE.Color(...M.paint),len:M.dims[0],wid:M.dims[1],M,rev};
   // collision circles along the vehicle's own length: cars2's five were laid out for a 4.5 m car and serve cars up to 5 m
   if(F.len>5){const e=F.len/2-.9,n=Math.ceil(2*e/.68);F.offs=Array.from({length:n+1},(_,i)=>-e+2*e*i/n);}
   F.mat.userData.keep=true;

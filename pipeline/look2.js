@@ -90,7 +90,7 @@ updateEnv=function(dt){lkEnv0(dt);if(!LK.tone)return;
   LK.night=night;
 };
 // headlight spots were tuned against display-space walls; in linear they wash the road out
-if(LK.tone){const ls0=lampsSet;lampsSet=function(c,lit,brake){ls0(c,lit,brake);for(const l of c.lamps.sl)l.intensity*=.4;};}
+if(LK.tone){const ls0=lampsSet;lampsSet=function(c,lit,brake,rev){ls0(c,lit,brake,rev);for(const l of c.lamps.sl)l.intensity*=.4;};}
 let LKBloom=null;
 if(LK.tone&&LK.bloom)import('three/addons/postprocessing/UnrealBloomPass.js').then(m=>{LKBloom=m.UnrealBloomPass;}).catch(()=>{});
 // sky cube and composer arrive asynchronously from gfx: the sky shader learns the linear gradient once it exists, and the
