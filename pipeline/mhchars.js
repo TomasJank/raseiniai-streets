@@ -50,7 +50,7 @@ function mhMeasure(root){
       if(r===2&&(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])/3*fwd<chest)continue;
       const q=(Math.min(7,R/.1875|0)*8+Math.min(7,G/.1875|0))*8+Math.min(7,B/.1875|0),h=Hs[r][q]||(Hs[r][q]=[0,0,0,0]);h[0]+=ar;h[1]+=R*ar;h[2]+=G*ar;h[3]+=B*ar;}
     out.push({o,name:(o.name+' '+(o.material.name||'')).toLowerCase(),A,T,Hs,tot,clear,y0,y1,hem,reach,blind});});
-  out.mid=[(hip+knee)/2,(knee+ankle)/2];return out;
+  out.mid=[(hip+knee)/2,(knee+ankle)/2];out.knee=knee;return out;
 }
 // What the meshes are (hair and lash cards, eyes, hat, clothes) and what the body shows from afar. Palette colours are linear and
 // as drawn, each with the tint group of the garment it comes from: t tops, dresses and skirts; l trousers and one-piece suits; h hair.
@@ -89,7 +89,9 @@ function mhForm(M,meta,root,pre){
   const win=(rs,ok=true,pool=soft,dom)=>{let b=null,ba=0;if(ok)for(const m of pool){const a=rs.reduce((s,r)=>s+m.A[r],0);if(a>ba){ba=a;b=m;}}return b?{c:mean(b,rs,dom),k:b.k}:skin;};
   const arm=win([3,4],reach>=.15);
   let neck=skull-.25;root.traverse(n=>{if(n.isBone&&/^neck/i.test(n.name))neck=n.getWorldPosition(new THREE.Vector3()).y;});
-  const pal={skin,top:win([2],true,soft,true),uarm:arm,fore:reach>=.7?arm:skin,hips:win([5]),thigh:win([6],hem<=M.mid[0]),shin:boot?win([7],true,[boot]):win([7],hem<=M.mid[1]),shoe:win([8],true,wear.filter(m=>m.shoe)),
+  // the far figure draws a dress that ends above the knee as its skirt cone: the thighs below its hem show what is under it
+  const leg=soft.filter(m=>!skirt(m)||m.hem<=M.knee);
+  const pal={skin,top:win([2],true,soft,true),uarm:arm,fore:reach>=.7?arm:skin,hips:win([5]),thigh:win([6],Math.min(...leg.map(m=>m.hem))<=M.mid[0],leg),shin:boot?win([7],true,[boot]):win([7],hem<=M.mid[1]),shoe:win([8],true,wear.filter(m=>m.shoe)),
     hair:hair&&mean(hair,ALL)?{c:mean(hair,ALL),k:'h'}:skin,hat:hat?{c:mean(hat,ALL),k:hat.k}:{c:[.15,.15,.15],k:null}};
   const fl=(k,d)=>typeof meta[k]==='boolean'?meta[k]:d;
   if(meta.bare_legs===true)pal.shin=skin;else if(meta.bare_legs===false&&pal.shin===skin)pal.shin=pal.thigh;

@@ -78,7 +78,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_ground`: the two "rendered ground within 35% of the map colour" checks (same on v89).
-- `test_mhchars`: `topColourMatches`, `legColourMatches`: far and near bodies differ in colour (same on v89 once the level is pinned).
+- `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
 - `test_lmchurch`: "ce: nothing else drawn on the footprint" (6 verts of an instanced mesh; 2 on v89, also fails on v88).
 - `test_aivhouse`: "anything else over the house and yard not drawn" (52 verts of instances; fails on v88-v90).
 - `test_kit`: `partsOnTheRightWall` since v90's "no windows in the ground" rule (the v89 chain passes 14 of 14).
