@@ -46,8 +46,8 @@ What decided each car:
   `driverNumbersAndWheel` for e36_m3. Golf, Lada, A8 and Mazda pass on the defaults. Those three need DOOR_TUNE rows before they
   go into traffic; settings cannot fix it. Run test_doors on every trial, not only cars4/carentry.
 - `octavia1` already existed (an old dropped legacy entry): check models.json for the key before adding one.
-- W140: the file's wheelbase is .603 of its length (real SWB .576, LWB .583); converted as the LWB (5.213 m, wheelbase 3.143
-  against 3.040).
+- W140: the file's wheelbase is .603 of its length (real SWB .576, LWB .602); converted as the LWB (5.213 m, wheelbase 3.143
+  against the real 3.14).
 
 The Lada touch-up found no mesh to drop: the "striped coil" behind the front wheel is a townsperson in a striped tracksuit
 standing beside the car (gone in a render with everything but the car hidden, and in the same screen spot under the E39
