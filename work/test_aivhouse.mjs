@@ -13,7 +13,7 @@ let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 check('buildAivaras gone from the page',!h.includes('buildAivaras'),h.split('buildAivaras').length-1);
 const api=`window.__t={get world(){return world},get wg(){return worldGroup},get AIVH(){return typeof AIVH==='undefined'?null:AIVH},get P2(){return typeof P2==='undefined'?null:P2},
-  get GY(){return GY},get collideCar(){return collideCar},get FX(){return FX},THREE};`;
+  get GY(){return GY},get collideCar(){return collideCar},get FX(){return FX},get bs(){return typeof bs==='undefined'?null:bs},THREE};`;
 fs.writeFileSync(dir+'_aivh.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:1000,height:640}});
@@ -27,12 +27,14 @@ const r=await p.evaluate(()=>{const T=__t,W=T.world,B=T.AIVH,V=new T.THREE.Vecto
   let tris=0,lambert=true,glow=0;B.group.traverse(q=>{if(q.isMesh){tris+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3;
     lambert=lambert&&q.material.type==='MeshLambertMaterial';if(q.material.onBeforeCompile&&String(q.material.onBeforeCompile).includes('uNight'))glow++;}});
   const dp=B.drive.geometry.attributes.position;let drape=0;for(let i=0;i<dp.count;i++)drape=Math.max(drape,Math.abs(dp.getY(i)-T.GY(dp.getX(i),dp.getZ(i))-.035));
-  // anything else drawn over the house and annex (2.2 m up) or over the front yard behind the fence (1.3 m up)
+  // anything else drawn over the house and annex (2.2 m up) or over the front yard behind the fence (1.3 m up); the leaf cards and far
+  // impostors bushes and trees4 put on the model's own thujas (bs.hh for c708) stand where those thujas are and are left out
   let root=T.wg;while(root.parent)root=root.parent;const who=new Set();let n=0;
+  const own=[],hh=T.bs&&T.bs.hh&&T.bs.hh.find(e=>e.id===B.id);if(hh)for(const I of hh.I)for(let i=0;i<I.count;i++){I.getMatrixAt(i,M);own.push(new T.THREE.Vector3().setFromMatrixPosition(M).applyMatrix4(I.matrixWorld));}
   const hit=(x,y,z,name)=>{const[u,v]=loc(x,z),g=T.GY(x,z),house=u>-2.8&&u<16.7&&v>-.7&&v<18.2,yard=u>-6.8&&u<23&&v>-3.5&&v<-.7||u>16.7&&u<23&&v>-.7&&v<7.5;
     if(house&&y>g+2.2&&y<F.y0+B.h+6||yard&&y>g+1.3&&y<g+12){n++;if(who.size<12)who.add(name+'@'+[u,v].map(k=>k.toFixed(0))+','+(y-g).toFixed(0));}};
   root.traverse(q=>{if(!q.isMesh||!q.geometry||!q.geometry.attributes.position||q===B.drive||q===B.bare||q.userData.street==='signs')return;let a=q.parent;while(a&&a!==B.group)a=a.parent;if(a===B.group)return;
-    if(q.isInstancedMesh){for(let i=0;i<q.count;i++){q.getMatrixAt(i,M);V.setFromMatrixPosition(M).applyMatrix4(q.matrixWorld);hit(V.x,V.y,V.z,q.name||'inst');}return;}
+    if(q.isInstancedMesh){for(let i=0;i<q.count;i++){q.getMatrixAt(i,M);V.setFromMatrixPosition(M).applyMatrix4(q.matrixWorld);if(!own.some(o=>o.distanceToSquared(V)<1e-4))hit(V.x,V.y,V.z,q.name||'inst');}return;}
     const g=q.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere.clone().applyMatrix4(q.matrixWorld);
     if(Math.hypot(s.center.x-B.at[0],s.center.z-B.at[1])>s.radius+60)return;
     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){V.fromBufferAttribute(pa,i).applyMatrix4(q.matrixWorld);hit(V.x,V.y,V.z,q.name||q.material.type);}});

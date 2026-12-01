@@ -26,12 +26,13 @@ const r=await p.evaluate(()=>{const T=__t,W=T.world,H=T.LMC;if(!H||!H.ch.loaded|
     const loc=(x,z)=>[x*F.V[0]+z*F.V[1]-L.o[0],x*F.U[0]+z*F.U[1]-L.o[1]];
     const dSeg=(x,z)=>Math.min(...P.map((a,i)=>{const b=P[(i+1)%P.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);}));
     // anything else drawn inside the footprint or within 1 m of its walls, 0.8 to 30 m above the ground; props2's garden plants and the
-    // LiDAR trees (white instanced trunks and crowns: one crown beside the cerkvė's refectory touches its roof, as the real tree does) are left out
-    const tree=m=>m.isInstancedMesh&&m.material.color&&m.material.color.getHex()===0xffffff&&/^(Icosahedron|Cylinder)Geometry$/.test(m.geometry.type);
+    // LiDAR trees (any instance standing on a world.treeData tree: trunks, crowns, cards, impostors; one beside the cerkvė's refectory
+    // reaches over its roof, as the real tree does) are left out
     const v=new T.THREE.Vector3(),M=new T.THREE.Matrix4(),c=F.at(0,0),who=new Set();let n=0;
-    T.scene.traverse(m=>{if(!m.isMesh||inG(m,G)||m.userData.props2||tree(m)||!m.geometry.attributes.position)return;const pa=m.geometry.attributes.position,cnt=m.isInstancedMesh?m.count:1;
+    const lidar=W.treeData.filter(t=>Math.hypot(t[0]-c[0],t[1]-c[1])<50),tree=M=>lidar.some(t=>Math.hypot(M.elements[12]-t[0],M.elements[14]-t[1])<.05);
+    T.scene.traverse(m=>{if(!m.isMesh||inG(m,G)||m.userData.props2||!m.geometry.attributes.position)return;const pa=m.geometry.attributes.position,cnt=m.isInstancedMesh?m.count:1;
       if(!m.isInstancedMesh){const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere.clone().applyMatrix4(m.matrixWorld);if(Math.hypot(s.center.x-c[0],s.center.z-c[1])>s.radius+45)return;}
-      for(let j=0;j<cnt;j++){if(m.isInstancedMesh){m.getMatrixAt(j,M);M.premultiply(m.matrixWorld);}else M.copy(m.matrixWorld);
+      for(let j=0;j<cnt;j++){if(m.isInstancedMesh){m.getMatrixAt(j,M);M.premultiply(m.matrixWorld);if(tree(M))continue;}else M.copy(m.matrixWorld);
         for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(M);if(Math.hypot(v.x-c[0],v.z-c[1])>40)continue;
           if(!(T.pip(v.x,v.z,P)||dSeg(v.x,v.z)<1))continue;const gy=T.GY(v.x,v.z);if(v.y>gy+.8&&v.y<gy+30){n++;who.add((m.name||m.material.type)+(m.isInstancedMesh?'#inst':''));}}}});
     const walk=(a,bq)=>{let[x,z]=F.at(...a);const[tx,tz]=F.at(...bq);for(let i=0;i<3000;i++){const dx=tx-x,dz=tz-z,d=Math.hypot(dx,dz);if(d<.05)break;
