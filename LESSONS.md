@@ -68,6 +68,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 **Flaky: rerun once before investigating**
 - `test_steps`: "townsfolk: one standing on a stoop" (ped 0's state at that moment). Failed 1 of 2.
 - `test_carentry`: `headUnderRoof` (a sample sits on the zone edge, about 1.05 m to the side). Failed 1 of 2.
+- `test_carentry`: `doorNeverThroughBody` (w124, 279 vertices on the passenger side getting in; data unchanged). Failed 1 of 6.
 - `test_trees5`: "same tree near and far ... 1440p" (IoU 0.829). Failed 1 of 2.
 - `test_kit`: `cost` (`meshesAdded` 0 instead of 1). Failed 1 of 2.
 - `test_houseshade`: "same draw calls, triangles..." (140971 against 146603 triangles) and "level 5: wall foot darker". Failed 1 of 3 on the v90 chain.
