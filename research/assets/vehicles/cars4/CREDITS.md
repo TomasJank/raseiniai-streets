@@ -62,3 +62,6 @@ Not converted: 5028 Mercedes Benz 190 by diwdiw (CC BY 4.0, https://sketchfab.co
 5009 BMW E39 Free by BlackSnow02 (https://sketchfab.com/3d-models/531a5a93da5d493d9918eb36f011c20d), 5010 BMW M5 E39 Touring
 (Concept) by obviously.csmx (https://sketchfab.com/3d-models/d2a089f5fb864f45aface2ece80cb0af) and 5019 2009 Renault Laguna III
 by petroanton78 (https://sketchfab.com/3d-models/92d618a8f17c4b3290710e1aa64649ff), all CC BY 4.0; see `why` in models.json.
+Also not converted: 5007 Opel Astra G by SomeKevin (https://sketchfab.com/3d-models/f3eed38d0b2143889cbc465769e146cc) and 5003
+Volkswagen Passat 3D Scan by grafi (https://sketchfab.com/3d-models/c839fbd24faa4477b9fb7b3fc6f68fa4), both CC BY 4.0; see `why`
+in models.json (keys `astra_g3`, `passat_b6v`).

@@ -56,3 +56,28 @@ yF-dd = .125 m on the Lada, whose body ahead of the axle is at .30 m): game code
 
 Near textures: every model with hiTex swaps its 2048x1024 texture and 1024x512 mask in at boot (not by distance), about 13 MB
 of GPU memory per model with mipmaps.
+
+## Last two picks (2026-12-01): Opel Astra G (5007) and VW Passat B6 Variant scan (5003), both dropped
+
+Astra G (key `astra_g3`, 3-door hatch, L 4.11, WB 2.606; nose at -x in the file, so flip 0; tyres are `Cylinder*`, one mesh per
+axle -> `split ^Cylinder`; paint `paintMat UVGRID`, textured white with baked shading):
+- Getting it through convert.mjs: an offline pre-reduction into a scratch folder, then a byte-identical copy of convert.mjs and
+  models.json in that folder (convert.mjs reads `src/{i}.glb` next to itself first; OUT= as usual):
+  `node S/prereduce.mjs research/assets/sketchfab/glb/5007.glb S/cv/src/5007.glb '^Wheels_' 0.004 0.0003`
+  (2,569,378 -> 393,755 triangles, 225 -> 36.5 MB; then `cd S/cv && OUT=S/conv/ node convert.mjs astra_g3`, ~3 min).
+  prereduce.mjs (scratch, not in the repo; meshoptimizer 1.1.1 from Fable_GTA/node_modules, no new dependency) keeps only
+  POSITION, NORMAL, TEXCOORD_0, welds equal corners (the file is a triangle soup, so meshopt cannot collapse anything before
+  that), converts the error from metres into each mesh's own units (the nodes carry 0.01 and 100 scales), then reduces the
+  steel-wheel meshes with `simplifySloppy` at 4 mm (they are seamed on almost every edge: `simplify` left them at 1.5M even at
+  2 cm) and everything else with `simplify` at 0.3 mm (ErrorAbsolute). Images and nodes are copied unchanged.
+- Result: wheels detected (4 groups, r .302, track 1.458, wheelbase 2.597), but the reduction dents it. 11,000 + 4 x 898
+  (`e0.02 Prune`, error .0021): bonnet and front wing creased, both wheel-arch edges torn, rear quarter and B-pillar dented.
+  13,500 + 4 x 500 (`e0.01`, error .0092: without Prune the reported error is higher at more triangles) the same. 30,000
+  (`e0.01`, .0008) is clean close up; its 1,900 distant version is still crumpled. Sheets: review/newcars/review_astra_g3_11k_dropped.jpg, _13k5_dropped.jpg, _30k_over_cap.jpg.
+- The side panels' texture carries a thin blue line along the waist (in the download's RS/LS textures), visible in every colour.
+
+Passat (5003, B6 Variant scan, `cut 1`, L 4.774, WB 2.709, flip 0): Object_0 (106,776 of 299,988 triangles) is one connected
+surface from the tyre treads to the roof. `cut 1` fits both axles (r .318/.320, wheelbase 2.704) and lifts only the 4,597
+triangles of separate pieces lying wholly inside the front-right tyre; the tyres stay in the body. Not cuttable with the
+converter's settings: dropped like xsara_picasso. Count connected pieces per mesh in Python before converting a scan
+(S/comps.py idea: weld at 1 mm, union-find over triangles).
