@@ -27,7 +27,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 ## 3. Build from your own snapshot, not the shared working tree
 - **Rule:** use a git worktree per agent (or `git archive HEAD pipeline` into your scratch folder and copy your own files in), and compare against a build of that same snapshot.
 - **Why:** other agents edit `pipeline/` while you build, so their half-done changes land in your out.html. A QA diff blamed the terrain change for house windows another agent was rewriting.
-- **Check:** HEAD with your files left out should reproduce `work/build/vNN.html` byte for byte. Link `research/`, `refs/` and `work/voice` into the snapshot, or the build tries to fetch assets and TTS. Since the landmark registry step (`lmreg`, 2026-11-30) HEAD's build no longer equals `work/build/v90.html`: about 50 lines of landmark code differ, the world is the same mesh for mesh; until v91 is saved, compare against a build of the commit you started from.
+- **Check:** HEAD with your files left out should reproduce `work/build/vNN.html` byte for byte. Link `research/`, `refs/` and `work/voice` into the snapshot, or the build tries to fetch assets and TTS. This holds again from v91 (checked 2026-12-01); it did not for v90, which predates the landmark registry step (`lmreg`).
 
 ## 4. Debugging order (the car-body bug took three wrong theories before this)
 1. **Reproduce the user's exact path** (walk up, E, drive), not a shortcut. A shortcut (`takePark` instead of E) gave a different bug.
