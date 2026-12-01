@@ -10,7 +10,7 @@ Everything below was read from the scripts. Where a script does not do a step, t
 | What | a few lines of data per house in `pipeline/kit/looks/<street>.json`, keyed by building id (`"c449"`) | `research/assets/houses/<name>/` with a build script, a glb, a step in the page |
 | Size and position | from the map outline and LiDAR; the photos only give the look | modelled by hand |
 | Cost | minutes of data, almost nothing in the page | a script of some 20 KB and hours of agent work per building, about 200 KB in the page |
-| Today | 44 houses in six files (`gintaro`, `jurbarko`, `maironio`, `stonu`, `vilniaus`, `vytauto-didziojo`) | one: Gintaro g. 18, `research/assets/houses/gintaro_aivaras/build_aivaras.py` with `research/assets/houses/blendkit.py`, game side `pipeline/aivhouse.js` and `pipeline/add_aivhouse.py` |
+| Today | 44 houses in six files (`gintaro`, `jurbarko`, `maironio`, `stonu`, `vilniaus`, `vytauto-didziojo`) | 18 folders under `research/assets/houses/` have a build script (the churches, iki, kultura, lidl, maxima, maximax, pastas, policija, savivaldybe, sportas, squares, stotis, vil1 to vil3, vysniu5a, zvyryno2 and gintaro_aivaras); for example Gintaro g. 18, `research/assets/houses/gintaro_aivaras/build_aivaras.py` with `research/assets/houses/blendkit.py`, game side `pipeline/aivhouse.js` and `pipeline/add_aivhouse.py` |
 
 Use a model only for a building that matters to the story or has a shape the kit cannot make. This file does not cover the model route.
 
