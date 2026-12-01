@@ -8,7 +8,7 @@ let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get renderer(){return renderer},get camera(){return camera},get wg(){return worldGroup},GY,GMAP,E:GMAP_IN_E,ENV,THREE,get grass(){return grass},
 setup(){tod=13;weather.kind='clear';weather.amt=weather.want=0;for(let i=0;i<40;i++)updateEnv(.05);for(const c of world.cars)c.g.visible=false;for(const m of pedMesh)m.visible=false;scene.traverse(o=>{if(o.isSprite)o.visible=false});},
-top(x,z){const y=GY(x,z);sun.position.set(x+105,y+85,z+65);sun.target.position.set(x,y,z);sun.target.updateMatrixWorld();camera.position.set(x,y+60,z+.01);camera.up.set(0,0,-1);camera.lookAt(x,y,z);camera.updateMatrixWorld();perfT=0;perfTick(.016);renderer.render(scene,camera);camera.up.set(0,1,0);},
+top(x,z){const y=GY(x,z);sun.position.set(x+105,y+85,z+65);sun.target.position.set(x,y,z);sun.target.updateMatrixWorld();camera.position.set(x,y+60,z+.01);camera.up.set(0,0,-1);camera.lookAt(x,y,z);camera.updateMatrixWorld();perfT=0;perfTick(.016);const tm=renderer.toneMapping;renderer.toneMapping=0;renderer.render(scene,camera);renderer.toneMapping=tm;camera.up.set(0,1,0);},
 hm(x,z){if(!grass)buildGrass();grassMap(x,z);return grass;}};`;
 const tmp=dir+'_ground.html';fs.writeFileSync(tmp,h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--enable-gpu-rasterization','--allow-file-access-from-files']});
@@ -53,7 +53,7 @@ for(const phone of [false,true]){
   check(`${tag}: OSM green sheets drawn with the ground's map material`,r.sheets.n>0&&r.sheets.shareMap,r.sheets);
   check(`${tag}: found soil and grass sample points in the map`,r.soil.length>=2&&r.green.length>=2,{soil:r.soil.length,green:r.green.length});
   check(`${tag}: soil renders red over green, grass green over red`,r.soil.every(s=>s.screen[0]>s.screen[1])&&r.green.every(s=>s.screen[1]>s.screen[0]+8),{soil:r.soil,green:r.green});
-  // one sample may sit in a tree's shadow
+  // one sample may sit in a tree's shadow; top() draws without look2's tone curve, whose black offset takes most of a dark colour's lowest channel
   check(`${tag}: rendered ground within 35% of the map colour (all but one sample)`,[...r.soil,...r.green].filter(s=>!s.screen.every((v,i)=>Math.abs(v-s.map[i])<=Math.max(12,.35*s.map[i]))).length<=1,[...r.soil,...r.green].map(s=>[s.map,s.screen]));
   check(`${tag}: no blades on soil, blades on grass`,r.bladeSoil.every(v=>v<.5)&&r.bladeGreen.every(v=>v>=.5),{soil:r.bladeSoil,green:r.bladeGreen});
   check(`${tag}: snow whitens the mapped ground (3 of 4 grass points)`,r.snow&&r.snow.filter(c=>Math.min(...c)>150).length>=Math.min(3,r.snow.length),r.snow);
