@@ -109,9 +109,9 @@ function kitHouse(B,P,s,K,prev,rev,R,EG,RE,OF,XE,PT){
   const stWin=(F,sm,j,k,ya,fh,ww,o,one)=>{const oo=F.off?F.off(sm):0,Q=spanAt(o.ii,sm),c=o.col||(Q&&Q.col)||wcol(ya),tx=o.tx??(Q&&Q.sty?TI[Q.sty]:wm),st=o.sty??sty;
     let y0=ya+fh*.2,y1=ya+fh*.8;const wk=one&&o.z==null&&!o.band&&(s.kind==='house'||s.kind==='shed')&&K.winSize==null?winK(st,ww/.6,fh):null;
     // a window whose sill the ground reaches (highest of 3 points across it, 15 cm out, within .1 m) is not drawn: on a slope the
-    // described row would sit in the ground
+    // described row would sit in the ground (KIT_N.at: building and wall point of each, read by test_kit)
     const sill=wk?ya+fh*(1-wk[2][3]/128):o.band?ya+.1:o.z!=null?ya+fh*(.55-.35*o.z):ya+fh*(F2_SILL[st]??.2);
-    if([-.45,0,.45].some(d=>{const p=F.P(sm+d*ww,.15+oo,0);return GY(p[0],p[2])>sill-.1;})){KIT_N.sunk=(KIT_N.sunk||0)+1;return;}
+    if([-.45,0,.45].some(d=>{const p=F.P(sm+d*ww,.15+oo,0);return GY(p[0],p[2])>sill-.1;})){KIT_N.sunk=(KIT_N.sunk||0)+1;(KIT_N.at=KIT_N.at||[]).push([s.rid,F.P(sm,0,0)]);return;}
     if(wk){const [kx,ky,q]=wk,a=q[0]/128,b=q[1]/128,yb0=1-q[3]/128,yt=1-q[2]/128,bw=ww/.6;y0=ya+fh*yb0;y1=y0+fh*(yt-yb0)/ky;ww/=kx;
       kitWin(F,sm+((a+b)/2-.5)*bw,(b-a)*bw/kx,y0,y1,a,b,k+yb0,k+yt,st,c,tx,j,F.off?.03+oo:undefined);}
     else if(o.z==null&&!o.band)kitWin(F,sm,ww,ya,ya+fh,.2,.8,k,k+.999,st,c,tx,j,F.off?.03+oo:undefined);

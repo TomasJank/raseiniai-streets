@@ -78,7 +78,6 @@ Read this before starting a task. Add a line when a session wastes time in a new
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
-- `test_kit`: `partsOnTheRightWall` since v90's "no windows in the ground" rule (the v89 chain passes 14 of 14).
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.

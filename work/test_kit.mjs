@@ -120,6 +120,8 @@ const geo=await run(kit,({ids,K2ID,SHUT,WCOL,RCOL})=>{
   for(const id of ids){
     const rec=FX.recs.find(r=>r.id===id);if(!rec||!__rec[id]){res[id]={};continue;}const pts=rec.pts,n=pts.length,sp=rec.specs.reduce((a,q)=>Math.abs(polyArea(q[0]))>Math.abs(polyArea(a[0]))?q:a)[1],K=KIT[id],R=__rec[id],cx=pts.reduce((a,q)=>a+q[0],0)/n,cz=pts.reduce((a,q)=>a+q[1],0)/n;
     const B=R.flatMap(([v0,v1])=>tris(bld,v0,v1)),S=R.flatMap(([,,k0,k1])=>tris(ka,k0,k1)),multi=rec.specs.length>1&&n>=8;
+    // windows the kit dropped because the ground reaches their sill (KIT_N.at), counted on wall W at d metres out
+    const sunk=(W,d,tol)=>(KIT_N.at||[]).filter(([r,p])=>r===id&&Math.abs(W.out(p)-d)<tol&&W.at(p)>-.02&&W.at(p)<1.02).length;
     // a part on OSM edge e is measured against the wall triangle actually drawn behind it (on outlines the game splits into
     // rectangles that wall stands up to 0.6 m in or out of the OSM line): t sits `off` in front of a wall facing the same way
     const E=e=>{const a=pts[e],b=pts[(e+1)%n],L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L];let nr=[-u[1],u[0]];
@@ -138,9 +140,9 @@ const geo=await run(kit,({ids,K2ID,SHUT,WCOL,RCOL})=>{
     // storey windows sit on styled (atlas) wall triangles, attic and loft windows on the plain gable triangle
     if(K.win){o.win=K.win.map(([e,rows])=>{const W=E(e),dec=S.filter(t=>t.sty>=0&&t.sty<16&&W.mine(t)),wb=dec.map(t=>W.behind(t,.03));
       const styled=W.onEdge,got=wb.filter(w=>w&&w.sty>=0).length/2,gab=wb.filter(w=>w&&w.sty<0).length/2,floating=wb.filter(w=>!w).length/2;
-      const want=rows.slice(0,v1).reduce((a,r)=>a+(typeof r==='number'?r:r.length),0),extra=(multi?rows.slice(v1).reduce((a,r)=>a+(typeof r==='number'?r:r.length),0):0)+(K.xg||[]).filter(x=>x.e===e&&x.win&&x.win.length).reduce((a,x)=>a+(typeof x.win[0]==='number'?x.win[0]:x.win[0].length),0);
+      const sk=sunk(W,0,.75),want=rows.slice(0,v1).reduce((a,r)=>a+(typeof r==='number'?r:r.length),0)-sk,extra=(multi?rows.slice(v1).reduce((a,r)=>a+(typeof r==='number'?r:r.length),0):0)+(K.xg||[]).filter(x=>x.e===e&&x.win&&x.win.length).reduce((a,x)=>a+(typeof x.win[0]==='number'?x.win[0]:x.win[0].length),0);
       const doors=(K.door||[]).filter(d=>d.e===e).length;
-      return{e,want,got,gable:gab,floating,masked:styled.length>0&&styled.every(t=>t.sty>=16),ok:floating===0&&styled.length>0&&styled.every(t=>t.sty>=16)&&(got>=want&&got<=want+extra||doors&&got<want&&got>=want-doors*2)};});}
+      return{e,want,sunk:sk,got,gable:gab,floating,masked:styled.length>0&&styled.every(t=>t.sty>=16),ok:floating===0&&styled.length>0&&styled.every(t=>t.sty>=16)&&(got>=want&&got<=want+extra||doors&&got<want&&got>=want-doors*2)};});}
     if(K.door)o.door=K.door.filter(d=>d.porch!=='recess').map(d=>{const W=E(d.e),dc=d.col||{single:[.36,.23,.15],double:[.36,.23,.15],glass:[.26,.32,.38],garage:[.8,.8,.78]}[d.type||'single'];
       const leaf=S.filter(t=>same(t.col,dc)&&t.n[1]===0&&t.n[0]*W.nr[0]+t.n[2]*W.nr[1]>.95&&Math.abs(W.out(t.c))<2.5&&W.at(t.c)>-.02&&W.at(t.c)<1.02);
       const on=leaf.filter(t=>W.behind(t,.045)||d.porch==='closed'&&Math.abs(W.out(t.c)-1.845)<.65),ats=[].concat(d.at??.5);
@@ -164,7 +166,7 @@ const geo=await run(kit,({ids,K2ID,SHUT,WCOL,RCOL})=>{
     if(K.walls&&K.walls.some(([,q])=>!q.at))o.walls=K.walls.filter(([,q])=>!q.at).map(([e,q])=>{const W=E(e),w=W.walls.filter(t=>W.at(t.c)>0&&W.at(t.c)<1);
       return{e,ok:w.length>0&&w.every(t=>same(t.col,q.col)&&(!bld.tex||bld.tex.array[t.v]===TEXI[q.sty])),n:w.length};});
     if(K.roof2)o.roof2=[].concat(K.roof2).map(q=>{const c=q.col||sp.roof,m=B.filter(t=>same(t.col,c)&&t.c[1]>h&&t.n[1]>.2&&bld.sty.array[t.v]>=0).length;return{ok:m>=(q.side==='both'?4:2),n:m};});
-    if(K.shut){const s=S.filter(t=>same(t.col,SHUT)),wn=(K.win||[]).reduce((a,[e,rows])=>a+rows.slice(0,v1).reduce((b,r)=>b+(typeof r==='number'?r:r.length),0),0);o.shut={ok:s.length>=4*wn&&s.length%4===0,n:s.length/4,wn};}
+    if(K.shut){const s=S.filter(t=>same(t.col,SHUT)),wn=(K.win||[]).reduce((a,[e,rows])=>a+rows.slice(0,v1).reduce((b,r)=>b+(typeof r==='number'?r:r.length),0)-sunk(E(e),0,.75),0);o.shut={ok:s.length>=4*wn&&s.length%4===0,n:s.length/4,wn};}
     if(Array.isArray(K.winShape))o.winShape=K.winShape.map(([e,sh])=>{const W=E(e),dec=S.filter(t=>t.sty>=0&&W.mine(t)&&t.c[1]<h);
       const w=Math.max(0,...dec.map(t=>{const xs=t.p.map(q=>W.at([q[0],0,q[2]])*W.L);return Math.max(...xs)-Math.min(...xs);}));// windows step: one-storey house walls draw their windows at the one-storey size (winK); the quad is the window box, kx narrower
       const st=sp.sty>=0?sp.sty:STY.plaster,wk=v1===1&&(sp.kind==='house'||sp.kind==='shed')&&K.winSize==null?winK(st,3.2*KIT_SHAPE[sh],fh):null,want=wk?(wk[2][1]-wk[2][0])/128*3.2*KIT_SHAPE[sh]/wk[0]:1.92*KIT_SHAPE[sh];
@@ -177,7 +179,7 @@ const geo=await run(kit,({ids,K2ID,SHUT,WCOL,RCOL})=>{
     if(K.walls&&K.walls.some(([,q])=>q.at))o.span=K.walls.filter(([,q])=>q.at).map(([e,q])=>{const W=E(e),p=S.filter(t=>same(t.col,q.col)&&W.mine(t)&&t.sty>=16);
       const xs=p.flatMap(t=>t.p.map(v=>W.at([v[0],0,v[2]])));return{e,ok:p.length>=2&&Math.abs(Math.min(...xs)-q.at[0])<.02&&Math.abs(Math.max(...xs)-q.at[1])<.02,n:p.length};});
     if(K.ext&&K.ext.some(x=>x.win||x.door!=null))o.extParts=K.ext.filter(x=>x.win||x.door!=null).map(x=>{const W=E(x.e),d=x.d||3,f=S.filter(t=>t.n[0]*W.nr[0]+t.n[2]*W.nr[1]>.95&&Math.abs(W.out(t.c)-d)<.12);
-      const wn=f.filter(t=>t.sty>=0).length/2,dr=f.filter(t=>same(t.col,x.doorCol||[.36,.23,.15])).length/2,want=x.win==null?0:typeof x.win==='number'?x.win:x.win.length;return{e:x.e,ok:wn===want&&(x.door==null||dr>=1),wn,dr};});
+      const wn=f.filter(t=>t.sty>=0).length/2,dr=f.filter(t=>same(t.col,x.doorCol||[.36,.23,.15])).length/2,want=(x.win==null?0:typeof x.win==='number'?x.win:x.win.length)-sunk(W,d,.12);return{e:x.e,ok:wn===want&&(x.door==null||dr>=1),wn,want,dr};});
     if(K.door&&K.door.some(d=>d.porch==='recess'))o.recess=K.door.filter(d=>d.porch==='recess').map(d=>{const W=E(d.e),dk=S.filter(t=>same(t.col,d.col||[.09,.08,.07])&&W.mine(t)),pier=S.filter(t=>same(t.col,[.52,.3,.24])&&W.out(t.c)>.05&&W.out(t.c)<.5);return{e:d.e,ok:dk.length>=2&&pier.length>=8,n:dk.length,pier:pier.length};});
     if(K.nt&&K.nt.r){const ds=(x,z)=>{let m=1e9;for(let i=0;i<n;i++){const s=pts[i],e=pts[(i+1)%n],dx=e[0]-s[0],dz=e[1]-s[1],t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t));}return m;};
       const left=world.treeData.filter(t=>pip(t[0],t[1],pts)||ds(t[0],t[1])<K.nt.r);o.nt={ok:left.length===0,left:left.length};}
@@ -194,10 +196,11 @@ const geo=await run(kit,({ids,K2ID,SHUT,WCOL,RCOL})=>{
         const v=[b[0]-a[0],b[2]-a[2]],lv=Math.hypot(...v)||1,cr=Math.abs(v[0]*sd[1]-v[1]*sd[0])/lv;
         return{k,ok:riseOk(my-top)&&lv>.5&&cr<.05,rise:+(my-top).toFixed(2),ridge:+lv.toFixed(2),cross:+cr.toFixed(3)};});}
     res[id]=o;}
-  return res;},{ids:[...real,K2ID,K3A,K3B],K2ID,SHUT,WCOL,RCOL});
-let partsOk=true;const used=new Set();
+  res.sunk=(KIT_N.at||[]).filter(([r])=>ids.includes(r)).length;return res;},{ids:[...real,K2ID,K3A,K3B],K2ID,SHUT,WCOL,RCOL});
+// the test houses always have windows the ground reaches: none dropped means the rule is gone and they are drawn in the ground
+const sunkN=geo.sunk;delete geo.sunk;let partsOk=sunkN>0;const used=new Set();
 for(const [id,o] of Object.entries(geo))for(const [k,v] of Object.entries(o)){used.add(k);for(const q of [].concat(v))if(!q.ok){partsOk=false;console.log('  part',id,k,JSON.stringify(q));}}
-ok('partsOnTheRightWall',partsOk,{houses:Object.keys(geo).length,keys:[...used].sort()});
+ok('partsOnTheRightWall',partsOk,{houses:Object.keys(geo).length,sunk:sunkN,keys:[...used].sort()});
 const xg=geo[K2ID].xg||[];
 ok('crossGable',xg.filter(q=>q.drawn).length===1&&xg.filter(q=>q.warned).length===1,xg);
 const x3=geo[K3B]&&geo[K3B].xg||[];
