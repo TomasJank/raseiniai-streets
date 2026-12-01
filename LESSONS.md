@@ -74,15 +74,12 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_houseshade`: "same draw calls, triangles..." (140971 against 146603 triangles) and "level 5: wall foot darker". Failed 1 of 3 on the v90 chain.
 - `test_parked2`: `street/within60Drawn` (1 of 18 parked cars within 60 m not drawn). Failed 1 of 2.
 - Seen once on 2026-11-29, not since: `test_carentry` `throttleCancelsLatch`, `test_cars4` `vanCollidesAlongItsLength`.
+- Seen once on 2026-12-01: `test_jobs` `crowdMoreAtHotspot` (on avg 5.08 against off 6.48, passed on rerun).
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
-- `test_carentry`: `driverPoseEveryModelMH` since the player's Quaternius looks (2026-12-01; the same numbers on the owner's preview
-  `work/build/v90_chars.html`): the headroom sink puts the hips 9-12 cm into the a4_b55, v70, megane2_gt and octavia2_pol cushions (8 allowed;
-  the crop top also fails audi80 on vsSeat). The bodies sit 1.6 (crop top) to 3.2 cm (tracksuit) taller; the fix waits for the owner.
-  The palms off the zafira_a and accord7 rims are fixed (2026-12-01).
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.

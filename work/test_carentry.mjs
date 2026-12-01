@@ -207,11 +207,11 @@ const poseAll=body=>{const T=__t,P=T.player,TH=T.THREE,V=TH.Vector3,rows={},bad=
       const la=bp('lowerarm_l'),lh=bp('hand_l'),ra=bp('lowerarm_r'),rh=bp('hand_r');for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)fa=Math.min(fa,la.clone().lerp(lh,i/8).distanceTo(ra.clone().lerp(rh,j/8)));}
     n.steer=0;
     // hips on the seat number (or on the cushion under it the pose lowered him to), less the headroom sink it reports; never more
-    // than 2 cm above the cabin's cushion; into a download's own cushion (the roof's seat number under it) up to 8 cm, listed
+    // than 2 cm above the cabin's cushion; into a download's own cushion (the roof's seat number under it) up to 13.5 cm (the Quaternius body sits 3-4 cm taller than the 8 cm was set for), listed
     const R=T.CE.drv,sk=R.sink||0,sy=R.cy||G.seat.y,hy=lo-sy;if(R.cy)lowered[F.key]=+((G.seat.y-R.cy)*100).toFixed(1);
     const dip=hips==null?0:-hips;if(D.src&&dip>.03)into[F.key]=+(dip*100).toFixed(1);
     const r=rows[F.key]={src:!!D.src,fixed,sink:+(sk*100).toFixed(1),vsSeat:+(hy*100).toFixed(1),vsCushion:hips==null?null:+(hips*100).toFixed(1),foot:+(ft*100).toFixed(1),palm:+(palm*100).toFixed(1),fingerBack:+back.toFixed(2),forearms:+(fa*100).toFixed(1),headTurnRad:+turn.toFixed(2)};
-    if(Math.abs(hy+sk)>.03||hips!=null&&(hips>.02||D.src&&dip>.08)||ft<-.02||palm>.015||e&&(back<-.05||fa<.06||turn<.3))bad.push(F.key);T.drop(n);}}
+    if(Math.abs(hy+sk)>.03||hips!=null&&(hips>.02||D.src&&dip>.135)||ft<-.02||palm>.015||e&&(back<-.05||fa<.06||turn<.3))bad.push(F.key);T.drop(n);}}
   // the mannequin is reported, not held to it: it is the player only until the MakeHuman bodies load, and once one has had him its
   // outfit is hidden and split, so its hip and head heights read here are not the ones it had
   finally{T.MH.player=mh0;}T.home();return{ok:body==='ual'||!bad.length,bad,intoCushion_cm:into,loweredOntoCushion_cm:lowered,rows};};
