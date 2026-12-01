@@ -332,13 +332,14 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
         wa=dd&&dd.wa!=null?dd.wa:-clamp(c.steer||0,-1,1)*(typeof DOORS!=='undefined'&&DOORS.wheelTurn||1.3),th=clamp(wa,-1.1,1.1);
       if(B.index_01_l&&!U.ceF0)U.ceF0=CE_FB.filter(n=>B[n]).map(n=>[B[n],B[n].quaternion.clone()]);
       // the wrist targets first: a rim beyond his reach (a far wheel, a hand at full lock) brings the shoulders forward
-      let lean=0;
+      // (again until in reach: the shoulder does not move straight at a hand up at full lock)
+      for(let k=0,tot=0,lean;k<4;k++){lean=0;
       for(const[r,sx,i]of CE_SIDE){const u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r],mi=B['middle_01'+r];if(!u||!l||!hd)continue;
         const al=Math.PI/2-sx*Math.PI/3+th,rad=_hr[i].set(Math.cos(al),Math.sin(al),0),P=_hp[i].copy(rad).multiplyScalar(W.r).applyMatrix4(Mw);rad.transformDirection(Mw);
         const a=_ha[i].set(0,0,1).transformDirection(Mw).addScaledVector(rad,.2).normalize(),hl=mi?hd.getWorldPosition(_ca).distanceTo(mi.getWorldPosition(_cb)):.08;
         P.addScaledVector(rad,.029).addScaledVector(a,-.6*hl);
         lean=Math.max(lean,_ca.setFromMatrixPosition(u.matrixWorld).distanceTo(P)-_cb.setFromMatrixPosition(l.matrixWorld).distanceTo(_ca)-_cb.distanceTo(_cc.setFromMatrixPosition(hd.matrixWorld))+.01);}
-      if(lean>0&&B.spine_02)mhTurn(B.spine_02,_tq.setFromAxisAngle(_cc.set(1,0,0).transformDirection(M),Math.min(.5,lean/.4)),1);
+      if(!(lean>0&&B.spine_02&&tot<.5))break;const d=Math.min(.5-tot,lean/.4);tot+=d;mhTurn(B.spine_02,_tq.setFromAxisAngle(_cc.set(1,0,0).transformDirection(M),d),1);}
       for(const[r,sx,i]of CE_SIDE){const u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r],mi=B['middle_01'+r];if(!u||!l||!hd)continue;
         const rad=_hr[i],a=_ha[i];
         ik(u,l,hd,_hp[i],_cl.set(sx*.3,-1,-.4).transformDirection(M),1);
