@@ -855,10 +855,10 @@
   ],
   "axles": [
    1.422,
-   -1.284
+   -1.285
   ],
-  "track": 0.657,
-  "r": 0.313,
+  "track": 0.722,
+  "r": 0.316,
   "wheels": true,
   "lamps": [
    [
@@ -899,9 +899,9 @@
    0.992,
    0.992
   ],
-  "tris": 2099,
-  "wheelTris": 100,
-  "uvOut": 474,
+  "tris": 2095,
+  "wheelTris": 99,
+  "uvOut": 472,
   "base": [
    0.502,
    0.502,
@@ -909,44 +909,28 @@
   ],
   "own": 16645629,
   "lod": {
-   "tris": 10984,
-   "wheelTris": 898
+   "tris": 10985,
+   "wheelTris": 897
   },
   "seen": {
    "body": [
     146773,
-    72221
+    72220
    ],
    "wheel": [
     4234,
-    4191
+    4190
    ]
   },
   "images": 4,
   "swatches": 9,
-  "parts": 85,
-  "cut": {
-   "fit": [
-    [
-     8155,
-     0.313,
-     1.422
-    ],
-    [
-     8172,
-     0.313,
-     -1.284
-    ]
-   ],
-   "xin": 0.493,
-   "xout": 0.821,
-   "wheelTris": 4234
-  },
+  "parts": 100,
+  "cut": null,
   "mask": true,
   "hiTex": true,
   "author": "tonielpro520",
   "credit": "Renault Megane Grand Tour",
-  "pageBytes": 400632
+  "pageBytes": 400488
  },
  "octavia2_pol": {
   "key": "octavia2_pol",
