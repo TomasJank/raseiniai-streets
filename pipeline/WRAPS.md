@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (188)
+## By function (194)
 
 | function | defined in | layers |
 |---|---|---|
@@ -28,6 +28,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `poseAt` | work/build/v37.html | add_chars.py (text patched) → jump.js (wraps) → mhchars.js (wraps) → gvidas.js (wraps) → steps.js (wraps) → climb.js (wraps) |
 | `buildingSpec` | work/build/v37.html | bld2.js (wraps) → kit.js (wraps) → gvpoker.js (wraps) → housetypes.js (wraps) → bldg1.js (wraps) |
 | `frame` | work/build/v37.html | fightvox.js (wraps) → pad.js (wraps) → start.js (wraps) → fun.js (wraps) → perf3.js (wraps) |
+| `toast` | work/build/v37.html | react.js (wraps) → gvpoker.js (wraps) → policehit.js (wraps) → dialog.js (wraps) → goals.js (wraps) |
 | `updateTraffic` | work/build/v37.html | water3.js (wraps) → carentry.js (wraps) → doors.js (wraps) → swim.js (wraps) → perf3.js (wraps) |
 | `walk` | work/build/v37.html | add_fight.py (text patched) → drive.js (defines again) → add_drive.py (renamed to walk0) → water3.js (wraps) → swim.js (wraps) |
 | `walk0_` | walk0, renamed in add_fight2.py | jump.js (wraps) → carentry.js (wraps) → doors.js (wraps) → steps.js (wraps) → climb.js (wraps) |
@@ -37,7 +38,6 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `grainShader` | work/build/v37.html | groundtex.js (wraps) → weather2.js (wraps) → swim.js (wraps) → perf3.js (wraps) |
 | `hsShader` | houseshade.js | look2.js (wraps) → interiors.js (wraps) → bldg1.js (wraps) → misc3.js (wraps) |
 | `makeCarMesh` | work/build/v37.html | cars2.js (defines again) → add_cars2.py (renamed to makeCarMesh0) → cars4.js (wraps) → start.js (wraps) |
-| `toast` | work/build/v37.html | gvpoker.js (wraps) → policehit.js (wraps) → dialog.js (wraps) → goals.js (wraps) |
 | `updateAudio` | work/build/v37.html | drive.js (defines again) → add_drive.py (renamed to updateAudio0) → carsound.js (wraps) → crashsnd.js (wraps) |
 | `updateEnv` | work/build/v37.html | look2.js (wraps) → weather2.js (wraps) → goals.js (wraps) → ambient.js (wraps) |
 | `updateFalling` | work/build/v37.html | trees3.js (wraps) → trees4.js (wraps) → trees5.js (wraps) → breakables.js (wraps) |
@@ -92,9 +92,11 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `sinkStep` | work/build/v37.html | Water.js (defines again) → swim.js (replaces) |
 | `spawnCop` | work/build/v37.html | cars2.js (defines again) → add_cars2.py (renamed to spawnCop0) |
 | `stepPed` | work/build/v37.html | people2.js (wraps) → react.js (wraps) |
+| `talkVoice` | voice.js | react.js (wraps) → dialog.js (wraps) |
 | `trees3Init` | trees3.js | trees4.js (wraps) → trees5.js (wraps) |
 | `updateMission` | work/build/v37.html | gvpoker.js (wraps) → jobs.js (wraps) |
 | `updateMore` | work/build/v37.html | goals.js (wraps) → jobs.js (wraps) |
+| `voiceInfo` | voice.js | react.js (wraps) → dialog.js (wraps) |
 | `walk0` | fight2.js | add_fight2.py (renamed to walk0_) → fight3.js (wraps) |
 | `addHeat` | work/build/v37.html | police2.js (wraps) |
 | `addTri` | work/build/v37.html | lmcivic.js (wraps) |
@@ -137,7 +139,10 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `fade` | work/build/v37.html | Water.js (defines again) |
 | `fixCar` | work/build/v37.html | doors.js (wraps) |
 | `fsCompile` | fixshader.js | misc3.js (wraps) |
+| `fvCry` | fightvox.js | react.js (wraps) |
 | `gfxFix` | fix_gfx.js | perf2.js (wraps) |
+| `gvpSay` | gvpoker.js | react.js (wraps) |
+| `gvpText` | gvpoker.js | react.js (wraps) |
 | `gvpUpdate` | gvpoker.js | gvpoker.js (wraps) |
 | `hitBouncer` | fight.js | fightvox.js (wraps) |
 | `hospitalSpot` | work/build/v37.html | Water.js (defines again) |
@@ -145,6 +150,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `hurtCargo` | work/build/v37.html | jobs.js (wraps) |
 | `idmLead` | police2.js | doors.js (wraps) |
 | `inWater` | work/build/v37.html | Water.js (defines again) |
+| `jVoice` | jobs.js | react.js (wraps) |
 | `jumpCollide` | jump.js | climb.js (wraps) |
 | `jumpOk` | jump.js | climb.js (wraps) |
 | `jumpTable` | jump.js | props2.js (wraps) |
@@ -162,6 +168,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `objMeshes` | objects.js | yardprops.js (wraps) |
 | `objPlace` | objects.js | hoops.js (wraps) |
 | `p2Load` | props2.js | yardprops.js (wraps) |
+| `panelFill` | goals.js | react.js (wraps) |
 | `parked2Build` | parked2.js | cars4.js (wraps) |
 | `parkedNear` | work/build/v37.html | climb.js (wraps) |
 | `pbBuild` | pedbush.js | steps.js (wraps) |
@@ -190,14 +197,13 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `startRace` | work/build/v37.html | goals.js (wraps) |
 | `store` | work/build/v37.html | start.js (wraps) |
 | `storyTick` | work/build/v37.html | gvidas.js (wraps) |
-| `talkVoice` | voice.js | dialog.js (wraps) |
+| `talkBubble` | work/build/v37.html | react.js (wraps) |
 | `tone` | work/build/v37.html | carsound.js (wraps) |
 | `updateBus` | work/build/v37.html | police2.js (wraps) |
 | `updateDebris` | work/build/v37.html | crashsnd.js (replaces) |
 | `updatePeople` | work/build/v37.html | react.js (wraps) |
 | `updateRace` | work/build/v37.html | goals.js (wraps) |
 | `updateSignals` | work/build/v37.html | police2.js (wraps) |
-| `voiceInfo` | voice.js | dialog.js (wraps) |
 | `water3Depth` | water3.js | swim.js (wraps) |
 | `waterTick` | work/build/v37.html | Water.js (defines again) |
 
@@ -236,7 +242,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | cars4.js | `addParkedCars`, `buildBus`, `busMesh`, `carOverlap`, `cars2Bar`, `makeCarMesh`, `parked2Build`, `placeBus` |
 | marozas.js | `charPose`, `charTick`, `clMake` |
 | jump.js | `charAnim`, `poseAt`, `press`, `walk0_` |
-| react.js | `dmgPed`, `pedBubbles`, `stepPed`, `updatePeople` |
+| react.js | `dmgPed`, `fvCry`, `gvpSay`, `gvpText`, `jVoice`, `panelFill`, `pedBubbles`, `stepPed`, `talkBubble`, `talkVoice`, `toast`, `updatePeople`, `voiceInfo` |
 | fix_peds.js | `pedPush`, `pedTarget` |
 | gvidas.js | `charAnim`, `charTick`, `poseAt`, `storyTick` |
 | mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `press`, `randomLook` |

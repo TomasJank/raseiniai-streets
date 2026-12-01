@@ -32,7 +32,8 @@ def slots(who, t):
 
 def lines():
     L = json.load(open(os.path.join(HERE, 'lines.json'), encoding='utf-8'))
-    return sorted({(who, t) for pool in L.values() for who, ts in pool.items() for t in ts})
+    # greet and her lines are not voiced yet: they show as a bubble, or play a clip another step has for the same text
+    return sorted({(who, t) for k, pool in L['him'].items() if k != 'greet' for who, ts in pool.items() for t in ts})
 
 
 def eleven_wanted():

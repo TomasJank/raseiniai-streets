@@ -1,85 +1,323 @@
 {
- "bump": {
-  "kid": [
-   "Ei! Mama, jis mane stumdo!",
-   "Žiūrėk, kur eini, dėde!",
-   "Ką, akių neturi?",
-   "Dėde, tu ką, aklas?"
-  ],
-  "man": [
-   "Ką nori, velnias?",
-   "Ei, ko stumdaisi?",
-   "Brolau, tu ką, nematai?",
-   "Ko čia lendi, asile?",
-   "Ar tau gyvent nusibodo?"
-  ],
-  "woman": [
-   "Ei! Atsiprašyt nemoki?",
-   "Kur tu žiūri, asile?",
-   "Nu žmogau, gatvė plati, o tu į mane.",
-   "Ar tu girtas, ar ką?"
-  ],
-  "oldm": [
-   "Ką, gatvė per siaura?",
-   "Mano laikais už tokį dalyką per ausį gaudavai.",
-   "Ir vėl koks prisigėręs.",
-   "Lekia kaip į gaisrą, velnias."
-  ],
-  "oldf": [
-   "Jėzau Marija! Kur tu lendi?",
-   "Nu jaunimas, nei atsiprašyt, nei nieko.",
-   "Akių neturi, vaikeli?",
-   "Rupūže tu, vos manęs neparvertei!"
-  ]
+ "him": {
+  "bump": {
+   "kid": [
+    "Ei! Mama, jis mane stumdo!",
+    "Žiūrėk, kur eini, dėde!",
+    "Ką, akių neturi?",
+    "Dėde, tu ką, aklas?"
+   ],
+   "man": [
+    "Ką nori, velnias?",
+    "Ei, ko stumdaisi?",
+    "Brolau, tu ką, nematai?",
+    "Ko čia lendi, asile?",
+    "Ar tau gyvent nusibodo?"
+   ],
+   "woman": [
+    "Ei! Atsiprašyt nemoki?",
+    "Kur tu žiūri, asile?",
+    "Nu žmogau, gatvė plati, o tu į mane.",
+    "Ar tu girtas, ar ką?"
+   ],
+   "oldm": [
+    "Ką, gatvė per siaura?",
+    "Mano laikais už tokį dalyką per ausį gaudavai.",
+    "Ir vėl koks prisigėręs.",
+    "Lekia kaip į gaisrą, velnias."
+   ],
+   "oldf": [
+    "Jėzau Marija! Kur tu lendi?",
+    "Nu jaunimas, nei atsiprašyt, nei nieko.",
+    "Akių neturi, vaikeli?",
+    "Rupūže tu, vos manęs neparvertei!"
+   ]
+  },
+  "again": {
+   "kid": [
+    "Mama! Jis vėl!",
+    "Pasakysiu tėčiui, jis tau parodys!"
+   ],
+   "man": [
+    "Tuoj prasileisi vieną.",
+    "Išsiųsiu aš tave į Nameko planetą tuoj.",
+    "Dar kartą, ir skrisi iki pat Kauno."
+   ],
+   "woman": [
+    "Dar kartą prisiliesi, ir vyrą pašauksiu.",
+    "Tu man jau nusibodai, rupūže."
+   ],
+   "oldm": [
+    "Dar kartą, ir gausi lazda per nugarą.",
+    "Aš armijoj tarnavau, matęs esu tokių kaip tu."
+   ],
+   "oldf": [
+    "Vėl tu? Tuoj gausi skėčiu per galvą!",
+    "Policiją kviesiu, chuligane!"
+   ]
+  },
+  "hit": {
+   "kid": [
+    "Ai! Mama!",
+    "Ai! Viskas, pasakysiu mamai!",
+    "Tėti! Tėti, padėk!"
+   ],
+   "man": [
+    "Ai! Nu tai dabar gausi!",
+    "Tu ką, velnias, gaut nori? Eik čia!",
+    "Tuoj teks drakoną kviest, kad tave atgaivintų."
+   ],
+   "woman": [
+    "Ai! Gyvulys tu!",
+    "Žmonės, kvieskit policiją!",
+    "Ai! Tuoj gausi rankine per galvą!"
+   ],
+   "oldm": [
+    "Ai, rupūže! Mano nugara!",
+    "Chuliganai! Kur ta policija, kai reikia?",
+    "Ui! Kad tau rankos nudžiūtų!"
+   ],
+   "oldf": [
+    "Gelbėkit! Žmonės, muša!",
+    "Ai! Kad tave perkūnas nutrenktų!",
+    "Kelti ranką prieš seną moterį? Gėda!"
+   ]
+  },
+  "greet": {
+   "kid": [
+    "Labas!",
+    "Labas, dėde!",
+    "Sveiki!",
+    "Dėde, o tu futbolą žaidi?",
+    "Mama, čia tas iš mūsų kiemo.",
+    "Dėde, kiek valandų?"
+   ],
+   "man": [
+    "Sveikas.",
+    "Sveikas, kaip gyvuoji?",
+    "O, sveikas! Seniai matytas.",
+    "Labas. Kaip sekasi?",
+    "Sveikas, kaimyne.",
+    "Nu, kas naujo?",
+    "Labas, brolau.",
+    "Sveikas. Šiandien be mašinos?"
+   ],
+   "woman": [
+    "Labas.",
+    "Labas, kaip mama laikosi?",
+    "O, labas! Seniai nesimatėm.",
+    "Sveikas. Kur keliauji?",
+    "Labas. Perduok linkėjimų namiškiams.",
+    "Sveikas, kaimyne."
+   ],
+   "oldm": [
+    "Sveikas, jaunuoli.",
+    "Sveikas, sveikas.",
+    "Sveikas. Kaip tėvas laikosi?",
+    "O, sveikas! Užeik kada.",
+    "Sveikas, kaimyne. Kaip sveikata?",
+    "Sveikas. Dirbi dar ten pat?"
+   ],
+   "oldf": [
+    "Sveikas, vaikeli.",
+    "Sveikas, vaikeli. Kaip mama?",
+    "Garbė Jėzui Kristui.",
+    "Labas, vaikeli. Ar jau pavalgęs?",
+    "Sveikas. Užeik kada arbatos.",
+    "Sveikas, vaikeli. Seniai bematytas."
+   ]
+  }
  },
- "again": {
-  "kid": [
-   "Mama! Jis vėl!",
-   "Pasakysiu tėčiui, jis tau parodys!"
-  ],
-  "man": [
-   "Tuoj prasileisi vieną.",
-   "Išsiųsiu aš tave į Nameko planetą tuoj.",
-   "Dar kartą, ir skrisi iki pat Kauno."
-  ],
-  "woman": [
-   "Dar kartą prisiliesi, ir vyrą pašauksiu.",
-   "Tu man jau nusibodai, rupūže."
-  ],
-  "oldm": [
-   "Dar kartą, ir gausi lazda per nugarą.",
-   "Aš armijoj tarnavau, matęs esu tokių kaip tu."
-  ],
-  "oldf": [
-   "Vėl tu? Tuoj gausi skėčiu per galvą!",
-   "Policiją kviesiu, chuligane!"
-  ]
+ "her": {
+  "bump": {
+   "kid": [
+    "Ei! Mama, ji mane stumdo!",
+    "Žiūrėk, kur eini, teta!",
+    "Ką, akių neturi?",
+    "Tu ką, akla?"
+   ],
+   "man": [
+    "Oi, atsiprašau... Čia aš kaltas, tikrai.",
+    "Nieko tokio, gražuole. Gali dar kartą.",
+    "Ui... Tai gal bent numerį paliksi?",
+    "Ei, atsargiau... Nu, tau galima.",
+    "Panele, jei norėjai susipažint, galėjai tiesiog pasakyt."
+   ],
+   "woman": [
+    "Ei! Atsiprašyt nemoki?",
+    "Kur tu žiūri, panele?",
+    "Nu žmogau, gatvė plati, o tu į mane.",
+    "Ar tu girta, ar ką?",
+    "Ko čia sukiojiesi? Mano vyro vis tiek negausi.",
+    "Galvoja, jei graži, tai jai viskas galima."
+   ],
+   "oldm": [
+    "Oi, vaikeli, nieko nieko. Mane jau seniai tokia gražuolė nestumdė.",
+    "Mano laikais už tokį dalyką... Ai, tau atleidžiu.",
+    "Lekia kaip į gaisrą. Bet graži, velnias.",
+    "Ką, gatvė per siaura? Nu, tokiai gražiai pasitrauksiu."
+   ],
+   "oldf": [
+    "Jėzau Marija! Kur tu lendi?",
+    "Akių neturi, vaikeli?",
+    "Oi, kokia graži mergaitė, tik kad akių neturi.",
+    "Vaikeli, šilčiau apsirenk, inkstus peršaldysi!",
+    "Rupūže tu, vos manęs neparvertei!"
+   ]
+  },
+  "again": {
+   "kid": [
+    "Mama! Ji vėl!",
+    "Pasakysiu tėčiui, jis tau parodys!"
+   ],
+   "man": [
+    "Jau antrą kartą. Gal tu specialiai?",
+    "Dar kartą, ir teks tau mane į kavą pakviest.",
+    "Nu, jei taip, tai bent vardą pasakyk."
+   ],
+   "woman": [
+    "Vėl tu? Eik savo keliu, gražuole.",
+    "Tu man jau nusibodai, rupūže.",
+    "Dar kartą prisiliesi, ir plaukus išrausiu."
+   ],
+   "oldm": [
+    "Dar kartą, ir aš tave į šokius pakviesiu.",
+    "Aš armijoj tarnavau, bet tokių kaip tu nemačiau."
+   ],
+   "oldf": [
+    "Vėl tu? Tuoj gausi skėčiu per galvą!",
+    "Policiją kviesiu, chuligane!"
+   ]
+  },
+  "hit": {
+   "kid": [
+    "Ai! Mama!",
+    "Ai! Viskas, pasakysiu mamai!",
+    "Tėti! Tėti, padėk!"
+   ],
+   "man": [
+    "Ai! Nu tai dabar gausi!",
+    "Tu ką, velnias, gaut nori? Eik čia!",
+    "Ai! Graži, bet pikta kaip širšė!"
+   ],
+   "woman": [
+    "Ai! Gyvulys tu!",
+    "Žmonės, kvieskit policiją!",
+    "Ai! Tuoj gausi rankine per galvą!"
+   ],
+   "oldm": [
+    "Ai, rupūže! Mano nugara!",
+    "Chuliganai! Kur ta policija, kai reikia?",
+    "Ui! Kad tau rankos nudžiūtų!"
+   ],
+   "oldf": [
+    "Gelbėkit! Žmonės, muša!",
+    "Ai! Kad tave perkūnas nutrenktų!",
+    "Kelti ranką prieš seną moterį? Gėda!"
+   ]
+  },
+  "admire": {
+   "kid": [
+    "Mama, žiūrėk, teta kaip iš televizoriaus!",
+    "Teta, o tu ne aktorė?",
+    "Mama, ar čia ta iš reklamos?",
+    "Tu dainuoji per televizorių?",
+    "Labas! O tu iš Vilniaus?",
+    "Kokie gražūs plaukai!"
+   ],
+   "man": [
+    "Labas, gražuole.",
+    "Oho. Iš kur tokia Raseiniuose?",
+    "Panele, ar mes kur nors nesimatėm?",
+    "Vienas žvilgsnis, ir diena pavyko.",
+    "Nu, dabar tai Raseiniai gražesni.",
+    "Tu čia nauja? Tokią tikrai būčiau atsiminęs.",
+    "Labas... Aš... Nu, labas.",
+    "Brolau, matei? Tai bent mergina."
+   ],
+   "woman": [
+    "Kur tu tokius drabužius pirkai?",
+    "Vytai, ko spoksai? Einam.",
+    "Nu ir kas, kad graži. Aš irgi tokia buvau.",
+    "Graži, nieko nepasakysi. Bet turbūt pasipūtusi.",
+    "Oi, kokie plaukai! Pas ką kerpiesi?",
+    "Prie tokios net makiažas nepadeda."
+   ],
+   "oldm": [
+    "Ech, kur mano jaunystė.",
+    "Gražuolė. Kaip mano Onutė jaunystėj.",
+    "Būčiau penkiasdešimt metų jaunesnis...",
+    "Labas, panele. Senį pradžiuginai.",
+    "Tokių gražių Raseiniuose seniai nemačiau.",
+    "Kai tokios vaikšto, net kojos nebeskauda."
+   ],
+   "oldf": [
+    "Oi, kokia graži mergaitė! Kieno tu būsi?",
+    "Vaikeli, šilčiau apsirenk, inkstus peršaldysi!",
+    "Graži kaip paveikslėlis. Tik plona labai, valgyk daugiau.",
+    "Tokiai gražiai reikia gero vyro. Mano anūkas dar laisvas.",
+    "Kur tu tokia graži viena vaikštai, vaikeli?",
+    "Jėzau, kokie dabar drabužiai... Bet graži, nieko nepasakysi."
+   ]
+  }
  },
- "hit": {
-  "kid": [
-   "Ai! Mama!",
-   "Ai! Viskas, pasakysiu mamai!",
-   "Tėti! Tėti, padėk!"
-  ],
-  "man": [
-   "Ai! Nu tai dabar gausi!",
-   "Tu ką, velnias, gaut nori? Eik čia!",
-   "Tuoj teks drakoną kviest, kad tave atgaivintų."
-  ],
-  "woman": [
-   "Ai! Gyvulys tu!",
-   "Žmonės, kvieskit policiją!",
-   "Ai! Tuoj gausi rankine per galvą!"
-  ],
-  "oldm": [
-   "Ai, rupūže! Mano nugara!",
-   "Chuliganai! Kur ta policija, kai reikia?",
-   "Ui! Kad tau rankos nudžiūtų!"
-  ],
-  "oldf": [
-   "Gelbėkit! Žmonės, muša!",
-   "Ai! Kad tave perkūnas nutrenktų!",
-   "Kelti ranką prieš seną moterį? Gėda!"
-  ]
+ "sub": {
+  "Ei! Mama, jis mane stumdo!": "Ei! Mama, ji mane stumdo!",
+  "Žiūrėk, kur eini, dėde!": "Žiūrėk, kur eini, teta!",
+  "Dėde, tu ką, aklas?": "Teta, tu ką, akla?",
+  "Brolau, tu ką, nematai?": "Panele, tu ką, nematai?",
+  "Ko čia lendi, asile?": "Ko čia lendi, panele?",
+  "Kur tu žiūri, asile?": "Kur tu žiūri, panele?",
+  "Ar tu girtas, ar ką?": "Ar tu girta, ar ką?",
+  "Ir vėl koks prisigėręs.": "Ir vėl kokia prisigėrusi.",
+  "Mama! Jis vėl!": "Mama! Ji vėl!",
+  "Dar kartą prisiliesi, ir vyrą pašauksiu.": "Dar kartą prisiliesi, ir plaukus išrausiu.",
+  "Uo, ačiū, seneliukai, įkalsiu vieną ir eisim voidveikeriu po Wildą pabarstyt.": "Uo, ačiū, gražuole, įkalsiu vieną ir eisim voidveikeriu po Wildą pabarstyt.",
+  "Blė, seni, manau, žinok, yra geras šansas pas Aivarą pokerį laimėt. Jaučiu, kad mano diena.": "Blė, mergyt, manau, žinok, yra geras šansas pas Aivarą pokerį laimėt. Jaučiu, kad mano diena.",
+  "Ačiū, seni. Rytoj revanšas, blet, rytoj tikrai mano diena.": "Ačiū, mergyt. Rytoj revanšas, blet, rytoj tikrai mano diena.",
+  "Kaip raketa, seni!": "Kaip raketa, gražuole!",
+  "Seni, raudona buvo!": "Mergyt, raudona buvo!",
+  "Policija pamatys, durniau.": "Policija pamatys, durne.",
+  "Seni, ar tu aklas?": "Mergyt, ar tu akla?",
+  "Varyk, seni, varyk, jie vejasi!": "Varyk, mergyt, varyk, jie vejasi!",
+  "Vairuotojau, sustokite prie kelkraščio!": "Vairuotoja, sustokite prie kelkraščio!",
+  "Visiems ekipažams: pažeidėjas bėga, blokuokit sankryžas!": "Visiems ekipažams: pažeidėja bėga, blokuokit sankryžas!",
+  "— Ačiū, sūnau! Dar spėsiu iškūrenti, kol nesutemo. Še, pyrago pasiimk.": "— Ačiū, dukrele! Dar spėsiu iškūrenti, kol nesutemo. Še, pyrago pasiimk.",
+  "— Sveikas, čia Janina iš gretimo namo. Mano Vytas prie klubo „užsisėdėjo“. Parvežk, gerai? Tik ramiai.": "— Sveika, čia Janina iš gretimo namo. Mano Vytas prie klubo „užsisėdėjo“. Parvežk, gerai? Tik ramiai.",
+  "— Ačiū, auksinis! Še, šokoladinis saldainis iš kišenės.": "— Ačiū, auksine! Še, šokoladinis saldainis iš kišenės.",
+  "Sveikas atvykęs į Raseinius": "Sveika atvykusi į Raseinius",
+  "Miesto žvalgas": "Miesto žvalgė",
+  "Šventoriaus svečias": "Šventoriaus viešnia",
+  "Raseinių kurjeris": "Raseinių kurjerė",
+  "Kurjeris": "Kurjerė",
+  "Būk sučiuptas policijos": "Būk sučiupta policijos",
+  "Vilniaus gatvės karalius": "Vilniaus gatvės karalienė",
+  "Kaskadininkas": "Kaskadininkė",
+  "Mačiau. Maniau, kad jo mašina.": "Mačiau. Maniau, kad jos mašina.",
+  "Girdėjai? Pagavo tą, kuris po miestą siautė.": "Girdėjai? Pagavo tą panelę, kuri po miestą siautė.",
+  "Sako, pats į tvorą įvažiavo. Liko tik surakint.": "Sako, pati į tvorą įvažiavo. Liko tik surakint.",
+  "Matei filmuką? Pagavo tą durnių.": "Matei filmuką? Pagavo tą durnę.",
+  "Policininkas jį taip gražiai ant kapoto paguldė.": "Policininkas ją taip gražiai ant kapoto paguldė.",
+  "Matei jo veidą? Visai jaunas.": "Matei jos veidą? Jauna ir graži.",
+  "Jaunas, o jau tokių durnių pridarė.": "Jauna, graži, o jau tokių durnių pridarė.",
+  "Girdėjai, policija vijosi kažkokį ir pametė?": "Girdėjai, policija vijosi kažkokią panelę ir pametė?",
+  "O jis vis tiek pabėgo. Gėda ir tiek.": "O ji vis tiek pabėgo. Gėda ir tiek.",
+  "Girdėjai, tas kaunietis vis dar nepagautas?": "Girdėjai, ta kaunietė vis dar nepagauta?",
+  "Nepagautas. Sako, sraigtasparnį iš Kauno kvietė.": "Nepagauta. Sako, sraigtasparnį iš Kauno kvietė.",
+  "Kas per laikai, vieno durniaus pagaut nebegali.": "Kas per laikai, vienos mergiotės pagaut nebegali.",
+  "Mačiau. Jis į kiemus, o jie tiesiai.": "Mačiau. Ji į kiemus, o jie tiesiai.",
+  "Kur važiuoja, ten jo ir nėra.": "Kur važiuoja, ten jos ir nėra.",
+  "Užtat jis rado vieną ir per jį pralėkė.": "Užtat ji rado vieną ir per jį pralėkė.",
+  "Taiklus žmogus, nieko nepasakysi.": "Taikli panelė, nieko nepasakysi.",
+  "Matei? Raudona dega, o jis kaip niekur nieko!": "Matei? Raudona dega, o ji kaip niekur nieko!",
+  "Girdėjai, kažkoks durnius gatvėj žmones mušė?": "Girdėjai, kažkokia graži panelė su treningais gatvėj žmones mušė?",
+  "Girdėjau. Sako, vienas penkis paguldė.": "Girdėjau. Sako, viena mergina penkis vyrus paguldė.",
+  "Šlapias, bet laisvas. Kol kas.": "Šlapia, bet laisva. Kol kas.",
+  "Sako, iš pat vakaro kažkokį gaudo.": "Sako, iš pat vakaro kažkokią gražuolę gaudo.",
+  "Turbūt tas pats, kuris naktim lekia.": "Turbūt ta pati, kuri naktim lekia.",
+  "Fūra ar durnius, ženklui vis tiek.": "Fūra ar durnė, ženklui vis tiek.",
+  "Matei tą durnių su mašina?": "Matei tą gražuolę su mašina?",
+  "Turbūt koks kaunietis.": "Turbūt kokia kaunietė.",
+  "Aišku, ne raseiniškis.": "Aišku, ne raseiniškė."
  }
 }
