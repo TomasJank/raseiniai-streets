@@ -86,8 +86,8 @@ you face that wall from outside.
 count (evenly spaced, 0 to 12) or a list of `at` positions. Windows are 1.92 m wide before `winShape` and `winSize` (a one-storey wall of a house without `winSize` takes the automatic one-storey size instead). On a gable end
 (the triangle wall) the row after the last storey is the attic window and one more is a small loft window near the apex, so `[2, 1]` on a
 one-storey gable end is two below and one in the gable. A row with no wall under it is dropped with a warning. A ground-row window whose
-centre is within 0.75 m of a door's edge is not drawn. **Sunk windows:** a window whose sill the ground reaches (highest of three points
-across it, 15 cm out, within 0.1 m) is not drawn; on a slope the row would sit in the ground (`kit.js`, near "sunk").
+centre is within 0.75 m of a door's edge is not drawn. **Sunk windows:** a window with the ground above its sill (at any of three points
+across it, 15 cm out) is not drawn; on a slope the row would sit in the ground (`kit.js`, near "sunk").
 
 ### Renders
 
