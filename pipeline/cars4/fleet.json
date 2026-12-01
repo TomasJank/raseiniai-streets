@@ -87,6 +87,95 @@
   "tone": "dark",
   "pageBytes": 426752
  },
+ "a8_d3": {
+  "key": "a8_d3",
+  "name": "Audi A8 D3 2004",
+  "src": 5040,
+  "dims": [
+   5.051,
+   2.003,
+   1.41
+  ],
+  "axles": [
+   1.573,
+   -1.412
+  ],
+  "track": 0.775,
+  "r": 0.342,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.663,
+    0.632,
+    -0.423,
+    0.719,
+    2.468,
+    1
+   ],
+   [
+    0.413,
+    0.636,
+    0.653,
+    0.734,
+    2.412,
+    1
+   ],
+   [
+    -0.751,
+    0.758,
+    -0.571,
+    0.878,
+    -2.342,
+    -1
+   ],
+   [
+    0.571,
+    0.758,
+    0.751,
+    0.878,
+    -2.342,
+    -1
+   ]
+  ],
+  "paint": [
+   0.357,
+   0.365,
+   0.412
+  ],
+  "tris": 1900,
+  "wheelTris": 170,
+  "uvOut": 6,
+  "base": [
+   0.502,
+   0.502,
+   0.502
+  ],
+  "own": 5987689,
+  "lod": {
+   "tris": 11000,
+   "wheelTris": 900
+  },
+  "seen": {
+   "body": [
+    42726,
+    12630
+   ],
+   "wheel": [
+    1249,
+    1210
+   ]
+  },
+  "images": 9,
+  "swatches": 7,
+  "parts": 60,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "supercarmodels",
+  "credit": "Audi A8",
+  "page": "https://sketchfab.com/3d-models/dcd10d441a574bf79d3a30f94d9750a9",
+  "pageBytes": 338084
+ },
  "accord7": {
   "key": "accord7",
   "name": "Honda Accord 2004",
@@ -503,6 +592,95 @@
   "author": "UVZZZ",
   "credit": "BMW 525i E34",
   "pageBytes": 321936
+ },
+ "e36_m3": {
+  "key": "e36_m3",
+  "name": "BMW M3 E36 coupe",
+  "src": 5048,
+  "dims": [
+   4.433,
+   1.808,
+   1.302
+  ],
+  "axles": [
+   1.438,
+   -1.243
+  ],
+  "track": 0.713,
+  "r": 0.321,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.531,
+    0.543,
+    -0.411,
+    0.596,
+    1.987,
+    1
+   ],
+   [
+    0.411,
+    0.543,
+    0.531,
+    0.596,
+    1.987,
+    1
+   ],
+   [
+    -0.687,
+    0.695,
+    -0.507,
+    0.815,
+    -2.063,
+    -1
+   ],
+   [
+    0.507,
+    0.695,
+    0.687,
+    0.815,
+    -2.063,
+    -1
+   ]
+  ],
+  "paint": [
+   0.702,
+   0.702,
+   0.702
+  ],
+  "tris": 1900,
+  "wheelTris": 170,
+  "uvOut": 0,
+  "base": [
+   0.502,
+   0.502,
+   0.502
+  ],
+  "own": 11776947,
+  "lod": {
+   "tris": 10999,
+   "wheelTris": 899
+  },
+  "seen": {
+   "body": [
+    21392,
+    17187
+   ],
+   "wheel": [
+    11482,
+    10437
+   ]
+  },
+  "images": 5,
+  "swatches": 5,
+  "parts": 39,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "TinoD2",
+  "credit": "BMW E36 M3",
+  "page": "https://sketchfab.com/3d-models/762b90efd3dc413cb61c3e3c8097b8ac",
+  "pageBytes": 468588
  },
  "e46_roh": {
   "key": "e46_roh",
@@ -1022,6 +1200,94 @@
   "page": "https://sketchfab.com/3d-models/55bd23c141284e758e4eacc01df14037",
   "pageBytes": 444284
  },
+ "mazda626": {
+  "key": "mazda626",
+  "name": "Mazda 626 GF",
+  "src": 5018,
+  "dims": [
+   4.575,
+   1.879,
+   1.428
+  ],
+  "axles": [
+   1.383,
+   -1.208
+  ],
+  "track": 0.724,
+  "r": 0.318,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.557,
+    0.368,
+    -0.317,
+    0.488,
+    2.217,
+    1
+   ],
+   [
+    0.432,
+    0.354,
+    0.592,
+    0.474,
+    2.217,
+    1
+   ],
+   [
+    -0.685,
+    0.759,
+    -0.445,
+    0.868,
+    -2.231,
+    -1
+   ],
+   [
+    0.445,
+    0.759,
+    0.685,
+    0.868,
+    -2.231,
+    -1
+   ]
+  ],
+  "paint": [
+   0.545,
+   0.534,
+   0.567
+  ],
+  "tris": 1900,
+  "wheelTris": 170,
+  "uvOut": 0,
+  "base": [
+   0.711,
+   0.711,
+   0.799
+  ],
+  "lod": {
+   "tris": 11000,
+   "wheelTris": 899
+  },
+  "seen": {
+   "body": [
+    64375,
+    23983
+   ],
+   "wheel": [
+    3329,
+    3110
+   ]
+  },
+  "images": 1,
+  "swatches": 11,
+  "parts": 300,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "chips85ua",
+  "credit": "Mazda 626",
+  "page": "https://sketchfab.com/3d-models/0799ae56905c48be95d8a5b453241e6c",
+  "pageBytes": 624564
+ },
  "megane2_gt": {
   "key": "megane2_gt",
   "name": "Renault Megane Grand Tour 2006",
@@ -1109,6 +1375,95 @@
   "author": "tonielpro520",
   "credit": "Renault Megane Grand Tour",
   "pageBytes": 400488
+ },
+ "octavia1u": {
+  "key": "octavia1u",
+  "name": "Skoda Octavia I 2000",
+  "src": 5016,
+  "dims": [
+   4.507,
+   1.896,
+   1.707
+  ],
+  "axles": [
+   1.34,
+   -1.159
+  ],
+  "track": 0.721,
+  "r": 0.332,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.655,
+    0.601,
+    -0.415,
+    0.682,
+    2.164,
+    1
+   ],
+   [
+    0.414,
+    0.601,
+    0.654,
+    0.682,
+    2.164,
+    1
+   ],
+   [
+    -0.654,
+    0.787,
+    -0.518,
+    0.907,
+    -2.131,
+    -1
+   ],
+   [
+    0.518,
+    0.787,
+    0.654,
+    0.907,
+    -2.131,
+    -1
+   ]
+  ],
+  "paint": [
+   0.906,
+   0.906,
+   0.906
+  ],
+  "tris": 1900,
+  "wheelTris": 169,
+  "uvOut": 0,
+  "base": [
+   0.502,
+   0.502,
+   0.502
+  ],
+  "own": 15198183,
+  "lod": {
+   "tris": 10997,
+   "wheelTris": 899
+  },
+  "seen": {
+   "body": [
+    39572,
+    22303
+   ],
+   "wheel": [
+    2676,
+    2701
+   ]
+  },
+  "images": 1,
+  "swatches": 8,
+  "parts": 62,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "tonielpro520",
+  "credit": "Skoda Octavia 2000",
+  "page": "https://sketchfab.com/3d-models/892e152237fa4e8bbeb6afb20169f0c2",
+  "pageBytes": 382796
  },
  "octavia2_pol": {
   "key": "octavia2_pol",
@@ -2035,6 +2390,94 @@
   "author": "San.Dro",
   "credit": "Mercedes-Benz W124",
   "pageBytes": 293868
+ },
+ "w140": {
+  "key": "w140",
+  "name": "Mercedes-Benz S-Class W140 long wheelbase",
+  "src": 5037,
+  "dims": [
+   5.213,
+   2.145,
+   1.557
+  ],
+  "axles": [
+   1.71,
+   -1.433
+  ],
+  "track": 0.788,
+  "r": 0.351,
+  "wheels": true,
+  "lamps": [
+   [
+    -0.764,
+    0.622,
+    -0.524,
+    0.735,
+    2.446,
+    1
+   ],
+   [
+    0.524,
+    0.622,
+    0.764,
+    0.735,
+    2.446,
+    1
+   ],
+   [
+    -0.762,
+    0.799,
+    -0.548,
+    0.89,
+    -2.536,
+    -1
+   ],
+   [
+    0.548,
+    0.799,
+    0.762,
+    0.89,
+    -2.536,
+    -1
+   ]
+  ],
+  "paint": [
+   0.403,
+   0.398,
+   0.397
+  ],
+  "tris": 1897,
+  "wheelTris": 169,
+  "uvOut": 0,
+  "base": [
+   0.453,
+   0.453,
+   0.509
+  ],
+  "lod": {
+   "tris": 10987,
+   "wheelTris": 899
+  },
+  "seen": {
+   "body": [
+    77830,
+    59668
+   ],
+   "wheel": [
+    6655,
+    6496
+   ]
+  },
+  "images": 10,
+  "swatches": 9,
+  "parts": 63,
+  "cut": null,
+  "mask": true,
+  "hiTex": true,
+  "author": "dmastero",
+  "credit": "Mercedes-Benz S-Class",
+  "page": "https://sketchfab.com/3d-models/581e6ce2ba48448a96dc3512d9385bc2",
+  "pageBytes": 545808
  },
  "w210": {
   "key": "w210",
