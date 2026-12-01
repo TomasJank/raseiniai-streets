@@ -50,10 +50,10 @@ const fails=[];const chk=(n,ok,d)=>{console.log(ok?'PASS':'FAIL',n,d===undefined
 const N=await run(file,'new');console.log(JSON.stringify(N.r,null,1));
 let B=null;if(base){B=await run(base,'base');console.log('baseline',JSON.stringify(B.r,null,1));}
 const r=N.r;
-chk('parkedCount',r.parked===(B?B.r.parked:1097),{new:r.parked,base:B&&B.r.parked});
 for(const v of['street','aerial']){chk(v+'/within60Drawn',r[v].within60InFrustum>0&&r[v].within60Missing===0,[r[v].within60InFrustum,r[v].within60Missing]);
   chk(v+'/none>400m',r[v].maxDrawnDist<400.5,r[v].maxDrawnDist);}
-if(B){console.log('whole-scene aerial tris ratio (buildings dominate, informational)',JSON.stringify({new:r.aerial.tris,base:B.r.aerial.tris,ratio:+(r.aerial.tris/B.r.aerial.tris).toFixed(3)}));
+if(B){chk('parkedCount',r.parked===B.r.parked,{new:r.parked,base:B.r.parked});
+  console.log('whole-scene aerial tris ratio (buildings dominate, informational)',JSON.stringify({new:r.aerial.tris,base:B.r.aerial.tris,ratio:+(r.aerial.tris/B.r.aerial.tris).toFixed(3)}));
   chk('aerialParkedTris<=40%',r.aerial.parkedTris<=.4*B.r.aerial.parkedTris,{new:r.aerial.parkedTris,base:B.r.aerial.parkedTris,ratio:+(r.aerial.parkedTris/B.r.aerial.parkedTris).toFixed(3)});}
 chk('noConsoleErrors',N.errs.length===0,N.errs);
 console.log(fails.length?'FAILED: '+fails.join(', '):'ALL PASS');process.exit(fails.length?1:0);

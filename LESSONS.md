@@ -61,15 +61,17 @@ Read this before starting a task. Add a line when a session wastes time in a new
 
 ## 7. Run the suites with `work/runtests.sh`; rerun only what is listed as flaky
 - `sh work/runtests.sh page.html [suite ...]` runs the suites one at a time, with each one's arguments and base page, and prints
-  one line per suite. Logs: `work/testlogs/<page>_<time>/`. All of them take about 50 minutes; name suites to run a few.
-- Checked on `work/build/v90.html`, 2026-11-30. A check that is not on these lists and fails is a real failure.
+  one line per suite. Logs: `work/testlogs/<page>_<time>/`. All of them take about 75 minutes; name suites to run a few.
+- Checked on `work/build/v90.html`, 2026-11-30; the landmark, house, objects, partywall, parked2, cars2, housetypes, slim,
+  houseshade and tex suites on HEAD's chain (pipeline tree d2dc5e8) the same day. A check that is not on these lists and fails is a real failure.
 
 **Flaky: rerun once before investigating**
 - `test_steps`: "townsfolk: one standing on a stoop" (ped 0's state at that moment). Failed 1 of 2.
 - `test_carentry`: `headUnderRoof` (a sample sits on the zone edge, about 1.05 m to the side). Failed 1 of 2.
 - `test_trees5`: "same tree near and far ... 1440p" (IoU 0.829). Failed 1 of 2.
 - `test_kit`: `cost` (`meshesAdded` 0 instead of 1). Failed 1 of 2.
-- `test_houseshade` (not in the runner; run by hand on the chain cut after `houseshade` against the chain cut after `slim`): "same draw calls, triangles..." (140971 against 146603 triangles) and "level 5: wall foot darker". Failed 1 of 3 on the v90 chain.
+- `test_houseshade`: "same draw calls, triangles..." (140971 against 146603 triangles) and "level 5: wall foot darker". Failed 1 of 3 on the v90 chain.
+- `test_parked2`: `street/within60Drawn` (1 of 18 parked cars within 60 m not drawn). Failed 1 of 2.
 - Seen once on 2026-11-29, not since: `test_carentry` `throttleCancelsLatch`, `test_cars4` `vanCollidesAlongItsLength`.
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
@@ -77,15 +79,17 @@ Read this before starting a task. Add a line when a session wastes time in a new
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_ground`: the two "rendered ground within 35% of the map colour" checks (same on v89).
 - `test_mhchars`: `topColourMatches`, `legColourMatches`: far and near bodies differ in colour (same on v89 once the level is pinned).
+- `test_lmchurch`: "ce: nothing else drawn on the footprint" (6 verts of an instanced mesh; 2 on v89, also fails on v88).
+- `test_aivhouse`: "anything else over the house and yard not drawn" (52 verts of instances; fails on v88-v90).
 - `test_kit`: `partsOnTheRightWall` since v90's "no windows in the ground" rule (the v89 chain passes 14 of 14).
-- `test_objects` (not in the runner): "nothing in buildings, roads or lots; ground things on the ground; wall things on their wall": air conditioners and barrels sit 4 to 5 cm low, same on v90 and after `lmreg`.
-- `test_cars2` is skipped by the runner: six checks read cars2 internals that cars3/cars4 replaced.
+- `test_objects`: "nothing in buildings, roads or lots; ground things on the ground; wall things on their wall": air conditioners and barrels sit 3 to 5 cm low and garden tables 10 to 12 cm, same on v90 and after `lmreg`.
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.
 - `test_grass2`: HEAD's chain without `grass2`. `test_edges`: without `edges` and `grass2` (grass2 asserts it runs after edges).
 - `test_kit`: the chain does not build without `kit` (yardprops needs its `defDoor`), so it runs on HEAD's chain cut after `kit`
-  against the chain cut before it, not on the page given.
+  against the chain cut before it, not on the page given. `test_slim`, `test_houseshade` and `test_tex` the same way (the chain
+  does not build without them). `test_housetypes`: HEAD's chain without `housetypes`.
 - `test_doors`: the see-through glass checks run only while `doors.js` has `D.glass` on; with it off `glassOpaque` runs instead.
 
 A broken check filed as flaky hides real regressions: `test_cars4` `wheelsTurnAndSteer` was listed here as flaky while the test
