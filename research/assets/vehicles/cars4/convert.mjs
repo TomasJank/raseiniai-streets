@@ -395,7 +395,7 @@ async function page([glb,m]){
       md.data[i]=md.data[i+1]=md.data[i+2]=ok?255:0;md.data[i+3]=255;}
     // close small holes (reflections, panel-line shading) inside the body's own texels
     kx.putImageData(md,0,0);const bl=document.createElement('canvas');bl.width=AW;bl.height=AH;const bx=bl.getContext('2d');bx.filter='blur('+3*S0/512+'px)';bx.drawImage(cov,0,0);
-    const bd=bx.getImageData(0,0,AW,AH).data;for(let i=0;i<md.data.length;i+=4)md.data[i]=md.data[i+1]=md.data[i+2]=cd.data[i]>127&&bd[i]>90?255:0;
+    const bd=bx.getImageData(0,0,AW,AH).data;for(let i=0;i<md.data.length;i+=4)md.data[i]=md.data[i+1]=md.data[i+2]=cd.data[i]>127&&(md.data[i]>127||bd[i]>90)?255:0;
     kx.putImageData(md,0,0);mask=small();hiMask=small(AW/2,AH/2);
     const[r0,g0,l]=paintBase,b1=1-r0-g0,k=l/(.3*r0+.59*g0+.11*b1);paintBase=[r0*k,g0*k,b1*k];}}
   const outc=document.createElement('canvas');outc.width=fw;outc.height=fh;outc.getContext('2d').drawImage(cv,0,0,fw,fh);
