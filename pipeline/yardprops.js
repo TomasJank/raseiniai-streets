@@ -296,7 +296,14 @@ function ypSeatAll(lower){
     l.forEach((q,i)=>{const e=q.m4.elements,sx=Math.hypot(e[0],e[1],e[2]),sz=Math.hypot(e[8],e[9],e[10]),h=Math.atan2(e[8],e[10]),y=(/^(sign_|lamp|bollard)/.test(r.kind)?(YP.gnd||GY)(e[12],e[14])-YP.sink:/^fence_/.test(r.kind)?ypSeat(e[12],e[14],h,sx,.02):ypSeat(e[12],e[14],h,sx,sz))-(r.kind==='bench'?YP.legs:0);
       if(lower&&y>e[13]-.005)return;e[13]=y;m.setMatrixAt(i,q.m4);bk(e[12],e[14],y);});
     m.instanceMatrix.needsUpdate=true;}
-  if(lower)for(const q of OBJ.sites){if(q.wall||q.post)continue;const y=ypSeat(q.x,q.z,q.h,q.r.s[0],q.r.s[2])-(q.r.kind==='gtable'?YP.legs:0);if(y<q.m[13]-.005){q.m[13]=y;bk(q.x,q.z,y);OBJ.cx=1e9;}}}
+  if(lower)for(let i=OBJ.sites.length;i--;){const q=OBJ.sites[i];if(q.wall||q.post)continue;
+    // a stream channel cut after objPlace can leave a footprint on its bank: seated on the low corner it would sink a metre into the high side
+    const g=ypCorners(q.x,q.z,q.h,q.r.s[0],q.r.s[2],Math.min(.05,q.r.s[0]/4,q.r.s[2]/4)).map(([a,b])=>GY(a,b));
+    if(Math.max(...g)-Math.min(...g)>.5){OBJ.sites.splice(i,1);const e=OBJ.meshes.find(e=>e.r===q.r);e.list.splice(e.list.indexOf(q),1);
+      for(const c of q.col||[])Array.isArray(c)?bkWallOut(bkFind(...c)||c):bkPropOut(c);
+      const it=BK.it.find(it=>Math.abs(it.x-q.x)<1e-3&&Math.abs(it.z-q.z)<1e-3);if(it){BK.it.splice(BK.it.indexOf(it),1);const l=BK.ig.get(bkCell(it.x,it.z));l.splice(l.indexOf(it),1);}
+      OBJ.cx=1e9;continue;}
+    const y=ypSeat(q.x,q.z,q.h,q.r.s[0],q.r.s[2])-(q.r.kind==='gtable'?YP.legs:0);if(y<q.m[13]-.005){q.m[13]=y;bk(q.x,q.z,y);OBJ.cx=1e9;}}}
 // after breakables has cut the fences: a piece that runs through a building is taken out for good
 function ypFences(){
   const M=new THREE.Matrix4().makeScale(0,0,0),gs=new Set();YP.clip=0;

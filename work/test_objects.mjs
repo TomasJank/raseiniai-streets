@@ -35,7 +35,10 @@ const r=await p.evaluate(()=>__e(`(()=>{const W=world,out={},T=THREE,M=new T.Mat
   for(const q of OBJ.sites){const k=q.r.key;
     if(!q.wall){const P=q.post?[[0,0,q.r.post[1]]]:q.r.kind==='rainbarrel'?[...Array(8)].map((_,i)=>[.45*Math.sin(i*.785),0,.45*Math.cos(i*.785)]):[[-.45,0,-.45],[.45,0,-.45],[.45,0,.45],[-.45,0,.45],[0,0,0]];
       for(const[u,y,w]of P){const c=pt(q,u,y,w);if(W.inBuilding(c.x,c.z)||p2Road(c.x,c.z).d<0||objLot(c.x,c.z))bad.push([k,'ground',c.x|0,c.z|0]);}
-      const gy=q.post?GY(...q.post):GY(q.x,q.z);if(Math.abs(q.y-gy)>.03)bad.push([k,'height',+(q.y-gy).toFixed(2)]);
+      if(q.post){const gy=GY(...q.post);if(Math.abs(q.y-gy)>.03)bad.push([k,'height',+(q.y-gy).toFixed(2)]);}
+      // seated as yardprops does it: drawn at or under the footprint's lowest corner, and at most 50 cm under its highest (46 cm is the worst on a slope)
+      else{const g=ypCorners(q.x,q.z,q.h,q.r.s[0],q.r.s[2],Math.min(.05,q.r.s[0]/4,q.r.s[2]/4)).map(([a,c])=>GY(a,c)),lo=Math.min(...g),hi=Math.max(...g),y=q.m[13];
+        if(y>lo||hi-y>.5)bad.push([k,'height',+(y-lo).toFixed(2),+(hi-y).toFixed(2)]);}
       if(q.post)for(const[u,w]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){const c=pt(q,u,.8,w);if(W.inBuilding(c.x,c.z))bad.push([k,'board in building',c.x|0,c.z|0]);}}
     else{// on a wall: the middle and the front clear of buildings, the back against one (within 15 cm)
       const c=pt(q,0,.5,0),f=pt(q,0,.5,.5),bk=pt(q,0,.5,-.5),nx=Math.sin(q.h),nz=Math.cos(q.h);

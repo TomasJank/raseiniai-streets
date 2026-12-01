@@ -82,7 +82,6 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_lmchurch`: "ce: nothing else drawn on the footprint" (6 verts of an instanced mesh; 2 on v89, also fails on v88).
 - `test_aivhouse`: "anything else over the house and yard not drawn" (52 verts of instances; fails on v88-v90).
 - `test_kit`: `partsOnTheRightWall` since v90's "no windows in the ground" rule (the v89 chain passes 14 of 14).
-- `test_objects`: "nothing in buildings, roads or lots; ground things on the ground; wall things on their wall": air conditioners and barrels sit 3 to 5 cm low and garden tables 10 to 12 cm, same on v90 and after `lmreg`.
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.
