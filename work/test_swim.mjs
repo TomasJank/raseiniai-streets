@@ -38,7 +38,7 @@ await check('walking in: a slower wade, the body sinks to the water line, then h
   return{ok:!!swimAt&&!drown&&!!wade&&wade.sp<land*.75&&wade.wy<-.3&&swimAt.d>1.05&&swimAt.d<1.5,land:+land.toFixed(2),wade,swimAt};});
 await check('swimming: 1.3 m/s, 2 m/s with Shift, pitched forward with the head and neck at the surface, camera above the water',async()=>{
   await foot(-14);await wait(400);await p.keyboard.down('KeyW');await wait(3000);
-  const a=JSON.parse(await ev(`(()=>{const e=MH.on[PLAYER_I],B=e&&e.bone,n=B&&(B.neck_01||B.head).getWorldPosition(new THREE.Vector3()),hd=B&&B.head.getWorldPosition(new THREE.Vector3()),pel=B&&B.pelvis.getWorldPosition(new THREE.Vector3());
+  const a=JSON.parse(await ev(`(()=>{const e=MH.on[PLAYER_I],B=e&&e.bone,n=B&&(B.neck_01||B.head).getWorldPosition(new THREE.Vector3()),hd=B&&(B.head||B.Head).getWorldPosition(new THREE.Vector3()),pel=B&&B.pelvis.getWorldPosition(new THREE.Vector3());
     return JSON.stringify({v:SW.v,swim:SW.swim,lv:SW.lv,neck:n&&n.y-SW.lv,head:hd&&hd.y-SW.lv,pelvis:pel&&pel.y-SW.lv,pitch:e&&e.o.rotation.x,cam:camera.position.y-SW.lv});})()`));
   await p.keyboard.down('ShiftLeft');await wait(2500);const run=await ev('SW.v');await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyW');
   return{ok:a.swim&&Math.abs(a.v-1.3)<.15&&Math.abs(run-2)<.2&&a.pitch>1.1&&Math.abs(a.neck)<.2&&a.head>.05&&a.pelvis<-.05&&a.cam>.4,...a,run};});

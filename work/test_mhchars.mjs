@@ -12,7 +12,7 @@ fs.mkdirSync(shots, {recursive: true});
 const h = fs.readFileSync(file, 'utf8'), o = 'function drawMini(){';
 if (h.split(o).length !== 2) throw new Error('hook');
 const api = `window.__t={get world(){return world},get player(){return player},get peds(){return peds},get CHAR(){return CHAR},get MH(){return typeof MH==='undefined'?null:MH},get phoneMesh(){return typeof MH_PHONE==='undefined'?null:MH_PHONE},get pedPhone(){return pedPhone},
-set tod(v){tod=v},set cold(v){pedCold=v},set spawn(v){densT=v?0:1e9;if(!v)pedDens=0;},get GY(){return GY},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,pedMesh,PARTS,PED_N,PLAYER_I,FARE_I,PLAYER_LOOK,THREE,
+set tod(v){tod=v},get CE(){return typeof CE==='undefined'?null:CE},walk,ceAt,key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},set cold(v){pedCold=v},set spawn(v){densT=v?0:1e9;if(!v)pedDens=0;},get GY(){return GY},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,pedMesh,PARTS,PED_N,PLAYER_I,FARE_I,PLAYER_LOOK,THREE,
 look(i,age){return randomLook(i,age)},
 steps(n,dt=.033){for(let i=0;i<n;i++)updatePeople(dt);},
 hideAll(keep){for(const q of peds)if(!keep.includes(q)){q.mode='hide';q.lead=null;}},
@@ -188,6 +188,26 @@ await pic('street', () => { const T = __t, P = T.peds.slice(0, 24); T.hideAll(P)
   T.camera.updateMatrixWorld(); return T.grab().toDataURL('image/png'); });
 await check('frameTime', () => { const T = __t; const s = performance.now(); T.steps(20); const all = (performance.now() - s) / 20; let m = 0; for (let k = 0; k < 20; k++) { T.updatePeople(.033); m += T.MH.ms; }
   return {ok: all < 25, updatePeopleMs: +all.toFixed(2), mhMs: +(m / 20).toFixed(2), mh: T.MH.n}; });
+// L: the player's next body and round to the first; in each one the player walks 1 s and gets into the car by E (seated in that body);
+// one more L, and after a reload the game starts in that body
+await check('lSwitchesBody', () => { const T = __t, P = T.player, M = T.MH, n = (M.pl || []).length, v0 = M.player, rows = [], c = P.car || T.world.cars.reduce((a, b) => Math.hypot(b.x - P.x, b.z - P.z) < Math.hypot(a.x - P.x, a.z - P.z) ? b : a);
+  const body = () => { const e = M.on[T.PLAYER_I]; return e && e.st === T.CHAR.list[T.PLAYER_I] ? e.v : null; };
+  const step = k => { for (let i = 0; i < k; i++) { if (P.mode !== 'car') T.walk(.016); T.updatePeople(.016); } };
+  T.hideAll([]);
+  for (let k = 0; k <= Math.max(n, 2); k++) {
+    if (k) { T.key('keydown', 'KeyL'); T.key('keyup', 'KeyL'); }
+    if (P.mode === 'car') { if (T.CE) T.CE.ph = null; T.enterExit(); }
+    const [x, z] = T.ceAt(c, 2.6, -3); c.speed = 0; P.x = x; P.z = z; P.h = c.h; step(3);
+    const want = M.pl && M.pl[k % n], onFoot = body(); T.key('keydown', 'KeyW'); step(60); const walked = Math.hypot(P.x - x, P.z - z), walking = body(); T.key('keyup', 'KeyW'); step(20);
+    T.key('keydown', 'KeyE'); T.key('keyup', 'KeyE'); let t = 0; while (t < 500 && !(P.mode === 'car' && !(T.CE && T.CE.ph))) { step(1); t++; } step(5);
+    rows.push({desc: M.player && M.player.meta.desc, same: !!want && M.player === want && onFoot === want && walking === want && body() === want, walked: +walked.toFixed(2), inCar: P.mode === 'car' && P.car === c, s: +(t * .016).toFixed(2)}); }
+  const ok = n >= 2 && rows.every(r => r.same && r.walked > .8 && r.inCar) && new Set(rows.map(r => r.desc)).size === n && M.player === v0;
+  if (ok) { T.key('keydown', 'KeyL'); T.key('keyup', 'KeyL'); }
+  return {ok, bodies: n, rows, kept: ok && M.player.meta.desc}; });
+const kept = await p.evaluate(() => __t.MH.player && __t.MH.player.meta.desc);
+await p.reload({timeout: 300000});
+await p.waitForFunction(() => window.__t && __t.world && __t.world.cars.length && __t.MH && __t.MH.ready, null, {timeout: 240000, polling: 500}).catch(() => {});
+await check('lBodySurvivesReload', k => ({ok: !!__t.MH.player && __t.MH.player.meta.desc === k && __t.MH.player !== __t.MH.pl[0], kept: k, after: __t.MH.player && __t.MH.player.meta.desc}), kept);
 console.log('errors', JSON.stringify(errs.slice(0, 8))); if (errs.length) fails.push('consoleErrors');
 console.log(fails.length ? 'FAIL ' + fails.join(' ') : 'PASS');
 await b.close();

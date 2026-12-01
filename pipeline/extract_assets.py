@@ -10,6 +10,9 @@ for m in re.finditer(r'<script type="application/octet-stream" id="asset_car2_(\
     open(os.path.join(vd, 'car2_' + m.group(1) + '.glb'), 'wb').write(base64.b64decode(m.group(2))); n += 1
 for m in re.finditer(r'<script type="application/octet-stream" id="asset_char_(\w+)">([A-Za-z0-9+/=]+)</script>', h):
     open(os.path.join(cd, m.group(1) + '.glb'), 'wb').write(base64.b64decode(m.group(2))); n += 1
+for m in re.finditer(r'<script type="application/octet-stream" id="asset_ubc_(\w+)">([A-Za-z0-9+/=]+)</script>', h):
+    os.makedirs(os.path.join(cd, 'ubc'), exist_ok=True)
+    open(os.path.join(cd, 'ubc', m.group(1) + '.glb'), 'wb').write(base64.b64decode(m.group(2))); n += 1
 for m in re.finditer(r'<script type="application/octet-stream" id="agz_(\w+)">([A-Za-z0-9+/=]+)</script>', h):
     raw = zlib.decompress(base64.b64decode(m.group(2)))
     k = m.group(1)

@@ -79,6 +79,9 @@ Read this before starting a task. Add a line when a session wastes time in a new
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
+- `test_carentry`: `driverPoseEveryModelMH` since the player's Quaternius looks (2026-12-01; the same numbers on the owner's preview
+  `work/build/v90_chars.html`): the headroom sink puts the hips 9-12 cm into the a4_b55, v70, megane2_gt and octavia2_pol cushions (8 allowed),
+  and the palms 2.4-2.5 cm off the zafira_a and accord7 rims (1.5 allowed).
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.

@@ -1,11 +1,11 @@
 // ---------- mhchars: near townsfolk are MakeHuman people (CC0/CC-BY, generated in Blender with MPFB) ----------
-// The player keeps the Quaternius body and tracksuit. Everyone else near the camera keeps an invisible Quaternius rig, so
+// The player wears one of the Quaternius looks (L switches). Everyone else near the camera keeps an invisible Quaternius rig, so
 // chars/clothes/fixgear behaviour and clips are untouched; a MakeHuman body is posed from that rig every frame.
 // Retarget: MPFB's game_engine rig has the UAL bone names. Each MakeHuman bone is first swung to point where the UAL bone
 // points at rest, then follows the UAL bone's world rotation change from its rest pose.
 // One person, one body: a look names its MakeHuman body (look.mh) from the moment it is made, and the far instanced figure is
 // coloured, dressed and sized from that body, with the same per-person tint the near shader applies.
-const MH={ready:false,busy:false,vars:[],by:{},all:[],cnt:{},seq:0,on:[],ms:0,n:0,
+const MH={ready:false,busy:false,vars:[],by:{},all:[],cnt:{},seq:0,on:[],ms:0,n:0,pl:[],
   meta:/*MH_META*/[]};
 MH.meta.forEach((m,k)=>{if(m.player||m.who)return;MH.all.push(k);(MH.by[m.sex+m.age]||(MH.by[m.sex+m.age]=[])).push(k);});
 // MakeHuman textures are far darker than the game's flat colours and go black in shade: lift the dark tones
@@ -112,7 +112,7 @@ function mhPre(m){
 MH.pre=MH.meta.map(mhPre);
 const mhF=look=>{const v=MH.vars[look.mh];return v&&v.F||MH.pre[look.mh];};
 async function mhInit(){
-  const gs=await Promise.all(MH.meta.map((m,k)=>ASSETS.load('mh_'+String(k).padStart(2,'0'))));
+  const gs=await Promise.all(MH.meta.map((m,k)=>ASSETS.load(m.id||'mh_'+String(k).padStart(2,'0'))));
   gs.forEach((g,k)=>{
     const m=MH.meta[k],v={k,meta:m,scene:g.scene,rest:{}},M=mhMeasure(g.scene),F=mhForm(M,m,g.scene,MH.pre[k]);
     // the sole: up to 64 of the vertices it stands on in the bind pose, spread over both feet ([mesh, vertex])
@@ -122,10 +122,10 @@ async function mhInit(){
       v.sole=c.filter((_,i)=>i%Math.ceil(c.length/64)===0);}
     for(const{o,card,eye,k:tint}of M){
       // the exporter marks every material blended, which shows the mouth through the face; only cards need alpha
-      const src=o.material,mat=new THREE.MeshLambertMaterial({map:src.map,color:src.color,alphaTest:card?.5:0,side:card?THREE.DoubleSide:THREE.FrontSide,name:src.name});
+      const src=o.material,mat=new THREE.MeshLambertMaterial({map:src.map,color:src.color,vertexColors:!!o.geometry.attributes.color,alphaTest:card?.5:0,side:card?THREE.DoubleSide:THREE.FrontSide,name:src.name});
       if(mat.map)mat.map.colorSpace=THREE.SRGBColorSpace;
-      // eyes keep their own colours: lifted, a brown iris turns red
-      if(!eye){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+MH_LIFT);};
+      // eyes keep their own colours: lifted, a brown iris turns red. The player's looks are not MakeHuman textures and are not lifted
+      if(!eye&&!m.player){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+MH_LIFT);};
         mat.customProgramCacheKey=()=>'mhlift'+(card?'a':'');}
       if(m.player&&/sweat_jacket|trouser/i.test(src.name))mat.userData.stripes=true;
       // the owner did not want the flat cap; the model still carries it, so it is only hidden
@@ -133,7 +133,8 @@ async function mhInit(){
       if(!m.player&&tint)o.userData.mhT=tint;
       o.material=mat;o.castShadow=true;o.frustumCulled=false;}
     MH.vars.push(v);
-    if(m.player){mhStripes(g.scene);MH.player=v;}else v.F=F;});
+    if(m.player){mhStripes(g.scene);MH.pl.push(v);}else v.F=F;});
+  MH.player=MH.pl[save.body]||MH.pl[0];PLAYER_LOOK.male=MH.player.meta.sex!=='f';
   MH.ready=true;
   peds.forEach((p,i)=>mhApply(p.look,i));
 }
@@ -156,13 +157,15 @@ function mhStripes(root){
       v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld).sub(A);a.copy(B).sub(A).normalize();
       ref.set(leg?Math.sign(A.x)||1:0,leg?0:1,0).addScaledVector(a,-ref.dot(a)).normalize();side.crossVectors(a,ref);
       rad.copy(v).addScaledVector(a,-v.dot(a));
-      out[i*2]=Math.atan2(rad.dot(side),rad.dot(ref))*rad.length()/U;}
+      // where the angle wraps (+-pi, the inner side) a triangle interpolates through 0 and draws stripe dots along the inseam, the fly
+      // and the inner sleeve: no stripe there
+      const t=Math.atan2(rad.dot(side),rad.dot(ref));out[i*2]=t*rad.length()/U;if(Math.abs(t)>2.4)out[i*2+1]=0;}
     g.setAttribute('mhs',new THREE.BufferAttribute(out,2));
     const m=o.material,lift=m.onBeforeCompile;
     m.onBeforeCompile=sh=>{lift(sh);
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 mhs;varying vec2 vMhs;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMhs=mhs;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMhs;')
-        .replace(MH_LIFT,MH_LIFT+'{float d=abs(vMhs.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),step(.5,vMhs.y)*(1.-smoothstep(.0085,.0095,d)+smoothstep(.0225,.0235,d)*(1.-smoothstep(.0405,.0415,d))));}');};
+        .replace('#include <map_fragment>','#include <map_fragment>\n{float d=abs(vMhs.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),step(.5,vMhs.y)*(1.-smoothstep(.0085,.0095,d)+smoothstep(.0225,.0235,d)*(1.-smoothstep(.0405,.0415,d))));}');};
     m.customProgramCacheKey=()=>'mhstripes';});
 }
 const _mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion(),_mv=new THREE.Vector3(),_ms=new THREE.Vector3();
@@ -270,6 +273,93 @@ function mhAttach(st,i){
 }
 function mhDrop(i){const e=MH.on[i];e.o.removeFromParent();for(const m of e.mats)m.dispose();MH.on[i]=null;}
 const _mw={};
+const MH_POSE=window.MH_POSE={on:1,pelvisTilt:18,lumbar:18,thorax:0,head:2,feet:.26,knee:4,toe:8,armIn:.2,thumb:1,clear:.035,elbow:.45,hipRoll:6,hipYaw:6,narrow:4,armSwing:.5,runElbow:25,hand:.8,pron:20};
+function mhPosture(e){
+  const st=e.st,B=e.bone,P=MH_POSE,d2r=Math.PI/180,on=P.on&&!st.one&&/^(idle|walk|jog)$/.test(st.clip)?1:0;
+  // the thumbs are not in the clips' rig, so nothing else resets them: they start every frame from their rest
+  for(const[b,q]of e.th||(e.th=['l','r'].map(s=>B['thumb_01_'+s]).filter(b=>b).map(b=>[b,b.quaternion.clone()])))b.quaternion.copy(q);
+  e.pw=(e.pw||0)+(on-(e.pw||0))*Math.min(1,pedDt*8);const w=e.pw;if(w<.01)return;
+  const up=new THREE.Vector3(0,1,0),f=new THREE.Vector3(0,0,1).applyQuaternion(st.o.quaternion).setY(0).normalize(),side=new THREE.Vector3().crossVectors(up,f);
+  const turn=(b,axis,deg)=>{if(b)mhTurn(b,new THREE.Quaternion().setFromAxisAngle(axis,deg*d2r*w),1);},pos=b=>b.getWorldPosition(new THREE.Vector3());
+  const fem=e.v.meta.sex==='f',g=clamp(st.gait||0,0,1),run=smooth(.6,.85,g),moving=smooth(.02,.12,g),sw=Math.sin(st.ph||0)*moving;
+  // her hips sway; the spine and legs keep their line, so the feet stay where the clip plants them
+  if(fem){if(moving>0){turn(B.pelvis,f,P.hipRoll*sw);turn(B.pelvis,up,P.hipYaw*sw);turn(B.spine_01,f,-P.hipRoll*sw);turn(B.spine_01,up,-P.hipYaw*sw);
+      for(const n of['thigh_l','thigh_r']){turn(B[n],up,-P.hipYaw*sw);turn(B[n],f,-P.hipRoll*sw);}}
+    // a narrower track walking
+    for(const s of['l','r']){const t=B['thigh_'+s];if(t)turn(t,f,-Math.sign(pos(t).sub(pos(B.pelvis)).dot(side))*P.narrow*moving);}}
+  // her back: the pelvis tips forward and the spine over it is laid out afresh from the side, a small hollow at the waist, the upper back
+  // straight, the head up and looking where it did; standing her shoulders come over her hips, moving the clip's own lean (pelvis to neck) is kept
+  const ch=[B.pelvis,B.spine_01,B.spine_02,B.spine_03,B.neck_01,B.Head];
+  if(fem&&ch.every(b=>b)){const ang=(a,b)=>{const d=pos(b).sub(pos(a));return Math.atan2(d.dot(f),d.y);},len=i=>pos(ch[i+1]).distanceTo(pos(ch[i])),lean=ang(ch[0],ch[4])*moving,
+      gaze=B.Head.getWorldQuaternion(new THREE.Quaternion());
+    turn(B.pelvis,side,P.pelvisTilt);for(const n of['thigh_l','thigh_r'])turn(B[n],side,-P.pelvisTilt);
+    const dl=[-P.lumbar*d2r,0,P.thorax*d2r],L=[len(1),len(2),len(3)],L0=len(0),
+      c=((L0+L[0]+L[1]+L[2])*lean-L0*ang(ch[0],ch[1])-L[0]*dl[0]-L[1]*dl[1]-L[2]*dl[2])/(L[0]+L[1]+L[2]);
+    const lay=(i,th)=>{const s=pos(ch[i+1]).sub(pos(ch[i])).normalize().dot(side),k=Math.sqrt(1-s*s);
+      mhAim(ch[i],ch[i+1],up.clone().multiplyScalar(k*Math.cos(th)).addScaledVector(f,k*Math.sin(th)).addScaledVector(side,s),w);};
+    for(let i=1;i<4;i++)lay(i,c+dl[i-1]);lay(4,P.head*d2r+lean/2);
+    mhTurn(B.Head,gaze.multiply(B.Head.getWorldQuaternion(new THREE.Quaternion()).invert()),w);}
+  // the idle clip stands her braced wide with one foot well ahead: standing, her feet go side by side under her hips, toes a little out,
+  // the hips rise until the knees are near straight, and each leg is solved to its foot
+  if(fem&&moving<1){const s0=w*(1-moving),legs=[];
+    for(const s of['l','r']){const t=B['thigh_'+s],c=B['calf_'+s],a=B['foot_'+s],b=B['ball_'+s];
+      if(t&&c&&a&&b)legs.push({t,c,a,k:Math.sign(pos(t).sub(pos(B.pelvis)).dot(side)),q:a.getWorldQuaternion(new THREE.Quaternion()),toe:pos(b).sub(pos(a)).setY(0).normalize(),p:pos(a)});}
+    if(legs.length===2){const mid=legs[0].p.clone().add(legs[1].p).multiplyScalar(.5),pc=pos(B.pelvis);let rise=Infinity;
+      for(const L of legs){L.T=L.p.clone().addScaledVector(f,mid.clone().sub(L.p).dot(f)).addScaledVector(side,pc.clone().addScaledVector(side,L.k*P.feet/2).sub(L.p).dot(side));
+        const H=pos(L.t);L.la=pos(L.c).distanceTo(H);L.lb=pos(L.a).distanceTo(pos(L.c));
+        const d=Math.sqrt(L.la**2+L.lb**2+2*L.la*L.lb*Math.cos(P.knee*d2r)),h=H.clone().sub(L.T).setY(0).length();
+        rise=Math.min(rise,Math.sqrt(Math.max(0,d*d-h*h))-(H.y-L.T.y));}
+      B.pelvis.position.copy(B.pelvis.parent.worldToLocal(pc.addScaledVector(up,rise*s0)));B.pelvis.updateMatrixWorld(true);
+      for(const L of legs){const H=pos(L.t),D=L.T.clone().sub(H),d=Math.min(D.length(),L.la+L.lb-1e-4),u=D.normalize(),n=f.clone().addScaledVector(u,-u.dot(f)).normalize(),
+          ca=clamp((L.la**2+d*d-L.lb**2)/(2*L.la*d),-1,1);
+        mhAim(L.t,L.c,u.clone().multiplyScalar(ca).addScaledVector(n,Math.sqrt(1-ca*ca)),s0);
+        mhAim(L.c,L.a,L.T.clone().sub(pos(L.c)).normalize(),s0);
+        const yaw=new THREE.Quaternion().setFromUnitVectors(L.toe,f.clone().applyAxisAngle(up,L.k*P.toe*d2r));
+        mhTurn(L.a,yaw.multiply(L.q).multiply(L.a.getWorldQuaternion(new THREE.Quaternion()).invert()),s0);}}}
+  // arms in to the sides (the swing kept, smaller for her), elbows easy; her run tucks them, bent
+  const inward=(d,k)=>d.addScaledVector(side,-d.dot(side)*k).normalize();
+  // the body's outline seen from the front: its furthest reach to each side in 2 cm cells of height and depth
+  const C=e.clr||(e.clr=mhClearSet(e.o)),pel=pos(B.pelvis),v=new THREE.Vector3(),ext=new Map();
+  for(const[b,L]of C.body){v.copy(L).applyMatrix4(b.matrixWorld).sub(pel);const x=v.dot(side),id=(Math.round(v.y/.02)*1024+Math.round(v.dot(f)/.02))*2+(x>0);
+    ext.set(id,Math.max(ext.get(id)??0,Math.abs(x)));}
+  // the arms drop out the moment a one-shot or another clip starts, else the easing weight drags a punch's guard toward the hanging pose
+  const wa=on*w;
+  for(const s of['l','r']){const ua=B['upperarm_'+s],la=B['lowerarm_'+s],ha=B['hand_'+s];if(!ua||!la||!ha)continue;
+    const k=Math.sign(pos(ua).sub(pel).dot(side));
+    const d=inward(pos(la).sub(pos(ua)),P.armIn);if(fem)d.addScaledVector(f,-d.dot(f)*P.armSwing*moving).normalize();
+    mhAim(ua,la,d,wa);
+    const ud=pos(la).sub(pos(ua)).normalize(),fd=inward(pos(ha).sub(pos(la)),P.armIn);
+    mhAim(la,ha,fem&&run>0?fd.applyAxisAngle(side,-P.runElbow*d2r*run):fd.lerp(ud,P.elbow).normalize(),wa);
+    // the clips hold her hands cocked forward at the wrist and one palm turned to the front: they hang in line with the forearm, palms to the thighs
+    const hm=B['middle_01_'+s],hi=B['index_01_'+s],hp=B['pinky_01_'+s];
+    if(fem&&hm&&hi&&hp){const hw=wa*(1-run)*P.hand,p0=P.pron*d2r;
+      mhAim(ha,hm,pos(ha).sub(pos(la)).normalize(),hw);
+      const ax=pos(hm).sub(pos(ha)).normalize(),fl=v=>v.addScaledVector(ax,-v.dot(ax)).normalize();
+      mhTurn(ha,new THREE.Quaternion().setFromUnitVectors(fl(pos(hi).sub(pos(hp))),fl(f.clone().multiplyScalar(Math.cos(p0)).addScaledVector(side,-k*Math.sin(p0)))),hw);}
+    // the clips curl the thumb across the palm, which hangs against the thigh: the thumb lies along the front of the hand instead
+    const t1=B['thumb_01_'+s],t3=B['thumb_03_'+s],m1=B['middle_01_'+s];
+    if(t1&&t3&&m1){const ax=pos(m1).sub(pos(ha)).normalize(),flat=v=>v.addScaledVector(ax,-v.dot(ax)).normalize();
+      mhTurn(t1,new THREE.Quaternion().setFromUnitVectors(flat(pos(t3).sub(pos(t1))),flat(f.clone())),wa*P.thumb);}
+    // the bodies' hips are wider than the mannequin's the clips were made on, and hers sway into the hand's path: the arm swings out at the shoulder
+    // just enough that no hand or forearm vertex is within clear m of the body's outline at its height and depth
+    const sh=pos(ua);let ang=0;
+    for(const[b,L]of C.arm[s]){v.copy(L).applyMatrix4(b.matrixWorld);const r=v.distanceTo(sh);v.sub(pel);const x=v.dot(side)*k;if(x<=0)continue;
+      const yb=Math.round(v.y/.02),zb=Math.round(v.dot(f)/.02);let E=-1;
+      for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)E=Math.max(E,ext.get(((yb+i)*1024+zb+j)*2+(k>0))??-1);
+      if(E>0)ang=Math.max(ang,Math.atan2(E+P.clear-x,r));}
+    if(ang>0)mhTurn(ua,new THREE.Quaternion().setFromAxisAngle(f,k*ang),wa);}
+}
+// a body's hip, thigh and torso vertices, and each side's forearm and hand vertices, each fixed to its main bone as at bind time
+// (ponytail: rigid on one bone, up to a few cm off where weights blend; good enough to steer the arm, posture.mjs measures it skinned)
+function mhClearSet(o){
+  const C={body:[],arm:{l:[],r:[]}};
+  o.traverse(m=>{if(!m.isSkinnedMesh||/hair|Eyes|shoes/i.test(m.material.name))return;
+    const g=m.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight;
+    for(let i=0;i<P.count;i++){let j=0;for(let q=1;q<4;q++)if(W.getComponent(i,q)>W.getComponent(i,j))j=q;
+      const bi=I.getComponent(i,j),b=m.skeleton.bones[bi],n=b.name,
+        to=/^(pelvis|spine|thigh)/.test(n)?C.body:/^(lowerarm|hand|index|middle|ring|pinky|thumb).*_([lr])$/.test(n)?C.arm[n.slice(-1)]:null;
+      if(to)to.push([b,new THREE.Vector3().fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix).applyMatrix4(m.skeleton.boneInverses[bi])]);}});
+  return C;}
 function mhPose(e){
   const st=e.st,so=st.o,o=e.o,r=e.r,src=e.src;
   o.position.copy(so.position);o.rotation.set(0,so.rotation.y,0);o.scale.setScalar(e.k);
@@ -284,6 +374,7 @@ function mhPose(e){
   const sp=st.bone.pelvis;
   if(sp)e.bone.pelvis.position.copy(r.hip0).add(_mv.copy(sp.position).sub(e.p0).multiplyScalar(r.k));
   o.updateMatrixWorld(true);
+  if(e.v===MH.player)mhPosture(e);
   // retargeted legs and feet do not end where the rig's do (the body hung 3-9 cm into the ground): move the body until its
   // lowest sole vertex is where the rig's lowest sole is (a rig bone's rest height over its root is its height over the sole)
   let lo=1e9,mh=1e9;
@@ -372,7 +463,7 @@ charTick=function(){
   CHAR.list.forEach((st,i)=>{
     let e=MH.on[i];
     const use=st&&st.o.visible&&(i!==PLAYER_I||MH.player)&&(i!==FARE_I||st.look.who);
-    if(e&&(!use||e.st!==st||e.look!==st.look)){mhDrop(i);e=null;}
+    if(e&&(!use||e.st!==st||e.look!==st.look||i===PLAYER_I&&e.v!==MH.player)){mhDrop(i);e=null;}
     if(!use)return;
     if(!e)e=MH.on[i]=mhAttach(st,i);
     // the UAL rig keeps animating unseen; its outfit, face and fitted hats are hidden, and its instanced gear is dropped
@@ -403,3 +494,7 @@ charAnim=function(st,dt){
 const mhLook0=randomLook;
 randomLook=function(i,age){return mhId(mhLook0(i,age),i);};
 peds.forEach((p,i)=>mhId(p.look,i));
+// L: the player's next body, kept in the save
+{const f=press;press=function(code){if(code!=='KeyL'||!MH.player)return f(code);
+  MH.player=MH.pl[save.body=(MH.pl.indexOf(MH.player)+1)%MH.pl.length];PLAYER_LOOK.male=MH.player.meta.sex!=='f';store();};}
+$('#help').insertAdjacentHTML('beforeend','<kbd>L</kbd><span>Keisti veikėją</span>');

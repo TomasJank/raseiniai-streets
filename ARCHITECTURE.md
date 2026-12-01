@@ -84,7 +84,7 @@ The page is a set of `<script>` blocks. Exactly one of them is code.
 | `rasData` (JSON) | 2.6 MB | The world: OSM ways (`w`), tag table (`t`), LiDAR DEM (`dem`), ground heights (`gh`), LiDAR building heights, roofs and polygons (`lh`/`lr`/`lp`), trees, sky data |
 | `rasVoice` (JSON) | 5.1 MB | About 900 TTS dialogue clips |
 | `rasCarSnd`, `rasAnim` (JSON) | 0.3 MB | Recorded engine samples, extra animation data |
-| `asset_mh_*` | 10 MB | 37 townsperson character GLBs plus the phone |
+| `asset_mh_*`, `asset_ubc_*` | 10 MB | 37 townsperson character GLBs plus the phone; the player's two Quaternius looks |
 | `asset_cars4_*`, `agz_cars4_*` | 5 MB | GLB car fleet: body, texture, paint mask, and deflated extras |
 | `asset_props2_*` | 1.4 MB | Street furniture: shelters, bins, lamps, signs, playgrounds, fences |
 | `asset_lm*`, `asset_house5a`, `asset_maxima`, ... | ~2.4 MB | Hand-modelled landmarks: churches, station, municipality, shops, police, sports hall |

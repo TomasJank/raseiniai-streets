@@ -71,3 +71,6 @@ Vehicles shipped by the `cars2` step (details and sha256 per file: `research/ass
 Rejected candidates downloaded only for the comparison sheet (KayKit, Poly by Google, jeremy, Quaternius police/taxi) are not embedded: `research/assets/vehicles/rejected/SOURCE.md`.
 
 - 2026-11-10: the owner reports the ORT10LT rights holder said the orthophoto is fine to use (verbal report; written reply not yet filed here). GRPK vector data added this day is CC BY 4.0, credit "GRPK (c) Lietuvos Respublikos aplinkos ministerija".
+
+## Player looks addendum (2026-12-01)
+The player's two bodies (L switches) are built from Quaternius Universal Base Characters [Standard] and Modular Character Outfits - Fantasy [Standard] (zips and pack page: CC0 1.0; Quaternius site: QAL v1.0, treated as QAL as above: embedded only, files out of git, no credit), with punkduck's MakeHuman tennis shoes (CC BY 3.0, already in the townsfolk credit line). Details: `research/assets/characters/ubc/SOURCE.md`.

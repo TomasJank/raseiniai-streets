@@ -14,7 +14,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 |---|---|---|
 | `buildExtra` | work/build/v37.html | props2.js (wraps) → lmreg.js (wraps) → kit.js (wraps) → objects.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → pedbush.js (wraps) → bushes.js (wraps) → breakables.js (wraps) → yardprops.js (wraps) → terrain2.js (wraps) |
 | `charAnim` | chars.js | fight2.js (defines again) → add_fight2.py (renamed to charAnim0) → fix_people.js (wraps) → kick.js (wraps) → jump.js (wraps) → mhchars.js (wraps) → gvidas.js (wraps) → fight3.js (wraps) → carentry.js (wraps) → climb.js (wraps) → perf3.js (wraps) |
-| `press` | work/build/v37.html | add_fight.py (text patched) → fight2.js (defines again) → add_fight2.py (renamed to press0) → jump.js (wraps) → gvpoker.js (wraps) → goals.js (wraps) → jobs.js (wraps) → start.js (wraps) → fun.js (wraps) → climb.js (wraps) |
+| `press` | work/build/v37.html | add_fight.py (text patched) → fight2.js (defines again) → add_fight2.py (renamed to press0) → jump.js (wraps) → mhchars.js (wraps) → gvpoker.js (wraps) → goals.js (wraps) → jobs.js (wraps) → start.js (wraps) → fun.js (wraps) → climb.js (wraps) |
 | `addBuilding` | work/build/v37.html | tex.js (wraps) → lmreg.js (wraps) → kit.js (wraps) → objects.js (wraps) → slim.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → partywall.js (wraps) → bldg1.js (wraps) |
 | `buildWorld` | work/build/v37.html | tex.js (wraps) → kit.js (wraps) → slim.js (wraps) → houseshade.js (wraps) → partywall.js (wraps) → swim.js (wraps) → yardprops.js (wraps) → bldg1.js (wraps) → bldg2.js (wraps) |
 | `buildGrass` | work/build/v37.html | ground.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → nature.js (wraps) → steps.js (wraps) → misc3.js (wraps) → edges.js (wraps) → grass2.js (wraps) |
@@ -239,7 +239,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | react.js | `dmgPed`, `pedBubbles`, `stepPed`, `updatePeople` |
 | fix_peds.js | `pedPush`, `pedTarget` |
 | gvidas.js | `charAnim`, `charTick`, `poseAt`, `storyTick` |
-| mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `randomLook` |
+| mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `press`, `randomLook` |
 | props2.js | `buildExtra`, `jumpTable` |
 | tex.js | `addBuilding`, `buildWorld`, `mkGeo` |
 | lmreg.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
