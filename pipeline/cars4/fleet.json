@@ -1698,7 +1698,7 @@
    0.61,
    0.606
   ],
-  "tris": 2099,
+  "tris": 2100,
   "wheelTris": 98,
   "uvOut": 0,
   "base": [
@@ -1707,7 +1707,7 @@
    1.075
   ],
   "lod": {
-   "tris": 7992,
+   "tris": 10991,
    "wheelTris": 898
   },
   "seen": {
@@ -1729,7 +1729,7 @@
   "author": "supercarmodels",
   "credit": "Peugeot 406",
   "tone": "light",
-  "pageBytes": 499884
+  "pageBytes": 548572
  },
  "passat_b3": {
   "key": "passat_b3",
