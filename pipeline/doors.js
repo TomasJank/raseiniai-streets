@@ -172,7 +172,11 @@ function cabSeat(g,x,y,z,w,pal,head,floor,rec=.26){const{ins,bol}=pal,h=w/2,b=h-
 // download's. The cushion is at most 0.90 m under the liner over the head (a 1.80 m driver); the floor reaches cars4Under's pan.
 // Once per cut, a copy each call (cabSrc changes it)
 function cabNums(S,M){if(!S.cab.num){const B=S.box,xs=clamp(.2*M.dims[1],.36,.5),zh=Math.max(B.zB,B.zBt)+.32,pan=Math.min(Math.max(B.ys<1e9?B.ys+.04:M.r*.7,.12),M.r-.04),
-    r=cabSlide(S,{x:xs,y:Math.min(B.y0+.24,B.yb-.33),z:zh+.14},{x:xs,y:B.yb-.04,z:zh+.5,tilt:.45,r:.19});
+    w={x:xs,y:B.yb-.04,z:zh+.5,tilt:.45,r:.19};
+    // a fist on the rim's top reaches 2 cm over it and 7 cm ahead (the top is .171 over the hub, .083 ahead): under the windscreen
+    // (cabTop is 5 cm under the shell); the Lada's short door put it 5 cm through the glass while steering
+    for(let i=0;i<20&&cabTop(S,xs,w.z+.153)<w.y+.141;i++)w.z-=.01;
+    const r=cabSlide(S,{x:xs,y:Math.min(B.y0+.24,B.yb-.33),z:zh+.14},w);
     S.cab.num={seat:r.seat,slid:r.slid,floor:Math.min(B.y0-.02,pan+.03),footZ:B.zF+.37,wheel:r.wheel};}
   return JSON.parse(JSON.stringify(S.cab.num));}
 // the seat slid forward (up to 18 cm, the hub no closer than 30 cm) until the wheel is in reach; else cabReach moves the wheel
