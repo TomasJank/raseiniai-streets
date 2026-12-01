@@ -122,18 +122,18 @@
    ],
    [
     -0.751,
-    0.758,
+    0.814,
     -0.571,
-    0.878,
-    -2.342,
+    0.934,
+    -2.324,
     -1
    ],
    [
     0.571,
-    0.758,
+    0.814,
     0.751,
-    0.878,
-    -2.342,
+    0.934,
+    -2.324,
     -1
    ]
   ],
@@ -648,7 +648,7 @@
    0.702,
    0.702
   ],
-  "tris": 1900,
+  "tris": 1899,
   "wheelTris": 170,
   "uvOut": 0,
   "base": [
@@ -659,28 +659,28 @@
   "own": 11776947,
   "lod": {
    "tris": 10999,
-   "wheelTris": 899
+   "wheelTris": 900
   },
   "seen": {
    "body": [
-    21392,
-    17187
+    21028,
+    18339
    ],
    "wheel": [
     11482,
     10437
    ]
   },
-  "images": 5,
+  "images": 4,
   "swatches": 5,
-  "parts": 39,
+  "parts": 38,
   "cut": null,
   "mask": true,
   "hiTex": true,
   "author": "TinoD2",
   "credit": "BMW E36 M3",
   "page": "https://sketchfab.com/3d-models/762b90efd3dc413cb61c3e3c8097b8ac",
-  "pageBytes": 468588
+  "pageBytes": 480252
  },
  "e46_roh": {
   "key": "e46_roh",
@@ -1218,26 +1218,26 @@
   "wheels": true,
   "lamps": [
    [
-    -0.557,
-    0.368,
-    -0.317,
-    0.488,
-    2.217,
+    -0.686,
+    0.594,
+    -0.446,
+    0.697,
+    2.204,
     1
    ],
    [
-    0.432,
-    0.354,
-    0.592,
-    0.474,
-    2.217,
+    0.383,
+    0.616,
+    0.623,
+    0.736,
+    2.204,
     1
    ],
    [
     -0.685,
     0.759,
     -0.445,
-    0.868,
+    0.869,
     -2.231,
     -1
    ],
@@ -1245,32 +1245,32 @@
     0.445,
     0.759,
     0.685,
-    0.868,
+    0.869,
     -2.231,
     -1
    ]
   ],
   "paint": [
    0.545,
-   0.534,
-   0.567
+   0.537,
+   0.543
   ],
   "tris": 1900,
   "wheelTris": 170,
   "uvOut": 0,
   "base": [
-   0.711,
-   0.711,
+   0.71,
+   0.71,
    0.799
   ],
   "lod": {
-   "tris": 11000,
+   "tris": 10999,
    "wheelTris": 899
   },
   "seen": {
    "body": [
-    64375,
-    23983
+    64186,
+    23914
    ],
    "wheel": [
     3329,
@@ -1278,15 +1278,15 @@
    ]
   },
   "images": 1,
-  "swatches": 11,
-  "parts": 300,
+  "swatches": 10,
+  "parts": 297,
   "cut": null,
   "mask": true,
   "hiTex": true,
   "author": "chips85ua",
   "credit": "Mazda 626",
   "page": "https://sketchfab.com/3d-models/0799ae56905c48be95d8a5b453241e6c",
-  "pageBytes": 624564
+  "pageBytes": 622892
  },
  "megane2_gt": {
   "key": "megane2_gt",
@@ -2450,9 +2450,9 @@
   "wheelTris": 169,
   "uvOut": 0,
   "base": [
-   0.453,
-   0.453,
-   0.509
+   0.46,
+   0.46,
+   0.518
   ],
   "lod": {
    "tris": 10987,
@@ -2477,7 +2477,7 @@
   "author": "dmastero",
   "credit": "Mercedes-Benz S-Class",
   "page": "https://sketchfab.com/3d-models/581e6ce2ba48448a96dc3512d9385bc2",
-  "pageBytes": 545808
+  "pageBytes": 538144
  },
  "w210": {
   "key": "w210",
