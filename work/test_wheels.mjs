@@ -104,5 +104,24 @@ for(const [nm,from,to] of[['fromWest',[1518,1712],[1625,1830]],['fromEast',[1645
       const[a,b2]=tilt();if(Math.abs(a)>Math.abs(roll))roll=a;if(Math.abs(b2)>Math.abs(pitch))pitch=b2;}
     KEY.KeyW=false;return{n:S.length,start,frames:n,reached:(j-i1)*dir>=0,end:[+c.x.toFixed(1),+c.z.toFixed(1)],speed:+c.speed.toFixed(1),maxRollDeg:+roll.toFixed(1),maxPitchDeg:+pitch.toFixed(1)};})()`);
   check('valleyDrive_'+nm,r.reached&&Math.abs(r.maxRollDeg)<25&&Math.abs(r.speed)>2,r);}
+// the police patrol sent up Prabaudos g. from the south to a goal at the pond's west end (the way the v92 roll probe saw it go): it
+// gets there, no AI car within 150 m rolls over 25 degrees for more than 2 s on the way and the patrol is not wrecked (v92: it cut
+// straight for the goal, down the 1:2 face onto the pond's edge, where GY stands 3.5 m over the shore, was thrown 13 m up and
+// tumbled there for good); then a wreck tossed up spinning there (kick 4 m/s up, 8 rad/s roll; 1.7 s in the air) is at rest from
+// 4 s: centre of mass at most 1.2 m over the ground (on its roof .9 m), turned under 2 degrees between 4 and 7 s (v92: thrown 30 m up)
+// (the player's car, left on Prabaudos g. by valleyDrive, is moved off it first: the patrol queued behind it)
+const pond=await g.x(`(()=>{const pc=player.car;QA.foot();if(pc){pc.x=pc.wx=world.start[0];pc.z=pc.wz=world.start[1];pc.ride=null;syncCar(pc);}player.x=1553;player.z=1772;player.h=0;heat=0;showWanted();PW.patrolT=0;for(let i=0;i<900&&!PW.patrol;i++)QA.step(1);
+  const c=PW.patrol;if(!c)return{err:'no patrol'};const a=world.graph.get('1542'),b=world.graph.get('1543');c.x=c.px=c.wx=a.x;c.z=c.pz=c.wz=a.z;c.h=Math.atan2(b.x-a.x,b.z-a.z);c.speed=0;c.ride=null;c.nk='1542';
+  pwGoal(c,'33667');c.goalT=60;syncCar(c);const goal=c.goal;
+  const roll=o=>{const Q=o.g.quaternion,r=new THREE.Vector3(1,0,0).applyQuaternion(Q),u=new THREE.Vector3(0,1,0).applyQuaternion(Q);return Math.atan2(r.y,u.y)*57.3;},run=new Map();let worst=0,wc=null,pr=0;
+  let n=0;for(;n<1500&&c.goal===goal;n++){QA.step(1);for(const o of world.cars){if(o===player.car||!(o.ai||o.cop||o===c)||Math.hypot(o.x-1530,o.z-1750)>150)continue;
+    const t=Math.abs(roll(o))>25?(run.get(o)||0)+1/60:0;run.set(o,t);if(o===c)pr=Math.max(pr,Math.abs(roll(o)));if(t>worst){worst=t;wc=[o===c?'patrol':o.cop?'cop':'ai',+o.x.toFixed(1),+o.z.toFixed(1),+roll(o).toFixed(0)];}}}
+  const A={reachedGoalS:c.goal===goal?null:+(n/60).toFixed(1),over25s:+worst.toFixed(2),car:wc,patrolMaxRollDeg:+pr.toFixed(1),patrolDead:!!c.dead,patrolAt:[+c.x.toFixed(1),+c.z.toFixed(1)]};
+  if(!world.cars.includes(c))return{...A,err:'patrol gone'};
+  c.x=1523.4;c.z=1753;c.h=.143;c.speed=0;c.ride=null;c.hp=0;syncCar(c);kick(c,4,-2,8);
+  const cg=()=>c.ride.y-GY(c.x,c.z)-world.surf(c.x,c.z);let hi=0,q3=null;
+  for(let n=1;n<=420;n++){QA.step(1);if(n===240)q3=c.g.quaternion.clone();if(n>=240)hi=Math.max(hi,cg());}
+  return{...A,wreck:{cgOverGroundM:+hi.toFixed(2),turnedDeg:+(q3.angleTo(c.g.quaternion)*57.3).toFixed(1),dead:!!c.dead,at:[+c.x.toFixed(1),+c.z.toFixed(1)]}};})()`);
+check('pondPatrolAndWreck',!pond.err&&pond.reachedGoalS&&pond.over25s<=2&&!pond.patrolDead&&pond.wreck.cgOverGroundM<=1.2&&pond.wreck.turnedDeg<2,pond);
 check('noPageErrors',!g.errs.length,g.errs.slice(0,3));
 await g.close();process.exit(fails?1:0);

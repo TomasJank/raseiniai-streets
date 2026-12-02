@@ -44,6 +44,11 @@ rep('const gh=PTS.map(([x,y,z],i)=>{_v.set(x,y,z).applyQuaternion(_q);const px=c
 rep('s.wd[i]=d;if(d>0){onW++;', 's.wd[i]=d;if(d>0&&!wl[i]){onW++;')
 rep('else if(py<gh[i])f=80*(gh[i]-py)-12*v;', 'else if(py<gh[i]&&!wl[i])f=80*(gh[i]-py)-12*v;')
 rep('s.p=clamp(s.p+s.vp*h,-1.4,1.4);', 's.p+=s.vp*h;if(Math.abs(s.p)>1.4){s.p=Math.sign(s.p)*1.4;s.vp=0;}')
+# a car on its side or roof scrapes: while it touches the ground its turning dies away (half in .17 s), as its speed already did
+# (the vertical-only contact push on a slope fed a wreck's roll, and it rolled over in place for good)
+rep('const n=4,h=dt/n,vy0=s.vy;let onW=0;', 'const n=4,h=dt/n,vy0=s.vy;let onW=0,tc=0;')
+rep('if(f>0){fy+=f;tp+=f*dP;tr+=f*dR;}', 'if(f>0){fy+=f;tp+=f*dP;tr+=f*dR;tc++;}')
+rep('if(up<.35){s.tip+=dt;c.speed*=Math.exp(-2.5*dt);', 'if(up<.35){s.tip+=dt;c.speed*=Math.exp(-2.5*dt);if(tc){s.vr*=Math.exp(-4*dt);s.vp*=Math.exp(-4*dt);}')
 # gears: drive.js (shift timing), updateAudio0 (synth fallback), carsound (recorded engine)
 rep('const BANDS=[0,8,15,22,29,37,99];', 'const BANDS=d3Bands(inCar?c:null);')
 rep('const B=[0,8,15,22,29,37,99];let g=0;', 'const B=d3Bands(inCar?c:null);let g=0;')
