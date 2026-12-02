@@ -18,8 +18,8 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `addBuilding` | work/build/v37.html | tex.js (wraps) → lmreg.js (wraps) → kit.js (wraps) → objects.js (wraps) → slim.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → partywall.js (wraps) → bldg1.js (wraps) |
 | `buildWorld` | work/build/v37.html | tex.js (wraps) → kit.js (wraps) → slim.js (wraps) → houseshade.js (wraps) → partywall.js (wraps) → swim.js (wraps) → yardprops.js (wraps) → bldg1.js (wraps) → bldg2.js (wraps) |
 | `buildGrass` | work/build/v37.html | ground.js (wraps) → gvhouse.js (wraps) → aivhouse.js (wraps) → nature.js (wraps) → steps.js (wraps) → misc3.js (wraps) → edges.js (wraps) → grass2.js (wraps) |
+| `charTick` | chars.js | clothes.js (wraps) → fix_gear.js (wraps) → marozas.js (wraps) → mhchars.js (wraps) → gvidas.js (wraps) → carentry.js (wraps) → swim.js (wraps) → climb.js (wraps) |
 | `gfxRender` | gfx.js | perf2.js (wraps) → look2.js (wraps) → trees3.js (wraps) → bushes.js (wraps) → trees5.js (wraps) → water4.js (wraps) → edges.js (wraps) → fixshader.js (wraps) |
-| `charTick` | chars.js | clothes.js (wraps) → fix_gear.js (wraps) → marozas.js (wraps) → mhchars.js (wraps) → gvidas.js (wraps) → carentry.js (wraps) → swim.js (wraps) |
 | `startWorld` | work/build/v37.html | gvpoker.js (wraps) → start.js (wraps) → steps.js (wraps) → misc3.js (wraps) → edges.js (wraps) → grass2.js (wraps) → fixshader.js (wraps) |
 | `addParkedCars` | work/build/v37.html | cars2.js (defines again) → add_cars2.py (renamed to addParkedCars0) → parked2.js (defines again) → add_parked2.py (renamed to addParkedCars1) → water3.js (wraps) → cars4.js (wraps) |
 | `camFeel` | work/build/v37.html | gvpoker.js (wraps) → fightvox.js (wraps) → fight3.js (wraps) → fun.js (wraps) → swim.js (wraps) → climb.js (wraps) |
@@ -305,7 +305,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | add_roadpaint.py | `ribbon` |
 | carpaint.js | `cars4Paint` |
 | steps.js | `buildGrass`, `defDoor`, `grassMap`, `kitBox`, `kitHouse`, `natBuildFlowers`, `pbBuild`, `poseAt`, `startWorld`, `updateGrass`, `walk0_` |
-| climb.js | `camFeel`, `charAnim`, `charInit`, `collideCar`, `desiredCam`, `jumpCollide`, `jumpOk`, `jumpTop`, `parkedNear`, `poseAt`, `press`, `walk0_` |
+| climb.js | `camFeel`, `charAnim`, `charInit`, `charTick`, `collideCar`, `desiredCam`, `jumpCollide`, `jumpOk`, `jumpTop`, `parkedNear`, `poseAt`, `press`, `walk0_` |
 | bldg1.js | `addBuilding`, `buildWorld`, `buildingSpec`, `hsShader`, `perfTick` |
 | bldg2.js | `buildWorld`, `perfTick` |
 | misc3.js | `buildGrass`, `desiredCam`, `fsCompile`, `hsShader`, `startWorld` |

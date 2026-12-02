@@ -38,7 +38,7 @@ const car=await ev(`(()=>{${OPEN}let best=null;for(const c of PARKED.cars){const
 await check('Space beside a parked car climbs onto its roof',async()=>{
   if(!car)return{ok:false,why:'no car'};
   await place(car.x+Math.sin(car.h),car.z+Math.cos(car.h),car.h);await wait(500);await shot('car_0');
-  await space();await wait(250);await shot('car_1');await wait(250);await shot('car_2');await wait(700);const s=await ev(state);await shot('car_3');
+  await space();await wait(250);await shot('car_1');await wait(250);await shot('car_2');await wait(1100);const s=await ev(state);await shot('car_3');
   const top=await ev(`clCarTop(CLB.pn(${s.x},${s.z}).find(q=>Math.hypot(q.x-(${car.cx}),q.z-(${car.cz}))<.01),${s.x},${s.z})`);
   return{ok:!s.mv&&!s.air&&s.e>1.1&&s.e<1.7&&top!==null&&Math.abs(s.feet-top)<.05,...s,roof:top&&+top.toFixed(3)};});
 await check('walking off the car roof is a fall to the ground',async()=>{
@@ -51,7 +51,7 @@ const wall=await ev(`(()=>{${OPEN}const P=player;for(let k=0;k<4000;k++){const a
   return{x,z,g};}return null;})()`);
 await check('Space at a 1.8 m wall mantles onto it; walking along stays up; off the end is a fall',async()=>{
   if(!wall)return{ok:false,why:'no spot'};
-  await place(wall.x,wall.z-.75,0);await wait(400);await shot('wall_0');await space();await wait(300);await shot('wall_1');await wait(300);await shot('wall_2');await wait(600);
+  await place(wall.x,wall.z-.75,0);await wait(400);await shot('wall_0');await space();await wait(300);await shot('wall_1');await wait(300);await shot('wall_2');await wait(1100);
   const on=await ev(state);await shot('wall_3');
   await ev(`player.h=Math.PI/2;camH=player.h;1`);const tr=[];await K.down('KeyW');for(let i=0;i<40;i++){await wait(30);tr.push(await ev(state));}await K.up('KeyW');await wait(700);
   const off=await ev(state);await shot('wall_off');
@@ -80,14 +80,14 @@ const shed=await ev(`(()=>{${OPEN}const P=player,B=world.buildings.filter(b=>Mat
       return{x:mx+nx*.7,z:mz+nz*.7,h:Math.atan2(-nx,-nz),mx,mz,nx,nz,roof:t-y,kind:b.kind,top:b.top,street:world.street(mx,mz)};}}return null;})()`);
 await check('Space at a low shed climbs onto its roof',async()=>{
   if(!shed)return{ok:false,why:'no shed'};
-  await place(shed.x,shed.z,shed.h);await wait(400);await shot('shed_0');await space();await wait(300);await shot('shed_1');await wait(300);await shot('shed_2');await wait(800);
+  await place(shed.x,shed.z,shed.h);await wait(400);await shot('shed_0');await space();await wait(300);await shot('shed_1');await wait(300);await shot('shed_2');await wait(1300);
   const s=await ev(state);await shot('shed_3');const inside=await ev(`!!world.inBuilding(${s.x},${s.z})`);
   return{ok:inside&&s.e>1.4&&!s.air&&!s.mv,inside,...s,shed};});
 
 // 5. a running jump into the side of the test wall from 3 m grabs the ledge (body lift + reach)
 await check('a running jump at a wall grabs the ledge and climbs up',async()=>{
   await place(wall.x,wall.z-3.4,0);await wait(400);await K.down('ShiftLeft');await K.down('KeyW');await wait(220);await space();
-  let grab=false;for(let i=0;i<30&&!grab;i++){await wait(20);grab=await ev('!!CLB.mv');}await K.up('KeyW');await K.up('ShiftLeft');await wait(1000);const s=await ev(state);
+  let grab=false;for(let i=0;i<30&&!grab;i++){await wait(20);grab=await ev('!!CLB.mv');}await K.up('KeyW');await K.up('ShiftLeft');await wait(1800);const s=await ev(state);
   return{ok:grab&&Math.abs(s.feet-wall.g-1.8)<.06,grab,...s};});
 
 await check('Space in the open is a plain jump',async()=>{
@@ -101,7 +101,7 @@ await ev(`window.__J=(()=>{window.requestAnimationFrame=()=>0;let vt=performance
   const at=n=>{const e=MH.on[PLAYER_I],b=e&&e.bone[n];return b?b.getWorldPosition(new THREE.Vector3()).toArray():null;};
   const J={log:[],step(n,keys=[],stop){for(const k in KEY)KEY[k]=false;for(const k of keys)KEY[k]=true;
     for(let i=0;i<n;i++){vt+=1000/60;frame(vt);const P=player,m=CLB.mv,hip=at('pelvis'),nk=at('neck_01');
-      J.log.push({hip,head:at('Head'),lean:hip&&nk?Math.atan2((nk[0]-hip[0])*Math.sin(P.h)+(nk[2]-hip[2])*Math.cos(P.h),nk[1]-hip[1])*57.3:0,
+      J.log.push({hip,head:at('Head'),hands:[at('hand_l'),at('hand_r')],ht:m&&m.ht||null,hw:m&&m.hw||0,K:m&&m.K?m.K.length:0,lean:hip&&nk?Math.atan2((nk[0]-hip[0])*Math.sin(P.h)+(nk[2]-hip[2])*Math.cos(P.h),nk[1]-hip[1])*57.3:0,
         f:m?(m.t>m.ta?'pull':'hang'):JUMP.pre?'pre':JUMP.land||CLB.land?'land':JUMP.air?'air':''});
       if(stop&&stop())break;}
     for(const k in KEY)KEY[k]=false;return J.log.length;}};return J;})();1`);
@@ -113,6 +113,10 @@ const jumps=L=>{const r={hip:0,head:0};for(let i=1;i<L.length-1;i++){const f=[L[
   if(!f.some(x=>x&&x!=='air')&&f[0]===f[2])continue;
   for(const k of['hip','head']){const[a,b,c]=[L[i-1][k],L[i][k],L[i+1][k]];if(a&&b&&c)r[k]=Math.max(r[k],Math.hypot(...b.map((v,j)=>2*v-a[j]-c[j]))*100);}}
   return{hip:+r.hip.toFixed(1),head:+r.head.toFixed(1)};};
+// a 0.55 m block (3 x 1.5 m) on open ground beside the wall: a step up (lower ones steps.js walks up)
+const step=await ev(`(()=>{${OPEN}const P=player;for(let k=0;k<4000;k++){const a=k*2.399+1,r=14+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!open(x,z,4))continue;
+  const g=GY(x,z),m=new THREE.Mesh(new THREE.BoxGeometry(3,.55,1.5),new THREE.MeshLambertMaterial({color:0x8a8f80}));m.position.set(x,g+.275,z+.75);m.name='test_step';worldGroup.add(m);m.updateMatrixWorld();
+  return{x,z,g};}return null;})()`);
 const moves={};
 for(const[i,who]of[[0,'him'],[1,'her']]){
   if(await look(i)!==i){moves[who]=null;continue;}
@@ -125,6 +129,7 @@ for(const[i,who]of[[0,'him'],[1,'her']]){
   if(fence){await place(fence.x,fence.z,fence.h);M.fence=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(240,[],done);J.step(40);return JSON.stringify({log:J.log});`));}
   await place(wall.x+6,wall.z,0);
   M.jump=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(120,[],()=>JUMP.land>0);J.step(40);return JSON.stringify({log:J.log});`));
+  if(step){await place(step.x,step.z-1,0);M.step=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(120,[],done);J.step(30);return JSON.stringify({log:J.log,e:CLB.e});`));}
 }
 // limits from the fixed build (2026-12-01: hips 8-13 cm, head 9-15 cm where a run-up stops dead at the hang or a fall lands), v91 30-60 cm
 await check('no one-frame jump of the hips or head as a climb, vault, jump or landing starts or ends',async()=>{
@@ -135,6 +140,17 @@ await check('no one-frame jump of the hips or head as a climb, vault, jump or la
 await check('her torso leans over the edge as his does mid-climb',async()=>{
   const a=moves.him&&moves.him.wall.lean,c=moves.her&&moves.her.wall.lean;
   return{ok:a>30&&Math.abs(a-c)<6,him:a&&+a.toFixed(1),her:c&&+c.toFixed(1)};});
+// high climbs: from the grab until the hips are over the edge both hands stay on it (wrists at the target over the top, cm)
+await check('hands stay on the edge from the grab until the hips are over it',async()=>{
+  const out={};let ok=true;
+  for(const who in moves)for(const k of['wall','car']){const L=moves[who]&&moves[who][k].log.filter(q=>q.ht&&q.hw>.99);if(!L||!L.length){ok=false;out[who+'_'+k]='no grab';continue;}
+    const d=Math.max(...L.flatMap(q=>q.hands.map((h,j)=>Math.hypot(...h.map((v,i)=>v-q.ht[j][i])))))*100;out[who+'_'+k]={frames:L.length,cm:+d.toFixed(1)};if(d>4)ok=false;}
+  return{ok,...out};});
+await check('a 0.55 m block is a step up: no hang, no clip leap, up in one go',async()=>{
+  if(!step)return{ok:false,why:'no spot'};const out={};let ok=true;
+  for(const who in moves){const M=moves[who]&&moves[who].step;if(!M){ok=false;continue;}
+    const hang=M.log.filter(q=>q.f==='hang').length,K=Math.max(...M.log.map(q=>q.K));out[who]={hang,keys:K,e:+M.e.toFixed(3)};if(hang||K!==2||Math.abs(M.e-.55)>.05)ok=false;}
+  return{ok,...out};});
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
 if(errs.length)fails++;

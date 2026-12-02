@@ -13,7 +13,7 @@ steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(playe
 hideAll(){for(const q of peds){q.mode='hide';q.lead=null;}},
 key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},
 keys(on,...c){for(const k of c)this.key(on?'keydown':'keyup',k);},
-reset(){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=cmb.tok=null;cmb.stam=100;cmb.hs=0;cmb.blk=0;player.hp=5;fight.pDown=0;fight.pStag=0;Object.assign(JUMP,{air:false,pre:0,land:0,y:0,vy:0});for(const k of['KeyW','ShiftLeft','Space','KeyA','KeyD','KeyB'])this.key('keyup',k);},
+reset(){cmb.mv=cmb.dodge=cmb.lunge=cmb.pk=cmb.tok=null;cmb.stam=100;cmb.hs=0;cmb.blk=0;player.hp=5;fight.pDown=0;fight.pStag=0;Object.assign(JUMP,{air:false,pre:0,land:0,y:0,vy:0});if(typeof clReset==='function')clReset();for(const k of['KeyW','ShiftLeft','Space','KeyA','KeyD','KeyB'])this.key('keyup',k);},
 // the whole jump from a press: apex, air time, ground covered, every position finite
 jump(){const P=player,J=JUMP,x0=P.x,z0=P.z;this.key('keydown','Space');this.key('keyup','Space');let top=0,air=0,n=0,ok=true,launched=false;
   for(;n<120;n++){this.steps(1);ok=ok&&isFinite(P.x)&&isFinite(P.z)&&isFinite(J.y);top=Math.max(top,J.feet);if(J.air){air+=.016;launched=true;}else if(launched)break;}
