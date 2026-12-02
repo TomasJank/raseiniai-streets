@@ -18,8 +18,10 @@ home(){this.upAll();CE.ph=null;CE.coast=null;fight.pDown=fight.pStag=0;player.hp
   if(player.mode!=='car'){player.mode='car';player.car=window.MYCAR;personMesh.visible=false;}
   const c=player.car;c.speed=0;resetToRoad();c.speed=0;this.steps(2);return c;},
 // (shots render twice: the first render after steps comes out over-lit, the lights are converted for the next one)
-// a car of model k where the start car stood (the start car moved 25 m back), the player on foot
+// a car of model k where the start car stood (the start car moved 25 m back), the player on foot. Traffic within 150 m goes:
+// one that stops for the player standing in its lane is nearer than the new car, and E takes it
 spawn(k){const m=this.home();m.speed=0;enterExit();const F=k==='octavia2_pol'?CARS4.police:CARS4.models[k],x=m.x,z=m.z,h=m.h;
+  for(const q of world.cars.slice())if(q.ai&&Math.hypot(q.x-x,q.z-z)<150)this.drop(q);
   m.x-=Math.sin(h)*25;m.z-=Math.cos(h)*25;syncCar(m);const c=newCar(x,z,h,0x8d9196,F);c.g.userData.body.children[0].material={color:new THREE.Color(0x8d9196)};
   this.steps(2);return c;},
 drop(c){const i=world.cars.indexOf(c);if(i>=0)world.cars.splice(i,1);worldGroup.remove(c.g);},
