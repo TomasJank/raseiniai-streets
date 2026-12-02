@@ -8,7 +8,7 @@ function parked2Build(){
   clearInterval(PARKED.t);for(const m of PARKED.meshes)worldGroup.remove(m);
   const cp=camera.position,mk=(geo,mat,list,lo,hi,tint)=>{
     const X=Float32Array.from(list,c=>c.x),Y=Float32Array.from(list,c=>c.y),Z=Float32Array.from(list,c=>c.z),m=new IM2(geo.clone(),mat,{capacity:list.length,renderer});
-    m.addInstances(list.length,(o,i)=>{const c=list[i];o.position.set(c.x,c.y,c.z);o.quaternion.setFromAxisAngle(Y_AXIS,c.h);if(tint)o.color=c.c;});
+    m.addInstances(list.length,(o,i)=>{const c=list[i];o.position.set(c.x,c.y,c.z);o.quaternion.copy(c.q);if(tint)o.color=c.c;});
     m.computeBVH();
     m.onFrustumEnter=i=>{const h=(X[i]-cp.x)**2+(Z[i]-cp.z)**2,d=h+(Y[i]-cp.y)**2;return h<160000&&d>=lo&&d<hi;};
     m.castShadow=tint&&!PHONE;m.frustumCulled=false;worldGroup.add(m);return m;};

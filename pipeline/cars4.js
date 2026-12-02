@@ -206,7 +206,7 @@ function cars4Parked(){
     if(!F.hi)continue;const l=PARKED.cars.filter(c=>LOT_GEOS[c.k]===F.lot);
     m.onFrustumEnter=band(l,1600,14400);
     const h=new IM2(F.hi.lot.clone(),m.material,{capacity:l.length,renderer});
-    h.addInstances(l.length,(o,i)=>{const c=l[i];o.position.set(c.x,c.y,c.z);o.quaternion.setFromAxisAngle(Y_AXIS,c.h);o.color=c.c;});
+    h.addInstances(l.length,(o,i)=>{const c=l[i];o.position.set(c.x,c.y,c.z);o.quaternion.copy(c.q);o.color=c.c;});
     h.computeBVH();h.onFrustumEnter=band(l,0,1600);h.castShadow=!PHONE;h.frustumCulled=false;worldGroup.add(h);out.splice(out.length-1,0,h);}
   // the far silhouette stays last
   out.splice(out.indexOf(far),1);out.push(far);PARKED.meshes=PARKED2=out;

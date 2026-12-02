@@ -9,7 +9,7 @@
 W=$(cd "$(dirname "$0")" && pwd); R=$(dirname "$W")
 [ -f "$1" ] || { echo "usage: sh work/runtests.sh page.html [suite ...]"; exit 2; }
 PAGE=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); shift
-ALL="shopsigns ground mhchars fixcar people steps climb fight3 hoops bldg1 bldg2 misc3 terrain2 fight2 fightvox yardprops floatwater doors carentry takepark swim water3 cars2 cars4 carpaint breakables nature pedbush gvidas gvpoker policehit fixshader perf3 trees3 bushes trees4 trees5 water4 edges grass2 kit start goals fun look2 jobs police2 crashsnd lmchurch lmsquare lmcivic lmstation lmvil2 lmvil3 lmmaxx lmpost lmshops lmpublic lmsport house5a maxima gvhouse aivhouse landmarks2 objects partywall parked2 housetypes slim houseshade tex"
+ALL="shopsigns wheels ground mhchars fixcar people steps climb fight3 hoops bldg1 bldg2 misc3 terrain2 fight2 fightvox yardprops floatwater doors carentry takepark swim water3 cars2 cars4 carpaint breakables nature pedbush gvidas gvpoker policehit fixshader perf3 trees3 bushes trees4 trees5 water4 edges grass2 kit start goals fun look2 jobs police2 crashsnd lmchurch lmsquare lmcivic lmstation lmvil2 lmvil3 lmmaxx lmpost lmshops lmpublic lmsport house5a maxima gvhouse aivhouse landmarks2 objects partywall parked2 housetypes slim houseshade tex"
 LOGS=${LOGS:-$W/testlogs/$(basename "$PAGE" .html)_$(date +%m%d_%H%M)}; mkdir -p "$LOGS"
 TREE=$(git -C "$R" rev-parse --short HEAD:pipeline); BASES=${BASES:-$W/build/bases/$TREE}
 LIMIT=${LIMIT:-900}

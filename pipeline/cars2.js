@@ -93,3 +93,16 @@ function addParkedCars(list){
       for(const w of g.userData.wheels){if(I.count>=I.instanceMatrix.count)break;_m.copy(w.matrix);_m.elements[13]+=F.r-WHEEL_R;_m.premultiply(g.matrixWorld);I.setMatrixAt(I.count++,_m);}}
     for(const F of CARS2.inst)if(F.inst.visible=F.inst.count>0){const a=F.inst.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,F.inst.count*16);a.needsUpdate=true;}};
   scene.onAfterRender=()=>{nest--;};}
+// flat areas drawn above GY (car parks, aprons, pitches, the Maxima lot, yard driveways): the triangles each drew into A from
+// index n0 are kept, and W.surf returns their height there, so wheels and feet stand on what is drawn (a big triangle is a chord
+// between its corners, not GY plus its offset)
+function flatAdd(W,A,n0){const G=W.flat||(W.flat=new Map()),p=A.pos;
+  for(let i=n0;i<p.length;i+=9){const t=p.slice(i,i+9),x0=Math.min(t[0],t[3],t[6]),x1=Math.max(t[0],t[3],t[6]),z0=Math.min(t[2],t[5],t[8]),z1=Math.max(t[2],t[5],t[8]);
+    t.push(x0,x1,z0,z1);
+    for(let u=Math.floor(x0/16);u<=Math.floor(x1/16);u++)for(let v=Math.floor(z0/16);v<=Math.floor(z1/16);v++){const k=u*4096+v;(G.get(k)||G.set(k,[]).get(k)).push(t);}}}
+// height over GY of the highest flat triangle at x,z, null where there is none
+function flatAt(W,x,z){const l=W.flat&&W.flat.get(Math.floor(x/16)*4096+Math.floor(z/16));let y=null;
+  if(l)for(const t of l){if(x<t[9]||x>t[10]||z<t[11]||z>t[12])continue;
+    const d=(t[5]-t[8])*(t[0]-t[6])+(t[6]-t[3])*(t[2]-t[8]),a=((t[5]-t[8])*(x-t[6])+(t[6]-t[3])*(z-t[8]))/d,b=((t[8]-t[2])*(x-t[6])+(t[0]-t[6])*(z-t[8]))/d,c=1-a-b;
+    if(a<-1e-6||b<-1e-6||c<-1e-6)continue;const v=a*t[1]+b*t[4]+c*t[7];if(y===null||v>y)y=v;}
+  return y===null?null:y-GY(x,z);}

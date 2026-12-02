@@ -66,7 +66,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
   houseshade and tex suites on HEAD's chain (pipeline tree d2dc5e8) the same day. A check that is not on these lists and fails is a real failure.
 
 **Flaky: rerun once before investigating**
-- `test_steps`: "townsfolk: one standing on a stoop" (ped 0's state at that moment). Failed 1 of 2.
+- `test_steps`: "townsfolk: one standing on a stoop" (ped 0's state at that moment). Failed 1 of 2; 2 of 3 on work/build/wheels.html (2026-12-01, the ped had gone to talk or walk), passing on v91 the same evening.
 - `test_carentry`: `headUnderRoof` (a sample sits on the zone edge, about 1.05 m to the side). Failed 1 of 2.
 - `test_carentry`: `doorNeverThroughBody` (w124, 279 vertices on the passenger side getting in; sprinter, 55 vertices on the passenger side; data unchanged). Failed 1 of 6 on the w124; on the sprinter 2 of 4 (2026-12-01, two runs, each passed on rerun).
 - `test_trees5`: "same tree near and far ... 1440p" (IoU 0.829). Failed 1 of 2.
@@ -75,6 +75,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_parked2`: `street/within60Drawn` (1 of 18 parked cars within 60 m not drawn). Failed 1 of 2.
 - Seen once on 2026-11-29, not since: `test_carentry` `throttleCancelsLatch`, `test_cars4` `vanCollidesAlongItsLength`.
 - Seen once on 2026-12-01: `test_jobs` `crowdMoreAtHotspot` (on avg 5.08 against off 6.48, passed on rerun).
+- Seen once each on 2026-12-01 on work/build/wheels.html, `test_drive3`: `aiSlowsBeforeBump` (the test car never came within 9 m of the bump, withBump and noBump null) and `pedCrossesBumps` (one walker in cross mode ended 39 m off); each passed on rerun, and v91 passed once.
 - Seen on 2026-12-01 on `work/build/v91.html`, `test_fight3`: `lockOnAndFightCamera` failed twice (camToMidM 2.15 and 2.22, inView false) and `knockdownFallsThenGetsUp` once (fall null) while the owner's Chrome had the game open at over 100% CPU; the same page passed 11/11 before and after. Load-sensitive: rerun with nothing else rendering.
 - Seen once on 2026-12-01 on v91: `test_grass2` `noTuftsInProps_gvhouse` ("tuft px inside 4", passed on rerun); `test_react` `reactionCutsOwnTalkLine` (said held another line, groupSayAfter 2.3, passed on rerun).
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
