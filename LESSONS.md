@@ -75,6 +75,8 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_parked2`: `street/within60Drawn` (1 of 18 parked cars within 60 m not drawn). Failed 1 of 2.
 - Seen once on 2026-11-29, not since: `test_carentry` `throttleCancelsLatch`, `test_cars4` `vanCollidesAlongItsLength`.
 - Seen once on 2026-12-01: `test_jobs` `crowdMoreAtHotspot` (on avg 5.08 against off 6.48, passed on rerun).
+- Seen on 2026-12-01 on `work/build/v91.html`, `test_fight3`: `lockOnAndFightCamera` failed twice (camToMidM 2.15 and 2.22, inView false) and `knockdownFallsThenGetsUp` once (fall null) while the owner's Chrome had the game open at over 100% CPU; the same page passed 11/11 before and after. Load-sensitive: rerun with nothing else rendering.
+- Seen once on 2026-12-01 on v91: `test_grass2` `noTuftsInProps_gvhouse` ("tuft px inside 4", passed on rerun); `test_react` `reactionCutsOwnTalkLine` (said held another line, groupSayAfter 2.3, passed on rerun).
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
 

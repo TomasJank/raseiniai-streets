@@ -35,10 +35,10 @@ await check(p,'singleSlopeWallsLevel',`(()=>{const m=worldGroup.children.find(o=
     if(new Set(y.map(q=>Math.round(q*100))).size<3)continue;three++;const w=[0,1,2].map(i=>U[(v+i)*2+1]);
     const lo=y.indexOf(Math.min(...y)),hi=y.indexOf(Math.max(...y)),md=3-lo-hi,k=(w[hi]-w[lo])/(y[hi]-y[lo]);if(Math.abs(w[lo]+k*(y[md]-y[lo])-w[md])>.02)bad++;}
   return{ok:bad===0,threeLevelStyled:three,bad};})()`);
-// windows and doors against the rendered ground (QA's height map of the ground sheets): sill, 15 cm out, under the ground by > 5 cm
+// windows and doors against the rendered ground (QA's height map of the ground sheets): sill, 15 cm out, under the ground by > 5 cm; kit 3 since 4679147 keeps ground-floor windows whose sill clears the ground at the wall: three have it 5-8 cm over the sill 15 cm out (c2923 twice, c2186), the owner keeps them
 await p.evaluate(c=>__x.e(c),fs.readFileSync(dir+'qa/page.js','utf8'));
 {const r=await p.evaluate(c=>__x.e(c),fs.readFileSync(dir+'bldg1/tools/buried.page.js','utf8'));const sum={};for(const k in r)sum[k]={items:r[k].items,buried:r[k].buried,worst:r[k].worst.slice(0,3)};
-  const ok=r.windows.buried<=10&&r.kit.buried<=2&&r.doors.buried<=5;console.log('windowsAboveGround',JSON.stringify({ok,...sum}));if(!ok)fails.push('windowsAboveGround');}
+  const ok=r.windows.buried<=10&&r.kit.buried<=3&&r.doors.buried<=5;console.log('windowsAboveGround',JSON.stringify({ok,...sum}));if(!ok)fails.push('windowsAboveGround');}
 await p.close();
 
 p=await load('');
