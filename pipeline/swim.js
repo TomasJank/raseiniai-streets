@@ -120,7 +120,7 @@ function swGoUnder(){
     if(typeof CE!=='undefined'&&CE.ph==='bail'&&D>SW_IN){CE.ph=null;fight.pDown=0;P.hp=CE.hp;}
     if(SW.swim&&D<SW_OUT)swLeave();
     else if(!SW.swim&&D>SW_IN&&!(fight.pDown>0)&&!JUMP.air)swEnter();
-    if(SW.swim){waterTick(dt);swimStep(dt);SW.blend=Math.min(1,SW.blend+dt*3);SW.wy=0;SW.d=D;return;}
+    if(SW.swim){waterTick(dt);swimStep(dt);SW.blend=Math.min(1,SW.blend+dt*3);SW.d=D;return;}
     SW.blend=Math.max(0,SW.blend-dt*2.5);
     const x0=P.x,z0=P.z,w0=P.walk,wet=inWater(x0,z0);
     walkS0(dt);
@@ -145,8 +145,9 @@ const swS=(a,b,t)=>t<=a?0:t>=b?1:((t-a)/(b-a))**2*(3-2*(t-a)/(b-a));
 // out = s along the spine (to the head) + c to the body's left + b out of the chest (down while swimming)
 const swDir=(o,s,c,b,side)=>o.copy(_sS).multiplyScalar(s).addScaledVector(_sL,c*side).addScaledVector(_sB,b);
 function swPose(o,B,w){
-  const P=player,tr=SW.tread,th=SW_PITCH*(1-tr)+.2*tr,h=P.h;
-  o.rotation.order='YXZ';o.rotation.x=th*w;o.rotation.z=0;o.updateMatrixWorld(true);
+  // getting out he comes upright and drops the reach before he is up the bank
+  const P=player,tr=SW.tread,th=SW_PITCH*(1-tr)+.2*tr,h=P.h,v=SW.swim?w:w*w;
+  o.rotation.order='YXZ';o.rotation.x=th*v;o.rotation.z=0;o.updateMatrixWorld(true);
   _sH.set(Math.sin(h),0,Math.cos(h));_sL.set(Math.cos(h),0,-Math.sin(h));
   // the back arches so the shoulders ride higher than the hips, and the head looks ahead, not at the bottom
   for(const n of['spine_02','spine_03'])if(B[n])mhTurn(B[n],_sq.setFromAxisAngle(_sL,-.2*(1-tr)),w);
@@ -166,13 +167,13 @@ function swPose(o,B,w){
     // arms in the world's frame: ahead, out to the side, always a little under the surface
     if(ua&&la){_sU.copy(_sH).multiplyScalar(Math.cos(a)).addScaledVector(_sL,Math.sin(a)*s).addScaledVector(_sup,-dn).normalize();
       _sD.copy(_sup).multiplyScalar(-.3).addScaledVector(_sL,.85*s).addScaledVector(_sH,.3+.3*sc).normalize();_sU.lerp(_sD,tr).normalize();
-      mhAim(ua,la,_sU,w);
+      mhAim(ua,la,_sU,v);
       if(hd){_sD.copy(_sH).multiplyScalar(.5).addScaledVector(_sL,-.6*s).addScaledVector(_sup,-.35).normalize();const fore=_sa.copy(_sU).lerp(_sD,bend*.85).normalize();
-        _sD.copy(_sU).addScaledVector(_sH,.6*sc).addScaledVector(_sup,.1).normalize();fore.lerp(_sD,tr).normalize();mhAim(la,hd,fore,w);}}
+        _sD.copy(_sU).addScaledVector(_sH,.6*sc).addScaledVector(_sup,.1).normalize();fore.lerp(_sD,tr).normalize();mhAim(la,hd,fore,v);}}
     if(th1&&ca){swDir(_sU,-1,.25*kb+.55*sp,.9*kb,s).normalize();
       _sD.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,.45*Math.sin(p*T*1.3+s)).addScaledVector(_sL,.22*s).normalize();_sU.lerp(_sD,tr).normalize();
       mhAim(th1,ca,_sU,w);
-      if(ft){swDir(_sD,-1,.5*sp,0,s).normalize();swDir(_sb,.25,.35,-.9,s).normalize();const lo=_sa.copy(_sD).lerp(_sb,kb).normalize();
+      if(ft){swDir(_sD,-1,.5*sp,0,s).normalize();swDir(_sb,.25,.35,-.15,s).normalize();const lo=_sa.copy(_sD).lerp(_sb,kb).normalize();
         _sD.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,-.25).addScaledVector(_sL,.1*s).normalize();lo.lerp(_sD,tr).normalize();mhAim(ca,ft,lo,w);}}
   }
 }
@@ -183,7 +184,7 @@ function swPose(o,B,w){
     if(SW.blend>.001)swPose(o,B,SW.blend);
     if(SW.wy<0&&SW.blend<1){o.position.y+=SW.wy*(1-SW.blend);o.updateMatrixWorld(true);}
   };}
-{const p0=posePlayer;posePlayer=function(){if(!SW.swim)return p0();const P=player;poseAt(PLAYER_I,PLAYER_LOOK,P.x,P.z,P.h,SW_PITCH*SW.blend,SW.lv-1.1-GY(P.x,P.z),SW.ph*6,0,false,0,null);};}
+{const p0=posePlayer;posePlayer=function(){if(!SW.swim)return p0();const P=player;poseAt(PLAYER_I,PLAYER_LOOK,P.x,P.z,P.h,SW_PITCH*SW.blend,SW.lv-1.1-GY(P.x,P.z),P.walk,0,false,0,null);};}
 // the camera follows the swimmer's water line and never dips under any water
 {const d0=desiredCam;desiredCam=function(out){d0(out);if(player.mode==='foot'&&SW.blend>0)out.y+=SW.blend*(SW.lv-.45-GY(player.x,player.z));};}
 {const f0=camFeel;camFeel=function(dt){f0(dt);swHole();

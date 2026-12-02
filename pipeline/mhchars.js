@@ -274,14 +274,25 @@ function mhAttach(st,i){
 function mhDrop(i){const e=MH.on[i];e.o.removeFromParent();for(const m of e.mats)m.dispose();MH.on[i]=null;}
 const _mw={};
 const MH_POSE=window.MH_POSE={on:1,pelvisTilt:18,lumbar:18,thorax:0,head:2,feet:.26,knee:4,toe:8,armIn:.2,thumb:1,clear:.035,elbow:.45,hipRoll:6,hipYaw:6,narrow:4,armSwing:.5,runElbow:25,hand:.8,pron:20};
+// the climb, jump, fight and kick layers pose in a mixer pass of their own and zero their weights after it, leaving st.clip as it was:
+// the largest share any action other than charAnim's base clips had in a pass since mhPosture last read it
+function mhLayer(st){
+  const mx=st.mx,u=mx.update;mx.lay=0;
+  mx.update=function(d){const b=new Set(Object.values(st.act));b.delete(st.act.kick);let t=0,o=0;
+    for(let i=0;i<this._nActiveActions;i++){const a=this._actions[i],w=a.getEffectiveWeight();t+=w;if(!b.has(a))o+=w;}
+    if(t>0)this.lay=Math.max(this.lay,o/t);return u.call(this,d);};
+}
 function mhPosture(e){
-  const st=e.st,B=e.bone,P=MH_POSE,d2r=Math.PI/180,on=P.on&&!st.one&&/^(idle|walk|jog)$/.test(st.clip)?1:0;
+  const st=e.st,B=e.bone,P=MH_POSE,d2r=Math.PI/180;
+  if(st.mx.lay===undefined)mhLayer(st);
+  const on=P.on&&!st.one&&/^(idle|walk|jog)$/.test(st.clip)?1-Math.min(1,2*st.mx.lay):0;st.mx.lay=0;
   // the thumbs are not in the clips' rig, so nothing else resets them: they start every frame from their rest
   for(const[b,q]of e.th||(e.th=['l','r'].map(s=>B['thumb_01_'+s]).filter(b=>b).map(b=>[b,b.quaternion.clone()])))b.quaternion.copy(q);
   e.pw=(e.pw||0)+(on-(e.pw||0))*Math.min(1,pedDt*8);const w=e.pw;if(w<.01)return;
   const up=new THREE.Vector3(0,1,0),f=new THREE.Vector3(0,0,1).applyQuaternion(st.o.quaternion).setY(0).normalize(),side=new THREE.Vector3().crossVectors(up,f);
   const turn=(b,axis,deg)=>{if(b)mhTurn(b,new THREE.Quaternion().setFromAxisAngle(axis,deg*d2r*w),1);},pos=b=>b.getWorldPosition(new THREE.Vector3());
-  const fem=e.v.meta.sex==='f',g=clamp(st.gait||0,0,1),run=smooth(.6,.85,g),moving=smooth(.02,.12,g),sw=Math.sin(st.ph||0)*moving;
+  // moving eases too: a climb, a swim or a car door drops the gait to 0 in one frame, and her standing feet would snap in
+  const fem=e.v.meta.sex==='f',g=clamp(st.gait||0,0,1),run=smooth(.6,.85,g),mv=smooth(.02,.12,g),moving=e.mv=e.mv==null?mv:e.mv+(mv-e.mv)*Math.min(1,pedDt*8),sw=Math.sin(st.ph||0)*moving;
   // her hips sway; the spine and legs keep their line, so the feet stay where the clip plants them
   if(fem){if(moving>0){turn(B.pelvis,f,P.hipRoll*sw);turn(B.pelvis,up,P.hipYaw*sw);turn(B.spine_01,f,-P.hipRoll*sw);turn(B.spine_01,up,-P.hipYaw*sw);
       for(const n of['thigh_l','thigh_r']){turn(B[n],up,-P.hipYaw*sw);turn(B[n],f,-P.hipRoll*sw);}}

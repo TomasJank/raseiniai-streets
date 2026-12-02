@@ -96,6 +96,45 @@ await check('Space in the open is a plain jump',async()=>{
 
 await check('a bake costs a few ms',async()=>{const r=await ev(`(()=>{const t=[];for(let i=0;i<6;i++){const a=performance.now();clBake(player.x+i*13,player.z,GY(player.x,player.z));t.push(performance.now()-a);}return t.map(v=>+v.toFixed(1));})()`);
   return{ok:Math.max(...r.slice(1))<25,ms:r};});
+// stepped from here on: rAF stopped, frames at 1/60 s; per frame his body's hips, head and torso lean (pelvis to neck, toward the heading)
+await ev(`window.__J=(()=>{window.requestAnimationFrame=()=>0;let vt=performance.now();
+  const at=n=>{const e=MH.on[PLAYER_I],b=e&&e.bone[n];return b?b.getWorldPosition(new THREE.Vector3()).toArray():null;};
+  const J={log:[],step(n,keys=[],stop){for(const k in KEY)KEY[k]=false;for(const k of keys)KEY[k]=true;
+    for(let i=0;i<n;i++){vt+=1000/60;frame(vt);const P=player,m=CLB.mv,hip=at('pelvis'),nk=at('neck_01');
+      J.log.push({hip,head:at('Head'),lean:hip&&nk?Math.atan2((nk[0]-hip[0])*Math.sin(P.h)+(nk[2]-hip[2])*Math.cos(P.h),nk[1]-hip[1])*57.3:0,
+        f:m?(m.t>m.ta?'pull':'hang'):JUMP.pre?'pre':JUMP.land||CLB.land?'land':JUMP.air?'air':''});
+      if(stop&&stop())break;}
+    for(const k in KEY)KEY[k]=false;return J.log.length;}};return J;})();1`);
+const run=s=>ev(`(()=>{const J=__J,done=()=>!CLB.mv&&!JUMP.air&&!JUMP.pre&&!JUMP.land&&!CLB.land;${s}})()`);
+const look=i=>ev(`(()=>{let n=0;while(MH.pl.indexOf(MH.player)!==${i}&&n++<5)press('KeyL');__J.step(30);return MH.pl.indexOf(MH.player);})()`);
+// the largest one-frame jump (|p[i-1]-2p[i]+p[i+1]|, cm) of the hips and head over the frames of a climb, a take-off or a landing and
+// the frames either side of one starting or ending (mid-air is left out: jump.js pushes a falling body out of a car's side)
+const jumps=L=>{const r={hip:0,head:0};for(let i=1;i<L.length-1;i++){const f=[L[i-1].f,L[i].f,L[i+1].f];
+  if(!f.some(x=>x&&x!=='air')&&f[0]===f[2])continue;
+  for(const k of['hip','head']){const[a,b,c]=[L[i-1][k],L[i][k],L[i+1][k]];if(a&&b&&c)r[k]=Math.max(r[k],Math.hypot(...b.map((v,j)=>2*v-a[j]-c[j]))*100);}}
+  return{hip:+r.hip.toFixed(1),head:+r.head.toFixed(1)};};
+const moves={};
+for(const[i,who]of[[0,'him'],[1,'her']]){
+  if(await look(i)!==i){moves[who]=null;continue;}
+  const M=moves[who]={};
+  await place(wall.x,wall.z-.75,0);
+  M.wall=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(240,[],done);J.step(30);const up=J.log.filter(q=>q.f==='pull').map(q=>q.lean);
+    player.h=Math.PI/2;J.step(150,['KeyW'],()=>JUMP.land>0);J.step(40);return JSON.stringify({log:J.log,lean:Math.max(...up)});`));
+  await place(car.x+Math.sin(car.h),car.z+Math.cos(car.h),car.h);
+  M.car=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(240,[],done);J.step(30);J.step(200,['KeyW'],()=>CLB.e<.05&&JUMP.land>0);J.step(40);return JSON.stringify({log:J.log});`));
+  if(fence){await place(fence.x,fence.z,fence.h);M.fence=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(240,[],done);J.step(40);return JSON.stringify({log:J.log});`));}
+  await place(wall.x+6,wall.z,0);
+  M.jump=JSON.parse(await run(`J.log=[];J.step(20);press('Space');J.step(120,[],()=>JUMP.land>0);J.step(40);return JSON.stringify({log:J.log});`));
+}
+// limits from the fixed build (2026-12-01: hips 8-13 cm, head 9-15 cm where a run-up stops dead at the hang or a fall lands), v91 30-60 cm
+await check('no one-frame jump of the hips or head as a climb, vault, jump or landing starts or ends',async()=>{
+  const out={};let ok=true;
+  for(const who in moves){if(!moves[who]){ok=false;out[who]='no look';continue;}
+    for(const k in moves[who]){const j=out[who+'_'+k]=jumps(moves[who][k].log);if(j.hip>16||j.head>18)ok=false;}}
+  return{ok,...out};});
+await check('her torso leans over the edge as his does mid-climb',async()=>{
+  const a=moves.him&&moves.him.wall.lean,c=moves.her&&moves.her.wall.lean;
+  return{ok:a>30&&Math.abs(a-c)<6,him:a&&+a.toFixed(1),her:c&&+c.toFixed(1)};});
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
 if(errs.length)fails++;

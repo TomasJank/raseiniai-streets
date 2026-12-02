@@ -8,7 +8,7 @@ function jumpOk(){
   return!!world&&player.mode==='foot'&&!JUMP.air&&!JUMP.pre&&!(fight.pDown>0)&&!(fight.pStag>0)&&!cmb.mv&&!cmb.dodge&&!cmb.blk&&!w3Foot
     &&!inWater(player.x,player.z)&&!(st&&st.o.visible&&st.one==='getup');
 }
-function jumpStart(){if(!jumpOk())return false;JUMP.pre=.07;JUMP.land=0;return true;}
+function jumpStart(){if(!jumpOk())return false;JUMP.pre=.07;JUMP.land=JUMP.off=0;return true;}
 // tops (m above ground) of the obstacles that are low enough to matter, by position: street props and fences, park benches, knockables carry .h
 function jumpTable(){
   const T=new Map(),add=(x,z,h)=>{const k=Math.floor(x)+','+Math.floor(z);(T.get(k)||T.set(k,[]).get(k)).push([x,z,h]);};
@@ -55,17 +55,20 @@ function jumpSnd(up){
     J.feet=J.y+.39*jumpTuck(J.y);
     player.x+=Math.sin(player.h)*J.sp*dt;player.z+=Math.cos(player.h)*J.sp*dt;
     const r=jumpCollide(player.x,player.z,.42,J.feet);player.x=r.x;player.z=r.z;
-    for(const o of[...world.cars,...parkedNear(player.x,player.z)]){const fx=Math.sin(o.h),fz=Math.cos(o.h),dx=player.x-o.x,dz=player.z-o.z,t=clamp(dx*fx+dz*fz,-1.35,1.35),qx=dx-fx*t,qz=dz-fz*t,d=Math.hypot(qx,qz);if(d<1.3&&d>.01){player.x+=qx/d*(1.3-d);player.z+=qz/d*(1.3-d);}}
+    // a body already that close (stepped off the car's roof) is eased out at 4 m/s, not thrown out in one frame
+    for(const o of[...world.cars,...parkedNear(player.x,player.z)]){const fx=Math.sin(o.h),fz=Math.cos(o.h),q=(px,pz)=>{const dx=px-o.x,dz=pz-o.z,t=clamp(dx*fx+dz*fz,-1.35,1.35);return[dx-fx*t,dz-fz*t];},
+      [qx,qz]=q(player.x,player.z),d=Math.hypot(qx,qz);if(d<1.3&&d>.01){const d0=Math.hypot(...q(x,z)),k=d0<1.3?Math.min(1.3-d,Math.max(0,d0-d)+4*dt):1.3-d;player.x+=qx/d*k;player.z+=qz/d*k;}}
     const B=world.box;player.x=clamp(player.x,B.minX,B.maxX);player.z=clamp(player.z,B.minZ,B.maxZ);
     if(dt>0){const v=Math.hypot(player.x-x,player.z-z)/dt;if(v<Math.abs(J.sp))J.sp=Math.sign(J.sp)*v;}
     player.speed=J.sp;
     personMesh.position.set(player.x,GY(player.x,player.z),player.z);personMesh.rotation.y=player.h;
   };
 }
-// 0..1 crouch (before take-off and on landing) and tuck (in the air)
+// 0..1 crouch (before take-off, let go over the first .16 m up; landing, down in .05 s and eased up again) and tuck (in the air, not when he
+// stepped off an edge: off)
 function jumpPose(){
   const J=JUMP;if(!J.air&&!J.pre&&!J.land)return null;
-  return{c:J.pre?1-J.pre/.07:J.land?J.land/.16:0,k:J.air?jumpTuck(J.y):0};
+  return{c:J.pre?1-J.pre/.07:J.land?J.land>.11?Math.sin(Math.PI/2*(.16-J.land)/.05):smooth(0,.11,J.land):J.vy>0?Math.max(0,1-J.y/.16):0,k:J.air&&!J.off?jumpTuck(J.y):0};
 }
 const JACT=new Array(19);
 {const pa0=poseAt;

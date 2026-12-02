@@ -108,5 +108,23 @@ await check('cost: swimming walk(), a sinking car, GY with the carve',async()=>{
     const pts=[];for(let i=0;i<20000;i++)pts.push([(Math.random()-.5)*3000,(Math.random()-.5)*3000]);t=performance.now();let s=0;for(const q of pts)s+=GY(q[0],q[1]);const gy=(performance.now()-t)/20000*1000;
     return JSON.stringify({walkMs:+sw.toFixed(4),carMs:+ct.toFixed(4),gyUs:+gy.toFixed(3)});})()`);
   const q=JSON.parse(r);return{ok:q.walkMs<.2&&q.carMs<.2&&q.gyUs<2,...q};});
+// stepped: rAF stopped, frames at 1/60 s; wading in from the bank, swimming out, turning and swimming back up the bank
+await check('no one-frame jump of the hips or head wading in to swim and getting out; the kick keeps the shoes under',async()=>{
+  const L=JSON.parse(await ev(`(()=>{${reset};const S=__S,P=player;P.x=S.v[0]+S.ux*4;P.z=S.v[1]+S.uz*4;P.h=S.h;camH=P.h;snapCamera();
+    window.requestAnimationFrame=()=>0;let vt=performance.now();const L=[],at=n=>{const e=MH.on[PLAYER_I],b=e&&e.bone[n];return b?b.getWorldPosition(new THREE.Vector3()).toArray():null;};
+    const step=(n,keys,stop)=>{for(const k in KEY)KEY[k]=false;for(const k of keys)KEY[k]=true;
+      for(let i=0;i<n;i++){vt+=1000/60;frame(vt);const fl=at('foot_l'),fr=at('foot_r');
+        L.push({hip:at('pelvis'),head:at('Head'),w:SW.swim?1:0,bl:+SW.blend.toFixed(3),kick:SW.swim&&SW.blend>=1&&SW.tread<.5,feet:fl&&fr?Math.max(fl[1],fr[1])-SW.lv:null});if(stop&&stop())break;}
+      for(const k in KEY)KEY[k]=false;};
+    const back=S.h+Math.PI,da=()=>Math.atan2(Math.sin(back-P.h),Math.cos(back-P.h));
+    step(30,[]);step(900,['KeyW'],()=>SW.swim&&SW.blend>=1);step(300,['KeyW']);step(400,['KeyA'],()=>Math.abs(da())<.05);
+    step(1500,['KeyW'],()=>!SW.swim&&SW.blend<=0&&!inWater(P.x,P.z));step(60,[]);return JSON.stringify(L);})()`));
+  const r={hip:0,head:0};let n=0,feet=-9;
+  for(let i=1;i<L.length-1;i++){if(L[i].kick)feet=Math.max(feet,L[i].feet);
+    const a=L[i-1],c=L[i+1];if(!(a.bl>0&&a.bl<1||c.bl>0&&c.bl<1||a.w!==c.w))continue;n++;
+    for(const k of['hip','head']){const[x,y,z]=[a[k],L[i][k],c[k]];if(x&&y&&z)r[k]=Math.max(r[k],Math.hypot(...y.map((v,j)=>2*v-x[j]-z[j]))*100);}}
+  // limits from the fixed build (2026-12-02: hips and head 9-10 cm, the stroke's own surge as it blends in; ankles 25-28 cm under at the
+  // top of the kick); v91 jumped about a metre and the ankles came within 4-7 cm
+  return{ok:n>20&&r.hip<15&&r.head<15&&feet<-.15,frames:n,hip:+r.hip.toFixed(1),head:+r.head.toFixed(1),feet:+feet.toFixed(3),swam:L.some(q=>q.kick),out:!L[L.length-1].w};});
 await check('no console errors',async()=>({ok:!errs.length,errs:errs.slice(0,4)}));
 await b.close();fs.unlinkSync(dir+'_swim.html');console.log(fails?'FAILED '+fails:'PASS');process.exit(fails?1:0);

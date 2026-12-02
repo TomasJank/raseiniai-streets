@@ -168,7 +168,7 @@ function clStep(dt){
   CLB.mv=null;
   if(m.k==='up'){CLB.e=Math.max(0,m.y1-cbG(x,z));clSup(x,z,m.y1+.05);CLB.car=CLB.sc;clCarMark();burst('lowpass',500,.8,.08,.07);return;}
   const s=clSup(x,z,y);CLB.e=s-cbG(x,z);CLB.car=CLB.sc;clCarMark();
-  Object.assign(J,{air:true,y:y-s,vy:.6,sp:2.4});J.feet=J.y+.39*jumpTuck(J.y);CLB.drop=y;
+  Object.assign(J,{air:true,off:true,y:y-s,vy:.6,sp:2.4});J.feet=J.y+.39*jumpTuck(J.y);CLB.drop=y;
 }
 function clCarMark(){const c=CLB.car;if(c){CLB.cx=c.x;CLB.cz=c.z;CLB.ch=c.h;}}
 // standing on a car: carried with it (traffic moves after the player's walk, so this is last frame's move)
@@ -213,7 +213,7 @@ function clReset(){CLB.mv=null;CLB.e=0;CLB.car=null;CLB.land=0;}
     if(J.y<=0){const h=(CLB.drop||s0+J.y)-s1;J.y=J.vy=0;J.air=false;J.land=.16;jumpSnd(0);if(h>1.2){CLB.land=.45;shake=Math.max(shake,Math.min(.5,h*.12));}CLB.drop=0;}
     else{J.feet=J.y+.39*jumpTuck(J.y);if(!CLB.drop&&J.vy<0)CLB.drop=s1+J.y;
       const p=J.vy<4&&J.sp>-.5?clPlan(true):null;if(p&&p.k==='up'){CLB.e=e1;clStart(p);return;}}}
-  else if(e0-e1>CLB_UP){J.air=true;J.y=e0-e1;J.vy=0;J.sp=P.speed;J.feet=J.y+.39*jumpTuck(J.y);CLB.drop=s0;}
+  else if(e0-e1>.15){J.air=J.off=true;J.y=e0-e1;J.vy=0;J.sp=P.speed;J.feet=J.y+.39*jumpTuck(J.y);CLB.drop=s0;}
   CLB.e=e1;
   personMesh.position.set(P.x,GY(P.x,P.z),P.z);
 };}
@@ -254,16 +254,20 @@ function clClip(){
   const J=JUMP,m=CLB.mv;
   if(m){if(m.k==='over'){const k=m.t/m.tb;return k<.45?['climb',.3*k/.45,.97]:['tuck',.3,.95];}
     return['climb',m.t<m.ta?.12:.12+.5*Math.min(1,(m.t-m.ta)/m.tb),.97];}
-  if(J.pre)return['jump_start',.04*(1-J.pre/.07),.7];
-  if(J.air)return['jump_loop',.3,.7];
+  if(J.pre)return['jump_start',.07-J.pre,.7];
+  if(J.air)return['jump_loop',pedClock%2.5,.7];
   if(CLB.land>0)return['jump_land',.1+.35*(1-CLB.land/.45),.9];
-  if(J.land)return['jump_land',.12,.5];
+  if(J.land)return['jump_land',.04+(.16-J.land),.5];
   return null;
 }
+// each clip's share eases to its weight over .12 s as it starts and back to 0 when it stops, a clip let go holding its last frame
 {const an0=charAnim;charAnim=function(st,dt){
-  const q=CLB.clips&&st===CHAR.list[PLAYER_I]&&clClip();
-  if(!q)return an0(st,dt);
-  const A=st.cla||(st.cla={});for(const n in CLB.clips)if(!A[n])A[n]=st.mx.clipAction(CLB.clips[n]);
-  const a=A[q[0]];a.play();a.setEffectiveTimeScale(0);a.time=q[1];a.setEffectiveWeight(q[2]/(1.001-q[2]));
-  try{an0(st,dt);}finally{a.setEffectiveWeight(0);}
+  if(!CLB.clips||st!==CHAR.list[PLAYER_I])return an0(st,dt);
+  const q=clClip(),A=st.cla||(st.cla={}),W=st.clw||(st.clw={}),r=dt/.12;let tot=0;
+  if(q&&!W[q[0]])W[q[0]]=0;
+  for(const n in W){const w=W[n]=n===(q&&q[0])?W[n]+clamp(q[2]-W[n],-r,r):Math.max(0,W[n]-r);if(w>0)tot+=w;else delete W[n];}
+  if(!tot)return an0(st,dt);
+  const k=1/(1.001-Math.min(1,tot));
+  for(const n in W){const a=A[n]||(A[n]=st.mx.clipAction(CLB.clips[n]));a.play();a.setEffectiveTimeScale(0);if(q&&n===q[0])a.time=q[1];a.setEffectiveWeight(W[n]*k);}
+  try{an0(st,dt);}finally{for(const n in W)A[n].setEffectiveWeight(0);}
 };}
