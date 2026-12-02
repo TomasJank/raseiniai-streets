@@ -191,8 +191,8 @@ function swPose(o,B,w){
   if(player.mode==='foot'&&SW.blend>0){look.y+=SW.blend*(SW.lv-.45-GY(player.x,player.z));moved=true;}
   if(inWater(c.x,c.z)){const y=swLevel(c.x,c.z)+.4;if(c.y<y){c.y=y;moved=true;}}
   if(moved)camera.lookAt(look);};}
-// no fighting in deep water: foes wait, the player cannot swing or dodge
-{const f0=fightStep;fightStep=function(p,dt){if(SW.swim&&p.mode==='fight'){p.mv=null;p.h=lerpAngle(p.h,Math.atan2(player.x-p.x,player.z-p.z),Math.min(1,dt*4));return[0,0];}return f0(p,dt);};}
+// no fighting in deep water: foes wait, the player cannot swing or dodge; foes wait on the bank while he wades a pond too
+{const f0=fightStep;fightStep=function(p,dt){if((SW.swim||inWater(player.x,player.z))&&p.mode==='fight'){p.mv=null;p.h=lerpAngle(p.h,Math.atan2(player.x-p.x,player.z-p.z),Math.min(1,dt*4));return[0,0];}return f0(p,dt);};}
 {const a0=attack;attack=function(k){if(SW.swim)return;return a0(k);};}
 {const d0=startDodge;startDodge=function(s){if(SW.swim)return;return d0(s);};}
 // police do not drive in after a swimmer and cannot arrest one

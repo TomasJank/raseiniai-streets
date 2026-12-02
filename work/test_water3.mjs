@@ -8,7 +8,7 @@ let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get cops(){return cops},get GY(){return GY},get scene(){return scene},
 get w3Foot(){return w3Foot},get TREES(){return TREES},get PARKED(){return PARKED},get WATER2(){return WATER2},get water2List(){return water2List},get waterMat(){return waterMat},
-inWater,get water3Depth(){return water3Depth},get walk(){return walk},get updateTraffic(){return updateTraffic},newCar,removeCop,pedTarget,KEY,pip,get SW(){return typeof SW!=='undefined'?SW:null},get w3D0(){return typeof w3D0!=='undefined'?w3D0:water3Depth}};`;
+inWater,water3At,get peds(){return peds},updatePeople,press,resetPed,startTalk,startTaxi,edgesNear,get fare(){return fare},get mission(){return mission},set mission(v){mission=v},get water3Depth(){return water3Depth},get walk(){return walk},get updateTraffic(){return updateTraffic},newCar,removeCop,pedTarget,KEY,pip,get SW(){return typeof SW!=='undefined'?SW:null},get w3D0(){return typeof w3D0!=='undefined'?w3D0:water3Depth}};`;
 fs.writeFileSync(dir+'_water3.html',h.replace(o,api+o));
 const g=JSON.parse(fs.readFileSync('/Users/tomasjankauskas/Desktop/Projects/raseiniai-streets/pipeline/geo/grpk.json','utf8'));
 const box={x:2806,z:2784};
@@ -73,6 +73,36 @@ await check('a car left in water by the player goes under and is removed later',
   const T=__t,W=T.world,c=T.newCar(m[0],m[1],0,0x24406e),n=W.cars.length;let under=false;
   for(let i=0;i<240;i++){T.updateTraffic(.05);if(c.sw&&c.sw.under)under=true;}c.sw.rt=241;T.updateTraffic(.05);
   return{ok:under&&!W.cars.includes(c)&&W.cars.length===n-1,under};},[named.find(q=>/Raseinių I /.test(q.name)).p]);
+// people beside a pond, moved by something other than their walking target: 7 walkers on the bank pavement and the horn, a punch,
+// a chat on the pavement point nearest the water; 8 s at 30 fps, nobody's spot in water on any frame
+await check('nobody on foot ends up in a pond: horn, punch and a chat beside ponds 200 and 261',([spots])=>{
+  const T=__t,P=T.player,W=T.world,iw=T.inWater,out={};let ok=true;
+  for(const [id,sx,sz] of spots)for(const how of['horn','punch','talk']){
+    for(const q of T.peds){q.mode='hide';q.lead=null;q.grp=null;q.hp=null;}T.fight.victims=[];T.fight.pDown=0;P.hp=5;P.mode='foot';P.car=null;P.speed=0;
+    let W0=null;for(let r=.25;r<20&&!W0;r+=.25)for(let a=0;a<64;a++){const x=sx+Math.cos(a*Math.PI/32)*r,z=sz+Math.sin(a*Math.PI/32)*r;if(T.water3At(x,z)){W0=[x,z,r];break;}}
+    const ux=(W0[0]-sx)/W0[2],uz=(W0[1]-sz)/W0[2];let best=null,bd=1e9;
+    for(const e of T.edgesNear(sx,sz)){const A=W.graph.get(e.a),B=W.graph.get(e.b),L=Math.hypot(B.x-A.x,B.z-A.z);
+      for(let t=0;t<=1;t+=Math.min(1,.5/L))for(const side of[-1,1]){const q=T.pedTarget({e,t,side,lane:0,avo:0}),d=Math.hypot(q[0]-sx,q[1]-sz);if(d<bd){bd=d;best={e,t,side,L};}}}
+    const free=()=>T.peds.find(q=>q.mode==='hide'&&!q.mine),mem=[];
+    for(let i=-3;i<=3;i++){const q=free();T.resetPed(q);Object.assign(q,{e:best.e,t:Math.max(0,Math.min(1,best.t+i*2.5/best.L)),side:best.side,dir:i&1?1:-1,mode:'walk',hp:null,ko:0,mine:1});
+      const v=T.pedTarget(q);q.x=q.sx=v[0];q.z=q.sz=v[1];mem.push(q);}
+    const step=n=>{for(let i=0;i<n;i++){T.updatePeople(1/30);for(const q of T.peds)if(q.mode!=='hide'&&iw(q.x,q.z))bad.push([q.mode,+q.x.toFixed(2),+q.z.toFixed(2)]);}},bad=[];
+    let did;
+    if(how==='horn'){P.x=sx-ux*5;P.z=sz-uz*5;P.h=Math.atan2(ux,uz);step(15);T.KEY.KeyQ=true;step(1);T.KEY.KeyQ=false;did=mem.filter(q=>q.mode==='flee').length;step(224);}
+    else if(how==='punch'){P.x=sx-ux*2.2;P.z=sz-uz*2.2;P.h=Math.atan2(ux,uz);const v=free();T.resetPed(v);
+      Object.assign(v,{x:P.x+ux*.9,z:P.z+uz*.9,h:P.h+Math.PI,mode:'idle',timer:999,hp:null,ko:0,mine:1,seen:1e9});v.sx=v.x;v.sz=v.z;step(2);T.press('KeyX');step(1);did=v.mode;step(237);}
+    else{P.x=sx-ux*12;P.z=sz-uz*12;const m=mem.slice(0,3);for(const q of mem.slice(3))q.mode='hide';T.startTalk(m,sx,sz);did=m.filter(q=>iw(q.tx,q.tz)).length;bad.push(...Array(did).fill('spot'));step(240);}
+    for(const q of T.peds)q.mine=0;
+    out[id+'_'+how]={provoked:did,wetFrames:bad.length,first:bad[0]};if(bad.length||how==='horn'&&!did||how==='punch'&&did==='idle')ok=false;}
+  for(const q of T.peds)q.mode='hide';
+  return{ok,...out};},[[['pond200',182.15,-1457.46],['pond261',657.98,125.62]]]);
+await check('no taxi fare waits in a pond: every kerb spot startTaxi could pick in water is fed to it first',()=>{
+  const T=__t,W=T.world,G=W.graph,P=T.player,E=W.edges.filter(e=>e.cls<=1),R=Math.random,wet=[];
+  E.forEach((e,i)=>{const A=G.get(e.a),B=G.get(e.b);if(!A||!B)return;const dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz);if(L<12)return;
+    const mx=(A.x+B.x)/2,mz=(A.z+B.z)/2,off=e.w/2+1.6;for(const s of[1,-1])if(T.inWater(mx-dz/L*off*s,mz+dx/L*off*s))wet.push([i,s,mx,mz]);});
+  const got=[];for(const [i,s,mx,mz] of wet){P.x=mx+300;P.z=mz;const q=[(i+.5)/E.length,s>0?.25:.75];Math.random=()=>q.length?q.shift():R();
+    try{T.startTaxi();}finally{Math.random=R;}const f=T.fare;got.push(f&&T.inWater(f.x,f.z)?[+f.x.toFixed(1),+f.z.toFixed(1)]:0);}
+  T.mission=null;const inW=got.filter(Boolean);return{ok:wet.length>0&&!inW.length,candidates:wet.length,fareInWater:inW};});
 await check('no console errors',()=>({ok:true}));
 if(errs.length){console.log('FAIL console errors',errs.slice(0,4));fails++;}
 await b.close();fs.unlinkSync(dir+'_water3.html');console.log(fails?'FAILED '+fails:'PASS');process.exit(fails?1:0);
