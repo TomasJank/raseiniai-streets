@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get CHAR(){return CHAR},THREE,GY,get CARS4(){return CARS4},get doorsFit(){return doorsFit},newCar,syncCar,worldGroup,get MH(){return MH},get CE(){return CE},get drv(){return drv},
-get KEY(){return KEY},get DOORS(){return typeof DOORS!=='undefined'?DOORS:null},set tod(v){tod=v},PLAYER_I,updatePeople,get pedMesh(){return pedMesh},enterExit,resetToRoad,renderer,scene,camera,susOf,ceAt,ceLoc,walk,
+get KEY(){return KEY},get PLAYER_LOOK(){return PLAYER_LOOK},get DOORS(){return typeof DOORS!=='undefined'?DOORS:null},set tod(v){tod=v},PLAYER_I,updatePeople,get pedMesh(){return pedMesh},enterExit,resetToRoad,renderer,scene,camera,susOf,ceAt,ceLoc,walk,
 // the figure in the car's frame and whether it is inside the body's footprint (the car's own box, 5 cm in)
 fig(c){const f=(CE.ph==='in'||CE.ph==='out')&&CE.fig||player,[a,b]=ceLoc(c,f.x,f.z),M=c.g.userData.car2.M;return[a,b,Math.abs(a)<M.dims[1]/2-.05&&Math.abs(b)<M.dims[0]/2-.05];},
 steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(player.car,dt);else walk(dt);updateTraffic(dt);updatePeople(dt);if(each&&each(i))return i+1;}return n;},
@@ -160,24 +160,27 @@ await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
     P.car=window.MYCAR;const i=T.world.cars.indexOf(n);if(i>=0)T.world.cars.splice(i,1);T.worldGroup.remove(n.g);}
   T.home();return{ok:!bad.length,bad,rows};});
 
-await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[];
+// the head top 1 cm under the roof whenever the head is over it (to 5 cm outside its edge; there beside the door's header only), the
+// whole way in and out, every model, from both sides, with both bodies
+await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
   const roofer=F=>{const g=F.hi?F.hi.paint:F.paint,V=g.attributes.position.array,I=g.index.array,tr=[];
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,m=Math.max(V[a+1],V[b+1],V[c+1]);if(m>1)tr.push([V[a],V[a+2],V[a+1],V[b],V[b+2],V[b+1],V[c],V[c+2],V[c+1]]);}
     return(x,z)=>{let y=-1;for(const q of tr){const d=(q[4]-q[7])*(q[0]-q[6])+(q[6]-q[3])*(q[1]-q[7]);if(Math.abs(d)<1e-9)continue;
       const l1=((q[4]-q[7])*(x-q[6])+(q[6]-q[3])*(z-q[7]))/d,l2=((q[7]-q[1])*(x-q[6])+(q[0]-q[6])*(z-q[7]))/d,l3=1-l1-l2;
       if(l1>=0&&l2>=0&&l3>=0)y=Math.max(y,l1*q[2]+l2*q[5]+l3*q[8]);}return y;};};
   const head=new T.THREE.Vector3();
+  try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const roof=roofer(F);let worst=-9,at='';
     for(const side of[1,-1]){
       T.home();T.enterExit();const m0=window.MYCAR;const c=T.newCar(m0.x,m0.z,m0.h,0x8d9196,F);c.speed=0;T.syncCar(c);m0.x-=Math.sin(m0.h)*30;m0.z-=Math.cos(m0.h)*30;T.syncCar(m0);
       const[x,z]=T.ceAt(c,side*2.6,.3);P.x=x;P.z=z;P.h=c.h;T.steps(3);
       const probe=tag=>{const e=T.MH.on[T.PLAYER_I],f=T.CE.fig;if(e&&f&&(T.CE.ph==='in'||T.CE.ph==='out')){const b=e.bone.Head||e.bone.head;b.getWorldPosition(head);
-        const bx=T.doorsFit(c).box,wt=bx.wt,[a,bb]=T.ceLoc(c,head.x,head.z),r=Math.abs(a)<wt+.45&&(Math.abs(a)<wt-.05||bb<bx.zT+.1&&bb>Math.min(bx.zB,bx.zBt)-.1)?roof(Math.sign(a)*Math.min(Math.abs(a),wt-.05),bb):-1;if(r>0){const o=head.y+.15-(c.g.position.y+r);if(o>worst){worst=o;at=side+tag+':'+T.CE.t.toFixed(2)+' a'+a.toFixed(2)+' b'+bb.toFixed(2)+' r'+r.toFixed(2)+' wt'+wt.toFixed(2)+' zT'+bx.zT.toFixed(2)+' zB'+bx.zB.toFixed(2);}}}};
+        const bx=T.doorsFit(c).box,wt=bx.wt,[a,bb]=T.ceLoc(c,head.x,head.z),r=Math.abs(a)<wt+.05&&(Math.abs(a)<wt-.05||bb<bx.zT+.1&&bb>Math.min(bx.zB,bx.zBt)-.1)?roof(Math.sign(a)*Math.min(Math.abs(a),wt-.05),bb):-1;if(r>0){const o=head.y+.15-(c.g.position.y+r);if(o>worst){worst=o;at=side+tag+':'+T.CE.t.toFixed(2)+' a'+a.toFixed(2)+' b'+bb.toFixed(2)+' r'+r.toFixed(2)+' wt'+wt.toFixed(2)+' zT'+bx.zT.toFixed(2)+' zB'+bx.zB.toFixed(2);}}}};
       T.tap('KeyE');T.steps(300,.016,()=>{probe('in');return P.mode==='car';});
       T.steps(10);c.speed=0;T.tap('KeyE');T.steps(300,.016,()=>{probe('out');return!T.CE.ph;});
       T.steps(10);T.enterExit();m0.x+=Math.sin(m0.h)*30;m0.z+=Math.cos(m0.h)*30;T.syncCar(m0);const k=T.world.cars.indexOf(c);if(k>=0)T.world.cars.splice(k,1);T.worldGroup.remove(c.g);}
-    rows[F.key]=[+worst.toFixed(3),at];if(!(worst<-.01&&worst>-9))bad.push(F.key);}
-  T.home();return{ok:!bad.length,bad,rows};});
+    rows[sex+' '+F.key]=[+worst.toFixed(3),at];if(!(worst<-.01&&worst>-9))bad.push(sex+' '+F.key);}}}
+  finally{T.MH.player=mh0;T.PLAYER_LOOK.male=look;}T.home();T.steps(10);return{ok:!bad.length,bad,rows};});
 
 // B1-B3: at the wheel of every model, with each body the player can have: hips on the cushion (lowest hip vertex within 3 cm of the
 // cabin under the hip joints), no foot vertex over 2 cm under the footwell's floor, palm centres within 1.5 cm of the rim's surface at
@@ -232,6 +235,29 @@ await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
       if(!seated||P.mode!=='foot')bad.push(k+s);T.drop(n);}
     if(Object.values(r).some(q=>q[0]>20||q[1]>0))bad.push(k);}
   T.home();return{ok:!bad.length,bad,rows};});
+
+// in and out stepped frame by frame on a spread of models with both bodies (the driver's door, the passenger's on the Audi): no
+// one-frame move in the car's frame of the hips, head, a hand or a foot over its limit (the step's spin and the leg swing are the
+// fastest real moves); and E at speed: the driver stays drawn while the car brakes
+const CE_JUMP={hips:.16,head:.15,hand:.27,foot:.37};
+await check('noJumpInOut',lim=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
+  const pts=()=>{const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],B=e&&e.st===st?e.bone:st.bone;return B;};
+  try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
+    for(const[k,side]of[['audi80',1],['audi80',-1],['w124',1],['sprinter',1],['punto1',1],['zafira_a',1],['sedan79',1],['v70',1]]){
+      const n=T.seatIn(T.CARS4.models[k]);T.enterExit();const[x,z]=T.ceAt(n,side*1.6,-.9);P.x=x;P.z=z;P.h=Math.atan2(n.x-x,n.z-z);T.steps(3);
+      const m={hips:0,head:0,hand:0,foot:0},at={};let last=null;
+      const rec=tag=>{const B=pts(),g=b=>T.loc(n,b),cur={hips:g(B.thigh_l).add(g(B.thigh_r)).multiplyScalar(.5),head:g(B.Head||B.head),hand:[g(B.hand_l),g(B.hand_r)],foot:[g(B.foot_l),g(B.foot_r)]};
+        if(last)for(const q in m){const d=Array.isArray(cur[q])?Math.max(cur[q][0].distanceTo(last[q][0]),cur[q][1].distanceTo(last[q][1])):cur[q].distanceTo(last[q]);if(d>m[q]){m[q]=d;at[q]=tag+(T.CE.ph||P.mode)+':'+(T.CE.t||0).toFixed(2);}}
+        last=cur;};
+      T.tap('KeyE');T.steps(300,.016,()=>{rec('in ');return P.mode==='car'&&!T.CE.ph;});T.steps(15,.016,()=>{rec('in ');});
+      n.speed=0;T.tap('KeyE');T.steps(300,.016,()=>{rec('out ');return!T.CE.ph;});T.steps(15,.016,()=>{rec('out ');});
+      const r=rows[sex+' '+k+(side<0?' pass':'')]={};for(const q in m){r[q]=+(m[q]*100).toFixed(1);if(m[q]>lim[q]){r[q]+=' '+at[q];bad.push(sex+' '+k+side+' '+q);}}
+      T.drop(n);}
+    // E while rolling: braking, then out
+    const n=T.seatIn(T.CARS4.models.audi80);n.speed=8;T.tap('KeyE');let stop=0,hid=0;
+    T.steps(200,.016,()=>{if(T.CE.ph==='stop'){stop++;const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I];if(!(e&&e.st===st&&e.o.visible&&e.o.parent))hid++;}return P.mode==='foot';});
+    rows[sex+' stop']={frames:stop,hidden:hid};if(!stop||hid)bad.push(sex+' stop');T.drop(n);}}
+  finally{T.MH.player=mh0;T.PLAYER_LOOK.male=look;}T.home();T.steps(10);return{ok:!bad.length,bad,rows};},CE_JUMP);
 
 await check('noPageErrors',e=>({ok:!e.length,errs:e.slice(0,3)}),errs);
 await b.close();

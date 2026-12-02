@@ -39,8 +39,8 @@ function ceRoute(c,K){const P=ceLoc(c,player.x,player.z),a=K.G.w/2+.2,b=K.G.L/2+
   for(const o of[[K.Q],...C.flatMap((k,i)=>[[k,K.Q],[k,C[(i+1)%4],K.Q],[k,C[(i+3)%4],K.Q]])]){let p=P,l=0;
     for(const q of o){if(hit(p,q)){l=1e9;break;}l+=Math.hypot(q[0]-p[0],q[1]-p[1]);p=q;}if(l<bl){bl=l;best=o;}}
   return best.slice();}
-// the roof over a point of the car's frame, from the body triangles above 1 m (cached per model, per 5 cm cell); a head beside the
-// car meets the roof edge only under the door's header (between its rear edge and the front of the window), none outside the cabin (a metre behind the door's rear edge to its front edge)
+// the roof over a point of the car's frame, from the body triangles above 1 m (cached per model, per 5 cm cell); beside the car its
+// edge's, none outside the cabin (a metre behind the door's rear edge to its front edge)
 const CE_ROOF=new WeakMap();
 function ceCeil(c,a,b,G){const wt=G.wt;
   const F=c.g.userData.car2;if(!F)return 9;
@@ -50,14 +50,16 @@ function ceCeil(c,a,b,G){const wt=G.wt;
       tr.push(p.flatMap((i,k)=>[V[i],V[i+2],y[k]]));
 }
     R={tr,H,m:new Map()};CE_ROOF.set(F,R);}
-  if(b<G.zB-1||b>G.zF+.1||Math.abs(a)>wt-.05&&(b>G.zT+.1||b<G.zB-.1))return 9;
-  const x=Math.sign(a)*Math.min(Math.abs(a),wt-.05),key=Math.round(x*20)*1000+Math.round(b*20);let y=R.m.get(key);
-  if(y===undefined){y=R.H;let m=-1;
-    for(const q of R.tr){const d=(q[4]-q[7])*(q[0]-q[6])+(q[6]-q[3])*(q[1]-q[7]);if(Math.abs(d)<1e-9)continue;
-      const l1=((q[4]-q[7])*(x-q[6])+(q[6]-q[3])*(b-q[7]))/d,l2=((q[7]-q[1])*(x-q[6])+(q[0]-q[6])*(b-q[7]))/d,l3=1-l1-l2;
-      if(l1>=0&&l2>=0&&l3>=0)m=Math.max(m,l1*q[2]+l2*q[5]+l3*q[8]);}
-    if(m>0)y=m;R.m.set(key,y);}
-  return y;
+  if(b<G.zB-1||b>G.zF+.1)return 9;
+  const x=Math.sign(a)*Math.min(Math.abs(a),wt-.05),i=Math.floor(x*20),j=Math.floor(b*20),u=x*20-i,v=b*20-j,at=(i,j)=>{const key=i*1000+j;let y=R.m.get(key);
+    if(y===undefined){y=R.H;let m=-1;const x=i/20,b=j/20;
+      for(const q of R.tr){const d=(q[4]-q[7])*(q[0]-q[6])+(q[6]-q[3])*(q[1]-q[7]);if(Math.abs(d)<1e-9)continue;
+        const l1=((q[4]-q[7])*(x-q[6])+(q[6]-q[3])*(b-q[7]))/d,l2=((q[7]-q[1])*(x-q[6])+(q[0]-q[6])*(b-q[7]))/d,l3=1-l1-l2;
+        if(l1>=0&&l2>=0&&l3>=0)m=Math.max(m,l1*q[2]+l2*q[5]+l3*q[8]);}
+      if(m>0)y=m;R.m.set(key,y);}
+    return y;};
+  // (between the cells' corners: read in steps, a slope under the head moved it by the step)
+  return(at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v;
 }
 function ceSit(c){
   CE.ph=null;CE.fig=null;CE.dopen=false;if(CE.coast===c)CE.coast=null;
@@ -110,12 +112,16 @@ function ceStep(dt){
   // he steps into the opening, or swings his legs out, only once the door is 85% open
   const t0=inn?CE.r:CE.k.s<0?CE_X:0,w=Dd&&CE.t>=t0&&CE.t<t0+.05&&(CE.hold+=dt)<.5&&Dd[CE.k.s].a<.85*DOOR_OPEN,T=CE.t+=w?0:dt,f=inn?ceInAt(T):ceOutAt(T);
   if(!f){if(inn)return ceSit(c);const F=CE.fig;CE.ph=null;CE.fig=null;CE.dopen=false;CE.dhold=true;
-    if(F){P.x=F.x;P.z=F.z;P.h=F.h;}P.speed=P.gait=0;return;}
-  const[x,z]=ceAt(c,...f.p),h=c.h+f.h,F=CE.fig,u=ceE(T/CE.tot);
-  CE.fig={x,z,h,a:f.h,p:f.p,lift:f.lift||0,g:f.g||0,sit:f.sit||0,tuck:f.tuck||0,ph:F?F.ph+Math.hypot(x-F.x,z-F.z)*2.2:P.walk};
+    // (standing, with the gait he stepped out with dying away: walk0_)
+    if(F){P.x=F.x;P.z=F.z;P.h=F.h;P.walk=F.ph;}P.speed=0;P.gait=CE.gt=F?F.g:0;return;}
+  const[x,z]=ceAt(c,...f.p),h=c.h+f.h,F=CE.fig,u=ceE(T/CE.tot),v=F&&dt>0?Math.hypot(x-F.x,z-F.z)/dt:0;
+  // the gait as on foot for the speed he moves at: no stride frozen as he slows to a stop, none walking in place
+  CE.fig={x,z,h,a:f.h,p:f.p,lift:f.lift||0,g:Math.min(f.g||0,F?.5*v/3.3:P.gait||0),sit:f.sit||0,tuck:f.tuck||0,ph:F?F.ph+Math.hypot(x-F.x,z-F.z)*2.2:P.walk};
   const[ex,ez]=inn?[c.x,c.z]:ceAt(c,...CE.k.E),K=CE.k,eh=inn?c.h:c.h+Math.atan2(K.E[0]-K.O[0],K.E[1]-K.O[1]),[sx,sz,sh]=inn?CE.cam:[c.x,c.z,c.h];
   P.x=sx+(ex-sx)*u;P.z=sz+(ez-sz)*u;P.h=lerpAngle(sh,eh,u);
-  P.speed=P.gait=CE.v=CE.vv=CE.w=CE.wv=0;personMesh.position.set(x,GY(x,z)+CE.fig.lift,z);personMesh.rotation.y=h;
+  // (the walk's bob and lean die away)
+  CE.bob=(CE.bob||0)*Math.exp(-10*dt);
+  P.speed=P.gait=CE.v=CE.vv=CE.w=CE.wv=0;personMesh.position.set(x,GY(x,z)+CE.fig.lift+CE.bob,z);personMesh.rotation.y=h;
 }
 function ceBail(c){
   const v=c.speed;c.speed=0;enterExit();c.speed=v;if(player.mode!=='foot')return;
@@ -173,12 +179,13 @@ function ceCollide(){
 // on foot: speed and turn rate follow the keys through springs (walk 90% in ~.38 s, a sprint start overshoots), the body leans into turns
 {const w0=walk0_;
   walk0_=function(dt){
-    const P=player;CE.roll=0;
+    const P=player,r0=CE.roll;CE.roll=0;
     if(CE.ph==='stop'||CE.ph&&CE.ph!=='bail'&&(P.mode!=='foot'||!world.cars.includes(CE.c)||fight.pDown>0||fight.pStag>0)){CE.ph=null;CE.fig=null;CE.dopen=false;}
     if(CE.ph==='bail'){
       if(fight.pDown>0){w0(dt);const k=Math.exp(-2.5*dt);if(!nudge(P,CE.vx*dt,CE.vz*dt))CE.vx=CE.vz=0;CE.vx*=k;CE.vz*=k;ceCollide();return;}
       P.hp=CE.hp;fight.hurtT=pedClock;CE.ph=null;}
-    if(CE.ph==='in'||CE.ph==='out')return ceStep(dt);
+    // (the lean into the turn the walk to the door ended with dies away)
+    if(CE.ph==='in'||CE.ph==='out'){CE.roll=Math.abs(r0)>.002?r0*Math.exp(-10*dt):0;return ceStep(dt);}
     const x0=P.x,z0=P.z,h0=P.h,k0=P.walk;
     // the take-off push reaches the held speed: jump.js reads player.speed when the crouch ends
     if(JUMP.pre>0&&CE.ph!=='walk'){const s=ceKeys()[0];if(Math.abs(s)>Math.abs(P.speed))P.speed=s;}
@@ -188,9 +195,9 @@ function ceCollide(){
     if(CE.ph==='walk'){
       const c=CE.c,last=CE.path.length<2,[dx,dz]=ceAt(c,...CE.path[0]),ex=dx-x0,ez=dz-z0,d=Math.hypot(ex,ez),err=wrapA(Math.atan2(ex,ez)-h0);
       CE.t+=dt;if(d<CE.best-.1){CE.best=d;CE.bt=CE.t;}
-      if(last&&d<.3){P.x=x0;P.z=z0;P.h=h0;ceInStart();return;}
+      if(last&&d<.3){P.x=x0;P.z=z0;P.h=h0;CE.roll=r0;ceInStart();return;}
       if(!last&&d<.5){CE.path.shift();CE.best=1e9;CE.bt=CE.t;}
-      if(CE.t-CE.bt>.8||CE.t>8){P.x=x0;P.z=z0;P.h=h0;ceInStart();return;}
+      if(CE.t-CE.bt>.8||CE.t>8){P.x=x0;P.z=z0;P.h=h0;CE.roll=r0;ceInStart();return;}
       ts=(down('ShiftLeft','ShiftRight')?6:4)*(last?clamp(d/.8,.3,1):1)*(Math.abs(err)<1?1:Math.abs(err)<1.6?.3:0);tw=clamp(err*8,-8,8);
     }else{
       [ts,tw]=ceKeys();
@@ -199,7 +206,8 @@ function ceCollide(){
     ceSpr('v',ts,surge?9:10.2,surge?.3:1,dt);ceSpr('w',tw,11,1,dt);
     P.h=h0+CE.w*dt;P.speed=CE.v;P.x=x0+Math.sin(P.h)*CE.v*dt;P.z=z0+Math.cos(P.h)*CE.v*dt;ceCollide();
     const a=Math.abs(CE.v);P.walk=k0+a*dt*2.2;P.gait=a<.05?0:a<=3.3?.5*a/3.3:Math.min(1,.5+.4*(a-3.3)/3.7);
-    personMesh.position.set(P.x,GY(P.x,P.z)+Math.abs(Math.sin(P.walk))*.05*(a>.3?1:0),P.z);personMesh.rotation.y=P.h;
+    if(CE.gt){P.gait=Math.max(P.gait,CE.gt);CE.gt=CE.gt>.005?CE.gt*Math.exp(-8*dt):0;}
+    CE.bob=Math.abs(Math.sin(P.walk))*.05*(a>.3?1:0);personMesh.position.set(P.x,GY(P.x,P.z)+CE.bob,P.z);personMesh.rotation.y=P.h;
     CE.roll=clamp(-.01*CE.w*CE.v,-.3,.3);
   };}
 // the figure the sequences pose, or the player at the wheel while he drives
@@ -215,7 +223,7 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
   for(let o=b.parent;;o=b){if(o!==c.g){o.updateMatrix();o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix);o.matrixWorldNeedsUpdate=true;}if(o===b)break;}
   return b;}
 {const h0=hidePed,_p=new THREE.Vector3();hidePed=function(i){const c=player.car,F=c&&c.g&&c.g.userData.car2;
-  if(i!==PLAYER_I||player.mode!=='car'||!F||!F.cars4||CE.ph||camMode===1||!CHAR.ready){if(i===PLAYER_I)CE.drv=null;return h0(i);}
+  if(i!==PLAYER_I||player.mode!=='car'||!F||!F.cars4||CE.ph&&CE.ph!=='stop'||camMode===1||!CHAR.ready){if(i===PLAYER_I)CE.drv=null;return h0(i);}
   const b=ceBodyM(c),dd=b.userData.doors;let R=CE.dr;
   if(!R||R.c!==c||R.dd!==dd){const G=typeof DOORS!=='undefined'&&DOORS.geom?DOORS.geom(c):ceGeom0(c),Z=ceSeat(c,G),W=Z.wheel;
     R=CE.dr={c,b,dd,G,Z,p:[Z.seat.x,Z.seat.z],a:0,x:0,z:0,h:0,lift:clamp(G.H*.32-.45,0,.45),g:0,sit:2,tuck:1,ph:0,
@@ -274,43 +282,43 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
     if(U.ceF0&&U.ceCurl){for(const[b,q]of U.ceF0)b.quaternion.copy(q);U.ceCurl=false;}
     if(CE.roll){o.rotation.z=CE.roll;o.updateMatrixWorld(true);}
     const F=ceFig();
-    if(!F)return;
-    const c=F.c||CE.c,K=F===CE.drv?F:CE.k,Z=K.Z,b=F===CE.drv?F.b:ceBodyM(c),M=b.matrixWorld,w=F===CE.drv?1:F.tuck;
+    if(!F){U.ceDk=U.ceGw=null;return;}
+    const c=F.c||CE.c,K=F===CE.drv?F:CE.k,Z=K.Z,b=F===CE.drv?F.b:ceBodyM(c),M=b.matrixWorld,w=F===CE.drv?1:F.tuck,R=CE.dr&&CE.dr.c===c?CE.dr:null,
+      dt=clamp(pedClock-(U.ceClk??pedClock),0,.1);U.ceClk=pedClock;
     // hips over the seat point (the figure's place on the way in and out), the lowest hip vertex on the cushion
     if(w>0&&B.thigh_l&&B.thigh_r){
       const H=_ca.setFromMatrixPosition(B.thigh_l.matrixWorld).add(_cb.setFromMatrixPosition(B.thigh_r.matrixWorld)).multiplyScalar(.5);
       // turned with the body about the figure's origin (worked out, so the skeleton is updated once)
       if(F===CE.drv){b.getWorldQuaternion(_tq);H.sub(o.position).applyQuaternion(_tq2.copy(o.quaternion).invert().premultiply(_tq)).add(o.position);o.quaternion.copy(_tq);}
-      const R=CE.dr&&CE.dr.c===c?CE.dr:null;
       o.position.addScaledVector(_cc.set(F.p[0],(R&&R.cy||Z.seat.y)+(U.ceHp??.1),F.p[1]).applyMatrix4(M).sub(H),w);o.updateMatrixWorld(true);}
     // in the seat with the legs in (at the wheel, and swinging in or out) the trunk leans back 17 degrees from upright (the seated
-    // clip leans forward), the neck brings the face back level
-    const st2=F===CE.drv||F.sit&&F.tuck>=1;
-    if(st2&&B.spine_01&&B.neck_01){const v=_ca.setFromMatrixPosition(B.neck_01.matrixWorld).sub(_cb.setFromMatrixPosition(B.spine_01.matrixWorld)),
+    // clip leans forward), the neck brings the face back level: rw, in as the legs swing in and out as they swing out
+    const rw=F.sit?clamp(1-Math.abs(F.a)/(Math.PI/2+CE_BACK),0,1):0;
+    if(rw>0&&B.spine_01&&B.neck_01){const v=_ca.setFromMatrixPosition(B.neck_01.matrixWorld).sub(_cb.setFromMatrixPosition(B.spine_01.matrixWorld)),
         d=-.3-Math.atan2(v.x*Math.sin(F.h)+v.z*Math.cos(F.h),v.y),ax=_cc.set(Math.cos(F.h),0,-Math.sin(F.h));
-      mhTurn(B.spine_01,_tq.setFromAxisAngle(ax,d),1);mhTurn(B.neck_01,_tq.setFromAxisAngle(ax,-d*.6),1);}
+      mhTurn(B.spine_01,_tq.setFromAxisAngle(ax,d),rw);mhTurn(B.neck_01,_tq.setFromAxisAngle(ax,-d*.6),rw);}
     if(B.Head||B.head){
-      // duck under the roof: sit lower (in the seat 2.5 cm at most), then bend the spine and neck forward until the top of the head clears it
-      // (from the moment he is within 45 cm of the roof edge, fading out over the 30 cm before); in the seat 3 cm under the headliner
-      // (its underside is 5 cm under the shell's top)
+      // duck under the roof while the head is over it (from 15 cm outside its edge, in full from 5 cm): in the seat sit lower first (2.5 cm
+      // at most), then bend the spine and neck forward until the top of the head clears it; in the seat 3 cm under the headliner (its
+      // underside is 5 cm under the shell's top). Kept on the body and eased (slower out of the duck than into it), so no change of
+      // phase or zone snaps the head
       let dy=0;const G=F.G||CE.k.G,wt=G.wt,hd=B.Head||B.head,ax=_ca.set(Math.cos(F.h),0,-Math.sin(F.h)),over=()=>{
         hd.getWorldPosition(_cb);_cb.y-=dy;const dx=_cb.x-c.x,dz=_cb.z-c.z,sh=Math.sin(c.h),ch=Math.cos(c.h),a=dx*ch-dz*sh,bb=dx*sh+dz*ch;
-        return(_cb.y+(U.ceHt??.18)-c.g.position.y-ceCeil(c,a,bb,G)+(st2?.09:.05))*clamp((wt+.75-Math.abs(a))/.3,0,1);};
-      let ex=over(),tot=0;F.sink=0;
-      if(ex>.005&&F.sit){dy=Math.min(ex,st2?.025:.2);ex=over();}
-      else if(ex>.005){
-        // standing: bend the knees (thigh forward t, shin back 2t keeps the foot where it is and lowers the hips by .84(1-cos t))
-        dy=Math.min(ex,.4);const t=Math.acos(1-dy/.84);
-        for(const[n,a]of[['thigh_l',-t],['thigh_r',-t],['calf_l',2*t],['calf_r',2*t]])if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,a),1);
-        ex=over();}
-      const mx=st2?.3:1.6;
+        return(_cb.y+(U.ceHt??.18)-c.g.position.y-ceCeil(c,a,bb,G)+.05+.04*rw)*clamp((wt+.15-Math.abs(a))/.1,0,1);};
+      let ex=over(),tot=0;
+      if(ex>.005&&rw>0){dy=Math.min(ex,.025*rw);ex=over();}
+      const mx=1.6-1.3*rw;
       for(let k=0;k<12&&ex>.005&&tot<mx;k++){
         const th=Math.min(Math.acos(clamp(1-ex/.85,-1,1)),(mx-tot));tot+=th;
         for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,th*f),1);
         ex=over();}
       // in the seat, what the roof still lacks he sinks into the cushion (a built seat too high for him; bent further he lay on the wheel)
-      if(ex>.005&&st2){dy+=ex;F.sink=ex;}
-      if(dy){o.position.y-=dy;o.updateMatrixWorld(true);}
+      F.sink=ex>.005&&F.sit?ex:0;dy+=F.sink;
+      // (a new car or a figure that was not there: at once)
+      let D=U.ceDk;if(!D||D.c!==c)D=U.ceDk={c,b:tot,y:dy};
+      D.b+=clamp(tot-D.b,-4*dt,12*dt);D.y+=clamp(dy-D.y,-.6*dt,2*dt);
+      if(D.b!==tot)for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,(D.b-tot)*f),1);
+      if(D.y){o.position.y-=D.y;o.updateMatrixWorld(true);}
     }
     // legs: each foot on the floor ahead of its hip (the right one 5 cm further, on the throttle; drawn in while he faces sideways, so
     // they swing through the opening and not the door), knee up and forward, toes a little up
@@ -320,45 +328,53 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
         pole=_cj.set(fs,1,fc).transformDirection(M),sole=_ck.set(fs*.94,-.34,fc*.94).transformDirection(M);
       for(const[r,sx]of CE_SIDE){const t=B['thigh'+r],k=B['calf'+r],f=B['foot'+r],g=B['ball'+r];if(!t||!k||!f)continue;
         const d=(R+(sx<0?.05:0))*fc*fc+.3*fs*fs,T=_cl.set(H.x+fs*d+fc*sx*.11,Z.floor+(U.ceSole??.08),Math.min(H.z+fc*d-fs*sx*.11,Z.footZ));
-        // and 15 cm behind the door, open or shut, along its length (the toes further when they point at it)
-        if(dd){const ds=F===CE.drv?1:CE.k.s,a=dd[ds].a,ux=Math.sin(a),uz=-Math.cos(a),qx=ds*T.x-dd.hx,qz=T.z-dd.box.zF,q=qx*ux+qz*uz,e=.15+.25*Math.max(0,ds*fs*Math.cos(a)+fc*ux)+qx*Math.cos(a)+qz*ux;
-          if(q>-.1&&q<dd.L+.1&&e>0){T.x-=ds*e*Math.cos(a);T.z-=e*ux;}
+        // and 15 cm behind the door, open or shut, along its length (the toes further when they point at it), less over the last 15 cm
+        // at its free end; at the hinge end the push fades as the foot comes 30 cm inboard of the hinge, so it does not switch off as
+        // the foot swings round it into the footwell
+        if(dd){const ds=F===CE.drv?1:CE.k.s,a=dd[ds].a,ux=Math.sin(a),uz=-Math.cos(a),qx=ds*T.x-dd.hx,qz=T.z-dd.box.zF,q=qx*ux+qz*uz,
+            e=(.15+.25*Math.max(0,ds*fs*Math.cos(a)+fc*ux)+qx*Math.cos(a)+qz*ux)*clamp((qx+.3)/.3,0,1)*clamp((dd.L+.1-q)/.15,0,1);
+          if(e>0){T.x-=ds*e*Math.cos(a);T.z-=e*ux;}
           // and 10 cm inside the shell's side at the heel and the toes (the wheel arch narrows the footwell)
           const fh=dd.S.field.hx,w=Math.min(fh(T.z,T.y)??9,fh(T.z+fc*.15,T.y)??9);if(w<9&&Math.abs(T.x)<w&&Math.abs(T.x)>w-.1)T.x=Math.sign(T.x)*(w-.1);}
         ik(t,k,f,T.applyMatrix4(M),pole,F.tuck);if(g)mhAim(f,g,sole,F.tuck);}}
     // at the wheel: palms on the rim at ten to two, turning with it (the hands stop following at 1.1 rad rather than cross the
-    // forearms), elbows down and out, fingers round the rim; the head turns a little with the steering
-    if(F===CE.drv){const W=Z.wheel,Mw=_cw.multiplyMatrices(M,F.W0),dd=F.b.userData.doors,
+    // forearms), elbows down and out, fingers round the rim; the head turns a little with the steering. Taken up over .2 s once he
+    // sits, let go over .2 s from E on the way out (while the door opens) and before he has turned 70 degrees from the wheel
+    const gl=U.ceGw=F===CE.drv?Math.min(1,U.ceGw==null?1:U.ceGw+dt/.2):CE.ph==='out'?Math.max(0,(U.ceGw??0)-dt/.2):0,
+      gw=Math.min(ceE(gl),CE.ph==='out'?1-ceE(Math.abs(F.a)/1.2):1);
+    if(gw>0&&R){const W=R.Z.wheel,Mw=_cw.multiplyMatrices(M,R.W0),dd=b.userData.doors,
         wa=dd&&dd.wa!=null?dd.wa:-clamp(c.steer||0,-1,1)*(typeof DOORS!=='undefined'&&DOORS.wheelTurn||1.3),th=clamp(wa,-1.1,1.1);
       if(B.index_01_l&&!U.ceF0)U.ceF0=CE_FB.filter(n=>B[n]).map(n=>[B[n],B[n].quaternion.clone()]);
       // the wrist targets first: a rim beyond his reach (a far wheel, a hand at full lock) brings the shoulders forward
       // (again until in reach: the shoulder does not move straight at a hand up at full lock)
-      for(let k=0,tot=0,lean;k<4;k++){lean=0;
+      let tot=0;for(let k=0,lean;k<4;k++){lean=0;
       for(const[r,sx,i]of CE_SIDE){const u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r],mi=B['middle_01'+r];if(!u||!l||!hd)continue;
         const al=Math.PI/2-sx*Math.PI/3+th,rad=_hr[i].set(Math.cos(al),Math.sin(al),0),P=_hp[i].copy(rad).multiplyScalar(W.r).applyMatrix4(Mw);rad.transformDirection(Mw);
         const a=_ha[i].set(0,0,1).transformDirection(Mw).addScaledVector(rad,.2).normalize(),hl=mi?hd.getWorldPosition(_ca).distanceTo(mi.getWorldPosition(_cb)):.08;
         P.addScaledVector(rad,.029).addScaledVector(a,-.6*hl);
         lean=Math.max(lean,_ca.setFromMatrixPosition(u.matrixWorld).distanceTo(P)-_cb.setFromMatrixPosition(l.matrixWorld).distanceTo(_ca)-_cb.distanceTo(_cc.setFromMatrixPosition(hd.matrixWorld))+.01);}
       if(!(lean>0&&B.spine_02&&tot<.5))break;const d=Math.min(.5-tot,lean/.4);tot+=d;mhTurn(B.spine_02,_tq.setFromAxisAngle(_cc.set(1,0,0).transformDirection(M),d),1);}
+      if(tot&&gw<1)mhTurn(B.spine_02,_tq.setFromAxisAngle(_cc.set(1,0,0).transformDirection(M),(gw-1)*tot),1);
       for(const[r,sx,i]of CE_SIDE){const u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r],mi=B['middle_01'+r];if(!u||!l||!hd)continue;
         const rad=_hr[i],a=_ha[i];
-        ik(u,l,hd,_hp[i],_cl.set(sx*.3,-1,-.4).transformDirection(M),1);
+        ik(u,l,hd,_hp[i],_cl.set(sx*.3,-1,-.4).transformDirection(M),gw);
         // the mannequin has no fingers to aim the hand by: its palm is 4.8 cm on along the forearm
         if(!mi){_ca.copy(_hp[i]).addScaledVector(a,.048).sub(_cb.setFromMatrixPosition(hd.matrixWorld).sub(_cc.setFromMatrixPosition(l.matrixWorld)).normalize().multiplyScalar(.048));
-          ik(u,l,hd,_ck.copy(_ca),_cl.set(sx*.3,-1,-.4).transformDirection(M),1);continue;}
-        mhAim(hd,mi,a,1);
+          ik(u,l,hd,_ck.copy(_ca),_cl.set(sx*.3,-1,-.4).transformDirection(M),gw);continue;}
+        mhAim(hd,mi,a,gw);
         a.setFromMatrixPosition(mi.matrixWorld).sub(_ca.setFromMatrixPosition(hd.matrixWorld)).normalize();
         if(!B['index_01'+r]||!B['pinky_01'+r])continue;
-        palm(B,r,a,_cd).addScaledVector(a,-_cd.dot(a)).normalize();rad.negate().addScaledVector(a,-rad.dot(a)).normalize();mhTurn(hd,_tq.setFromUnitVectors(_cd,rad),1);
+        palm(B,r,a,_cd).addScaledVector(a,-_cd.dot(a)).normalize();rad.negate().addScaledVector(a,-rad.dot(a)).normalize();mhTurn(hd,_tq.setFromUnitVectors(_cd,rad),gw);
         a.setFromMatrixPosition(mi.matrixWorld).sub(_ca.setFromMatrixPosition(hd.matrixWorld)).normalize();const p=palm(B,r,a,_cd);
         // (each joint turned in its parent's frame along the chain, the hand updated once)
         hd.getWorldQuaternion(_tq3);
         for(const f of CE_FB5){const k1=B[f+'_01'+r];if(!k1)continue;_ce.setFromMatrixColumn(k1.matrixWorld,1).cross(p).normalize();_tq2.copy(_tq3);
           for(const[j,g]of f==='thumb'?CE_THUMB:CE_CURL){const J=B[f+'_'+j+r];if(!J)break;
-            J.quaternion.premultiply(_tq.setFromAxisAngle(_cf.copy(_ce).applyQuaternion(_tq2.invert()),g));_tq2.invert().multiply(J.quaternion);}}
+            J.quaternion.premultiply(_tq.setFromAxisAngle(_cf.copy(_ce).applyQuaternion(_tq2.invert()),g*gw));_tq2.invert().multiply(J.quaternion);}}
         hd.updateMatrixWorld(true);
         U.ceCurl=!!U.ceF0;}
-      const hd=B.Head||B.head;if(hd)mhTurn(hd,_tq.setFromAxisAngle(_ca.set(0,1,0),clamp(c.steer||0,-1,1)*.3),1);
+      const hd=B.Head||B.head;if(hd)mhTurn(hd,_tq.setFromAxisAngle(_ca.set(0,1,0),clamp(c.steer||0,-1,1)*.3),gw);}
+    if(F===CE.drv){
       // (the mannequin by its body mesh alone: its outfit parts are hidden once a MakeHuman body has had him)
       // (again when the download's interior replaces the built cabin)
       if((U.ceK!==F||F.dd&&F.cg!==F.dd.cabin.geometry)&&B.thigh_l)solve(o,B,b,F,m?null:o.getObjectByProperty('isSkinnedMesh',true));
