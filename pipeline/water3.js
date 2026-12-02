@@ -55,7 +55,9 @@ function water3Build(WA,GR,mm,W,GY){
     const all=[...b.p,...b.H.flat()];let tris=[];
     try{tris=THREE.ShapeUtils.triangulateShape(b.p.map(q=>new THREE.Vector2(q[0],q[1])),b.H.map(r=>r.map(q=>new THREE.Vector2(q[0],q[1]))));}catch(e){}
     // split small enough that sinkGround samples every 24 m ground cell the sheet covers
-    const put=(a,c,d)=>{const e=[Math.hypot(c[0]-a[0],c[1]-a[1]),Math.hypot(d[0]-c[0],d[1]-c[1]),Math.hypot(a[0]-d[0],a[1]-d[1])],m=Math.max(...e);
+    // earcut leaves slivers along runs of nearly collinear outline points (terrain2's 1 m splits), and so do their halves: a
+    // centroid within a float's rounding of the outline leaves water4 unable to tell which mesh one belongs in. Under 5 cm2, dropped.
+    const put=(a,c,d)=>{if(Math.abs((c[1]-a[1])*(d[0]-a[0])-(c[0]-a[0])*(d[1]-a[1]))<1e-3)return;const e=[Math.hypot(c[0]-a[0],c[1]-a[1]),Math.hypot(d[0]-c[0],d[1]-c[1]),Math.hypot(a[0]-d[0],a[1]-d[1])],m=Math.max(...e);
       if(m>12){const k=e.indexOf(m),[u,v,w]=[[a,c,d],[c,d,a],[d,a,c]][k],n=[(u[0]+v[0])/2,(u[1]+v[1])/2];put(u,n,w);put(n,v,w);return;}
       WA.pos.push(a[0],b.L,a[1],c[0],b.L,c[1],d[0],b.L,d[1]);for(let i=0;i<3;i++){WA.col.push(...W3_COL);WA.nor.push(0,1,0);}};
     for(const t of tris){let[a,c,d]=t.map(i=>all[i]);if((c[1]-a[1])*(d[0]-a[0])-(c[0]-a[0])*(d[1]-a[1])<0)[c,d]=[d,c];put(a,c,d);}

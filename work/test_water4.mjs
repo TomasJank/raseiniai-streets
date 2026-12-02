@@ -54,9 +54,15 @@ for(const [tag,file] of [['before',base],['after',out]]){
   r.t=await p.evaluate(V=>{__t.view(...V.fill);const rep=f=>{const a=[];for(let i=0;i<7;i++)a.push(f());a.sort((x,y)=>x-y);return +a[3].toFixed(2);},m=__t.w4RT!==null;
     const t={frame:rep(()=>__t.ms(20)),water:rep(()=>__t.wms(10))};
     if(m){t.mirror=rep(()=>__t.mirms(10));__t.PERF.level=4;t.frameNoMirror=rep(()=>__t.ms(20));__t.PERF.level=0;}t.calls=__t.calls();return t;},V);
-  // pond-surface triangles (all three vertices at their body's level) in the merged and pond meshes; swim moved the stream ribbons into its channels
-  r.waterVerts=await p.evaluate(()=>{let n=0;for(const m of[__t.waterMesh,...__t.w4Ponds]){const P=m.geometry.attributes.position.array;
-    for(let j=0;j<P.length;j+=9){const b=__t.w3Body((P[j]+P[j+3]+P[j+6])/3,(P[j+2]+P[j+5]+P[j+8])/3);if(b&&b.L!=null&&[1,4,7].every(k=>Math.abs(P[j+k]-b.L)<1e-3))n++;}}return n;});
+  // pond-surface triangles (all three vertices at their body's level) in the merged and pond meshes; swim moved the stream ribbons into its channels.
+  // Their area per pond against its outline's area: a lost or doubled triangle shows as a gap; a count would be pinned to the outlines
+  r.waterVerts=await p.evaluate(()=>{const ar=r=>{let s=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];s+=p[0]*q[1]-q[0]*p[1];}return Math.abs(s)/2;},A=new Map();let n=0;
+    for(const m of[__t.waterMesh,...__t.w4Ponds]){const P=m.geometry.attributes.position.array;
+    for(let j=0;j<P.length;j+=9){const b=__t.w3Body((P[j]+P[j+3]+P[j+6])/3,(P[j+2]+P[j+5]+P[j+8])/3);if(b&&b.L!=null&&[1,4,7].every(k=>Math.abs(P[j+k]-b.L)<1e-3)){n++;
+      A.set(b,(A.get(b)||0)+Math.abs((P[j+3]-P[j])*(P[j+8]-P[j+2])-(P[j+6]-P[j])*(P[j+5]-P[j+2]))/2);}}}
+    const B=__t.world.w3.filter(b=>b.L!=null);let gap=0,at=null;
+    for(const b of B){const d=Math.abs((A.get(b)||0)-ar(b.p)+b.H.reduce((s,r)=>s+ar(r),0));if(d>gap){gap=d;at=b.bb.map(Math.round);}}
+    return{n,ponds:B.length,drawn:A.size,gap:+gap.toFixed(4),at};});
   if(tag==='after'){
     r.ponds=await p.evaluate(()=>__t.w4Ponds.map(q=>{const P=q.geometry.attributes.position.array;let bad=0;for(let i=1;i<P.length;i+=3)if(Math.abs(P[i]-q.userData.L)>1e-3)bad++;return{n:P.length/3,bad};}));
     r.merged=await p.evaluate(()=>{const g=__t.waterMesh.geometry,P=g.attributes.position.array,F=g.attributes.aFlow&&g.attributes.aFlow.array,big=new Set(__t.w4Ponds.map(q=>q.userData.L));
@@ -87,7 +93,7 @@ for(const [tag,file] of [['before',base],['after',out]]){
 await b.close();
 const A=res.after,B=res.before;console.log(JSON.stringify(res));
 chk('big ponds get their own flat meshes',A.ponds.length>=4&&A.ponds.every(q=>q.n>0&&!q.bad),A.ponds);
-chk('no pond triangle is lost or doubled',A.waterVerts===B.waterVerts,{before:B.waterVerts,after:A.waterVerts});
+chk('no pond triangle is lost or doubled',A.waterVerts.drawn===A.waterVerts.ponds&&A.waterVerts.ponds>=B.waterVerts.ponds&&A.waterVerts.gap<.05,{before:B.waterVerts,after:A.waterVerts});
 chk('merged mesh keeps no big-pond triangle',A.merged.inBig===0,A.merged.inBig);
 chk('rivers and stream channels flow, ponds do not',A.merged.hasFlow&&A.merged.pondFlow===0&&A.merged.flowing>A.merged.river*.8,A.merged);
 chk('flow runs downhill',A.merged.down>=10&&A.merged.up<=A.merged.down*.1,{down:A.merged.down,up:A.merged.up});
