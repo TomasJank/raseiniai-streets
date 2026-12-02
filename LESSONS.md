@@ -28,6 +28,7 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - **Rule:** use a git worktree per agent (or `git archive HEAD pipeline` into your scratch folder and copy your own files in), and compare against a build of that same snapshot.
 - **Why:** other agents edit `pipeline/` while you build, so their half-done changes land in your out.html. A QA diff blamed the terrain change for house windows another agent was rewriting.
 - **Check:** HEAD with your files left out should reproduce `work/build/vNN.html` byte for byte. Link `research/`, `refs/` and `work/voice` into the snapshot, or the build tries to fetch assets and TTS. This holds again from v91 (checked 2026-12-01); it did not for v90, which predates the landmark registry step (`lmreg`).
+- **Name the folder for your task:** the session scratchpad is shared by every agent of the session. A `git archive | tar` into `scratchpad/snap/` overwrote the car entry agent's snapshot (its uncommitted `carentry.js` and `doors.js`) on 2026-12-02; it was rebuilt from its saved patch. Check the folder does not exist before extracting into it.
 
 ## 4. Debugging order (the car-body bug took three wrong theories before this)
 1. **Reproduce the user's exact path** (walk up, E, drive), not a shortcut. A shortcut (`takePark` instead of E) gave a different bug.

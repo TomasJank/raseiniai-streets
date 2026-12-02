@@ -2,16 +2,24 @@
 // A pond whose shore spans more than T2_SPAN of the 60 m DEM stands at its median shore. Its low side gets an earth dam (1:2 faces,
 // a T2_CW crown T2_FB over the water), its high side a 1:2 bank down to the water. Both go into GY before anything is draped
 // (t2Dams runs right after the DEM sampler), so ground, grass, roads, buildings, water3's level and swim's depth all follow.
-const T2_SPAN=1.5,T2_FB=.4,T2_CW=3,T2_S=.5;
-const T2={G:null,list:[],grid:new Map(),byBB:new Map()};
+// A car road in a bank's or dam's reach wins (t2Roads, t2R): it lies level across its width, between the dam and the bank at its
+// water-side edge (on the crown where that edge is at the water), with T2_RAMP ramps along it and 1:2 faces from its edges; the
+// pond's outline keeps T2_KEEP clear of its edge.
+const T2_SPAN=1.5,T2_FB=.4,T2_CW=3,T2_S=.5,T2_RAMP=1/8,T2_KEEP=.5,T2_TAPER=10;
+const T2={G:null,list:[],grid:new Map(),byBB:new Map(),rgrid:new Map()};
 const t2Seg=(x,z,s)=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);};
 const t2In=(o,x,z)=>x>o.bb[0]&&x<o.bb[2]&&z>o.bb[1]&&z<o.bb[3]&&pip(x,z,o.p)&&!o.H.some(r=>pip(x,z,r));
-function t2Dams(){
-  const G=T2.G=GY,all=WATER3.b.map(rs=>{const o={p:w3Ring(rs[0]),H:rs.slice(1).map(w3Ring)};o.bb=w3Box(o.p);return o;});
-  for(const o of all){
+function t2Dams(ways,P){
+  const G=T2.G=GY,all=WATER3.b.map(rs=>{const o={p:w3Ring(rs[0]),H:rs.slice(1).map(w3Ring)};o.bb=w3Box(o.p);return o;}),roads=[];
+  for(const w of ways){const t=w.tags,ri=t.highway&&t.area!=='yes'&&roadInfo(t);if(!ri||ri.cls>3)continue;
+    let p=w.pts.map(P);if(w.refs.length>3&&w.refs[0]===w.refs[w.refs.length-1])p=p.slice(0,-1);p=p.filter((q,i)=>i===0||Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1])>.05);
+    if(p.length>1)roads.push({p,hw:ri.w/2,a:w.refs[0],b:w.refs[w.refs.length-1]});}
+  t2Chain(roads);
+  for(const [i,o] of all.entries()){
     // the same shore samples water3 takes its level from
     const ys=[];for(const r of[o.p,...o.H])for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/6));for(let k=0;k<n;k++)ys.push(G(a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n));}
     ys.sort((u,v)=>u-v);const lo=ys[0],hi=ys[ys.length-1],med=ys[ys.length>>1];if(hi-lo<=T2_SPAN)continue;
+    if(t2Clear(o,roads)){WATER3.b[i]=[o.p,...o.H].map(r=>r.flat());o.bb=w3Box(o.p);}
     const Lt=med-lo>.2?med:lo,D=Object.assign(o,{Lt,Lc:Lt+T2_FB,dam:Lt>lo,lo,hi,med});
     D.di=(D.Lc-Lt-.05)/T2_S;D.reach=Math.max((hi-Lt)/T2_S,D.dam?D.di+T2_CW+(D.Lc-lo+3)/T2_S:0)+1;
     const m=D.reach;D.near=all.filter(q=>q!==o&&q.bb[0]<o.bb[2]+m&&q.bb[2]>o.bb[0]-m&&q.bb[1]<o.bb[3]+m&&q.bb[3]>o.bb[1]-m);
@@ -22,8 +30,53 @@ function t2Dams(){
       for(let x=Math.floor((Math.min(a[0],c[0])-m)/16);x<=Math.floor((Math.max(a[0],c[0])+m)/16);x++)for(let z=Math.floor((Math.min(a[1],c[1])-m)/16);z<=Math.floor((Math.max(a[1],c[1])+m)/16);z++){
         const k=x*100000+z;(T2.grid.get(k)||T2.grid.set(k,[]).get(k)).push(s);}}}
   }
-  if(T2.list.length)GY=(x,z)=>t2Y(x,z,G(x,z));
+  if(!T2.list.length)return;const Y=GY=(x,z)=>t2Y(x,z,G(x,z));
+  if(t2Roads(roads,G,Y))GY=(x,z)=>t2R(x,z,Y(x,z));
 }
+// ways of one width meeting end to end, and only each other, become one road, so its height runs on across the join
+function t2Chain(roads){const ends=new Map(),add=(k,R)=>(ends.get(k)||ends.set(k,[]).get(k)).push(R);for(const R of roads)if(R.a!==R.b){add(R.a,R);add(R.b,R);}
+  const next=(R,k)=>{const l=ends.get(k),q=l&&l.length===2&&l.find(o=>o!==R);return q&&!q.seen&&q.hw===R.hw?q:null;},out=[];
+  for(const R of roads){if(R.seen)continue;R.seen=1;let p=R.p,a=R.a,b=R.b,c=R,q;
+    while(q=next(c,b)){q.seen=1;const f=q.a===b;p=p.concat((f?q.p:[...q.p].reverse()).slice(1));b=f?q.b:q.a;c=q;}
+    c=R;while(q=next(c,a)){q.seen=1;const f=q.b===a;p=(f?q.p:[...q.p].reverse()).slice(0,-1).concat(p);a=f?q.a:q.b;c=q;}
+    out.push({p,hw:R.hw,bb:w3Box(p)});}
+  roads.length=0;roads.push(...out);}
+// the outline's vertices within T2_KEEP of a car road's edge move out to it, its edges there split to 1 m first; true if any moved
+function t2Clear(o,roads){const m=Math.max(...roads.map(R=>R.hw))+T2_KEEP,R=roads.filter(R=>R.bb[0]<o.bb[2]+m&&R.bb[2]>o.bb[0]-m&&R.bb[1]<o.bb[3]+m&&R.bb[3]>o.bb[1]-m);if(!R.length)return false;
+  const foot=(x,z)=>{let b=null;for(const r of R)for(let i=0;i<r.p.length-1;i++){const a=r.p[i],c=r.p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),qx=a[0]+dx*t,qz=a[1]+dz*t,k=r.hw+T2_KEEP-Math.hypot(x-qx,z-qz);
+    if(k>0&&(!b||k>b.k))b={k,qx,qz,nx:-dz,nz:dx,R:r.hw+T2_KEEP};}return b;};
+  let moved=false;const out=[];
+  for(const r of[o.p,...o.H]){const q=[];
+    for(let i=0;i<r.length;i++){const a=r[i],c=r[(i+1)%r.length],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])));let hit=false;for(let k=0;k<=n&&!hit;k++)hit=!!foot(a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n);
+      for(let k=0;k<(hit?n:1);k++)q.push([a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n]);}
+    for(const v of q){const f=foot(v[0],v[1]);if(!f)continue;moved=true;let ux=v[0]-f.qx,uz=v[1]-f.qz,l=Math.hypot(ux,uz);if(l<1e-3){ux=f.nx;uz=f.nz;l=Math.hypot(ux,uz);}v[0]=f.qx+ux/l*f.R;v[1]=f.qz+uz/l*f.R;}
+    out.push(q.filter((v,i)=>!i||Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>.05));}
+  if(moved){o.p=out[0];o.H=out.slice(1);}return moved;}
+// each car road sampled every metre: in the reach (terrain2 moves the ground over 15 cm at its centre or an edge) it stands at
+// its ground held between the dam and the bank at its water-side edge, filled up to T2_RAMP ramps from there and cut down to
+// them, never under the dam (so the water stays in); what changed, tapered over T2_TAPER along the road, goes into T2.rgrid
+function t2Roads(roads,G,Y){let any=false;
+  for(const R of roads){const S=[],hw=R.hw;let s0=0;
+    for(let i=0;i<R.p.length-1;i++){const a=R.p[i],b=R.p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,last=i===R.p.length-2;
+      for(let k=0,K=last?Math.ceil(L):Math.ceil(L)-1;k<=K;k++){const t=Math.min(k,L),x=a[0]+ux*t,z=a[1]+uz*t,c=Y(x,z);let z0=false,m=null;
+        for(const o of[-hw,0,hw]){const px=x-uz*o,pz=z+ux*o,n=t2Near(px,pz);if(!n)continue;if(Math.abs(Y(px,pz)-G(px,pz))>.15)z0=true;if(!m||n[1]<m[1])m=n;}
+        const[lo,cap]=m?t2Prof(m[0],Math.max(m[0].di,m[1])):[-Infinity,Infinity];S.push({x,z,s:s0+t,c,z0,lo,cap});}
+      s0+=L;}
+    if(!S.some(q=>q.z0))continue;const n=S.length;
+    for(const q of S)q.r=q.z0?Math.min(Math.max(q.c,q.lo),q.cap):q.c;
+    let f=-Infinity;for(let i=0;i<n;i++){if(i)f-=(S[i].s-S[i-1].s)*T2_RAMP;if(S[i].z0)f=Math.max(f,S[i].r);S[i].f=f;}
+    f=-Infinity;for(let i=n-1;i>=0;i--){if(i<n-1)f-=(S[i+1].s-S[i].s)*T2_RAMP;if(S[i].z0)f=Math.max(f,S[i].r);S[i].r=Math.max(S[i].c,S[i].f,f);if(S[i].z0)S[i].r=Math.min(S[i].r,S[i].cap);}
+    let u=Infinity;for(let i=0;i<n;i++){if(i)u+=(S[i].s-S[i-1].s)*T2_RAMP;if(S[i].z0)u=Math.min(u,S[i].r);S[i].u=u;}
+    u=Infinity;for(let i=n-1;i>=0;i--){if(i<n-1)u+=(S[i+1].s-S[i].s)*T2_RAMP;if(S[i].z0)u=Math.min(u,S[i].r);S[i].r=Math.min(S[i].r,S[i].u,u);if(S[i].z0)S[i].r=Math.max(S[i].r,S[i].lo);}
+    let d=Infinity;for(const q of S){d=q.z0||Math.abs(q.r-q.c)>.005?0:d+1;q.k=d;}d=Infinity;for(let i=n-1;i>=0;i--){d=S[i].k===0?0:d+1;S[i].k=Math.max(0,1-Math.min(S[i].k,d)/T2_TAPER);}
+    for(let i=0;i<n-1;i++){const a=S[i],b=S[i+1];if(!a.k&&!b.k)continue;any=true;const sg=[a.x,a.z,b.x,b.z,a.r,b.r,a.k,b.k,hw],m=hw+16;
+      for(let x=Math.floor((Math.min(a.x,b.x)-m)/16);x<=Math.floor((Math.max(a.x,b.x)+m)/16);x++)for(let z=Math.floor((Math.min(a.z,b.z)-m)/16);z<=Math.floor((Math.max(a.z,b.z)+m)/16);z++){
+        const k=x*100000+z;(T2.rgrid.get(k)||T2.rgrid.set(k,[]).get(k)).push(sg);}}}
+  return any;}
+// the ground g at x,z held to the nearest such road: level across it, within 1:2 of it beyond its edge
+function t2R(x,z,g){const l=T2.rgrid.get(Math.floor(x/16)*100000+Math.floor(z/16));if(!l)return g;let b=null,bd=1e9,bt=0;
+  for(let i=0;i<l.length;i++){const s=l[i],dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[8];if(d<bd){bd=d;b=s;bt=t;}}
+  if(bd>16)return g;const r=b[4]+(b[5]-b[4])*bt,k=b[6]+(b[7]-b[6])*bt,e=Math.max(0,bd)*T2_S;return g+k*(Math.min(Math.max(g,r-e),r+e)-g);}
 // the nearest tilted shore within its reach: [body, distance, in the water (1, 0, or -1 when it takes a pip to tell)], or null
 function t2Near(x,z){const l=T2.grid.get(Math.floor(x/16)*100000+Math.floor(z/16));if(!l)return null;let d=1e9,S=null;
   for(let i=0;i<l.length;i++){const s=l[i],e=t2Seg(x,z,s);if(e<d&&e<s[4].reach){d=e;S=s;}}if(!S)return null;

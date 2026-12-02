@@ -67,14 +67,42 @@ const spots=await g.x(`(()=>{const W=world,B=W.box,seen=new Set(),mids=[];
       if(W.roadSegs(x,z).some(s=>{const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);return s[4]!==q.r&&Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4].w/2+3;}))continue;
       if(kerb.some(p=>Math.hypot(p.x-x,p.z-z)<120))continue;kerb.push({x,z,h:q.h,kind:'kerb'});break;}}
   return[...pick(mids,3,q=>-q.bd,'dip'),...pick(mids,3,q=>q.bd,'crest'),...kerb];})()`);
-await g.x(`(()=>{const P=PARKED.cars;let c=P[0],bd=1e9;for(const q of P){const d=Math.hypot(q.x-CENTRE[0],q.z-CENTRE[1]);if(d<bd){bd=d;c=q;}}
+const enterCar=async()=>{await g.x(`(()=>{const P=PARKED.cars;let c=P[0],bd=1e9;for(const q of P){const d=Math.hypot(q.x-CENTRE[0],q.z-CENTRE[1]);if(d<bd){bd=d;c=q;}}
   player.x=c.x+Math.cos(c.h)*2.4;player.z=c.z-Math.sin(c.h)*2.4;player.h=c.h+Math.PI/2;QA.step(20);})()`);
-await g.p.keyboard.press('KeyE');
-for(let i=0;i<60;i++){await g.x('QA.step(10)');if(await g.x("player.mode==='car'&&!CE.ph"))break;}
+  await g.p.keyboard.press('KeyE');
+  for(let i=0;i<60;i++){await g.x('QA.step(10)');if(await g.x("player.mode==='car'&&!CE.ph"))break;}};
+await enterCar();
 const S=[];
 if(await g.x("player.mode==='car'"))for(const s of spots){
   await g.x(`(()=>{const c=player.car;c.x=${s.x};c.z=${s.z};c.h=c.trav=${s.h};c.speed=0;c.ride=null;c.wx=c.x;c.wz=c.z;syncCar(c);player.x=c.x;player.z=c.z;player.h=c.h;QA.step(120);})()`);
   S.push(...(await g.x(`WH.measure(['player']).map(${row})`)).map(r=>({...r,spot:s.kind})));}
 for(const k of['dip','crest','kerb']){const l=S.filter(r=>r.spot===k);check('playerCarAtRest_'+k,l.length===spots.filter(s=>s.kind===k).length&&l.length>0&&!l.some(off),{n:l.length,cars:l.map(r=>[r.x,r.z,cm(r)])});}
+// world.surf along every car road's centre line every 0.5 m: no step over 15 cm between neighbours. The 5 left (valley
+// 2026-12-02) are where a road's 8 m ribbon chord sags 12-23 cm under GY beside the round join of the next point or road, which
+// is drawn on GY: service roads at (-252,-1647) and (1841,1935), Prabaudos g. at (1237,1582), Rožių g. onto the dam crest at
+// (541,1) and Sukuriškių g. over the dam's foot at (678,1045). HEAD 03a4d3d had 24, 19 of them along the Prabaudos g. pond.
+const steps=await g.x(`(()=>{const R=new Set(),o=[];for(let x=-3000;x<=3000;x+=30)for(let z=-3000;z<=3000;z+=30)for(const s of world.roadSegs(x,z))if(s[4].cls<=3)R.add(s[4]);
+  for(const r of R){const P=r.pts;let prev=null;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    for(let t=i?.5-(prev?prev.rem:0):0;t<=L;t+=.5){const x=a[0]+(b[0]-a[0])*t/L,z=a[1]+(b[1]-a[1])*t/L,s=world.surf(x,z);
+      if(prev&&Math.abs(s-prev.s)>.15)o.push([Math.round(x),Math.round(z),+(s-prev.s).toFixed(2)]);prev={s,rem:L-t};}}}return{roads:R.size,steps:o};})()`);
+check('noSurfStepsOnCarRoads',steps.roads>500&&steps.steps.length<=5,steps);
+// the player's car driven through the Prabaudos g. pond stretch (x 1519-1592) both ways at up to 9 m/s, from level road 45-70 m
+// out: never rolled 25 degrees and still moving at the far end (HEAD 03a4d3d ended on its side at 1524,1765 coming from the west)
+for(const [nm,from,to] of[['fromWest',[1518,1712],[1625,1830]],['fromEast',[1645,1848],[1515,1730]]]){
+  if(!await g.x("player.mode==='car'&&!!player.car"))await enterCar();
+  const r=await g.x(`(()=>{const roads=new Set();for(let x=1480;x<=1680;x+=15)for(let z=1680;z<=1880;z+=15)for(const s of world.roadSegs(x,z))if(s[4].t&&s[4].t.name==='Prabaudos g.')roads.add(s[4]);
+    const L=[...roads].map(r=>r.pts),near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.5;let ch=L.shift();
+    for(let k=0;k<20&&L.length;k++){const i=L.findIndex(p=>near(p[0],ch[ch.length-1])||near(p[p.length-1],ch[ch.length-1])||near(p[0],ch[0])||near(p[p.length-1],ch[0]));if(i<0)break;let p=L.splice(i,1)[0];
+      if(near(p[0],ch[ch.length-1]))ch=ch.concat(p.slice(1));else if(near(p[p.length-1],ch[ch.length-1]))ch=ch.concat([...p].reverse().slice(1));else if(near(p[p.length-1],ch[0]))ch=p.slice(0,-1).concat(ch);else ch=[...p].reverse().slice(0,-1).concat(ch);}
+    const S=[];for(let i=0;i<ch.length-1;i++){const a=ch[i],b=ch[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<l;t+=.5)S.push([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l]);}
+    const at=q=>{let k=0,bd=1e9;S.forEach((p,i)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;k=i;}});return k;},i0=at(${JSON.stringify(from)}),i1=at(${JSON.stringify(to)}),dir=i1>i0?1:-1;
+    const c=player.car,p=S[i0],q=S[i0+dir*4];c.x=c.wx=p[0];c.z=c.wz=p[1];c.h=c.trav=Math.atan2(q[0]-p[0],q[1]-p[1]);c.speed=0;c.ride=null;c.steer=0;syncCar(c);player.x=c.x;player.z=c.z;player.h=c.h;QA.step(60);
+    const tilt=()=>{const Q=c.g.quaternion,r=new THREE.Vector3(1,0,0).applyQuaternion(Q),f=new THREE.Vector3(0,0,1).applyQuaternion(Q);return[Math.asin(r.y)*57.3,Math.asin(f.y)*57.3];};
+    const start={x:+c.x.toFixed(1),z:+c.z.toFixed(1),slope:+((GY(q[0],q[1])-GY(p[0],p[1]))/2).toFixed(3),tilt:tilt().map(v=>+v.toFixed(1))};let j=i0,roll=0,pitch=0,n=0;
+    for(;n<2400&&(j-i1)*dir<0;n++){KEY.KeyW=c.speed<9;let b=1e9;for(let t=Math.max(0,j-40);t<Math.min(S.length,j+40);t++){const d=Math.hypot(S[t][0]-c.x,S[t][1]-c.z);if(d<b){b=d;j=t;}}
+      const T=S[Math.max(0,Math.min(S.length-1,j+dir*12))];let e=Math.atan2(T[0]-c.x,T[1]-c.z)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));c.h+=Math.max(-.02,Math.min(.02,e));QA.step(1);
+      const[a,b2]=tilt();if(Math.abs(a)>Math.abs(roll))roll=a;if(Math.abs(b2)>Math.abs(pitch))pitch=b2;}
+    KEY.KeyW=false;return{n:S.length,start,frames:n,reached:(j-i1)*dir>=0,end:[+c.x.toFixed(1),+c.z.toFixed(1)],speed:+c.speed.toFixed(1),maxRollDeg:+roll.toFixed(1),maxPitchDeg:+pitch.toFixed(1)};})()`);
+  check('valleyDrive_'+nm,r.reached&&Math.abs(r.maxRollDeg)<25&&Math.abs(r.speed)>2,r);}
 check('noPageErrors',!g.errs.length,g.errs.slice(0,3));
 await g.close();process.exit(fails?1:0);

@@ -19,6 +19,6 @@ def rep(a, b):
 
 
 rep('// ---------- boot ----------', js + '// ---------- boot ----------')
-rep('const base=raw(0,0);GY=(x,z)=>raw(x,z)-base;\n  }', 'const base=raw(0,0);GY=(x,z)=>raw(x,z)-base;\n  }\n  if(D)t2Dams();')
+rep('const base=raw(0,0);GY=(x,z)=>raw(x,z)-base;\n  }', 'const base=raw(0,0);GY=(x,z)=>raw(x,z)-base;\n  }\n  if(D)t2Dams(ways,P);')
 open(path, 'w', encoding='utf-8').write(h)
 print('terrain2 ok')
