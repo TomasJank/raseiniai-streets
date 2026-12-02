@@ -75,7 +75,7 @@ function dmgPed(V,d,fx,fz,stg){
     V.stag=d.stun;
     if(d.down&&stg&&V.hp>0){V.mode='down';V.timer=2.6;V.kd=V.next;V.fall=0;}
   }
-  V.mv=null;V.kb={vx:fx*d.kb/.25,vz:fz*d.kb/.25,t:.25};V.rx=d.rx;V.rxN=(V.rxN|0)+1;
+  V.mv=null;V.kb={vx:fx*d.kb/.25,vz:fz*d.kb/.25,t:.25};V.rxClip=d.rx;V.rxN=(V.rxN|0)+1;
   const A=V.ai||(V.ai=aiInit());A.hits.push(pedClock);A.atk=Math.max(A.atk,d.stun+.4);
 }
 
@@ -247,7 +247,7 @@ function charAnim(st,dt){
   charAnim0(st,fr?0:dt);
   if(mv&&mv!==st.mvSeen){st.mvSeen=mv;if(mv.n!=='kick')charOne(st,mv.n);}
   // a hit reaction cuts in with no blend and plays fast, or the blow reads soft (annihilate snaps and speeds its hit clips)
-  if(p&&p.rxN!==st.rxSeen){st.rxSeen=p.rxN;if(p.rx&&p.mode!=='down'){charOne(st,p.rx);st.snap=true;}}
+  if(p&&p.rxN!==st.rxSeen){st.rxSeen=p.rxN;if(p.rxClip&&p.mode!=='down'){charOne(st,p.rxClip);st.snap=true;}}
   const dd=fr?0:dt;
   if(RX_FAST.has(st.one))st.oneT+=dd*.7;
   // squeeze or stretch the punch clips into the move's length

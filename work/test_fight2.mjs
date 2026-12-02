@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(dir+out,{recursive:
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get peds(){return peds},get fight(){return fight},get cmb(){return cmb},get CHAR(){return CHAR},get clock(){return pedClock},
-get tod(){return tod},set tod(v){tod=v},get heat(){return heat},get GY(){return GY},get MOVES(){return MOVES},get PMOVES(){return PMOVES},get aiInit(){return aiInit},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,startMove,startDodge,hurtPlayer,fightEvent,
+get tod(){return tod},set tod(v){tod=v},get heat(){return heat},get GY(){return GY},get MOVES(){return MOVES},get PMOVES(){return PMOVES},get aiInit(){return aiInit},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,startMove,startDodge,hurtPlayer,fightEvent,pedEvent,
 steps(n,dt=.033,each){for(let i=0;i<n;i++){updatePeople(dt);if(each)each(i);}},
 hideAll(keep){for(const q of peds)if(!keep.includes(q)){q.mode='hide';q.lead=null;}},
 put(q,d,look,side=0){Object.assign(q.look,look);Object.assign(q,{mode:'idle',timer:999,lead:null,pair:null,grp:null,seat:null,react:0,nerv:0,hp:null,ko:0,fall:0,hop:0,dest:null,seen:1e9,mv:null,ai:null,kb:null,kd:null,blk:0,back:0});
@@ -141,6 +141,15 @@ await check('outOfReachFoeDoesNotLockOthersOut',A=>{const T=__t,Y=YOUNG;T.reset(
   T.put(a,4,Y,-.6);T.put(b,1.1,Y,.6);for(const q of[a,b]){q.mode='fight';q.ai=T.aiInit();q.hp=99;}a.ai.atk=0;b.ai.atk=.4;T.player.hp=9999;T.cmb.stam=0;
   let bs=0,prev=null;T.steps(120,.033,()=>{const ai=a.ai;T.put(a,4,Y,-.6);a.mode='fight';a.ai=ai;if(b.mv&&b.mv!==prev)bs++;prev=b.mv;T.fight.hurtT=T.clock;});
   a.mode=b.mode='hide';T.reset();return{ok:bs>=1,attacksByReachableFoeIn4s:bs};},null);
+// a slot that was hit comes back as a woman who hears a horn before her mannequin is made: the new mannequin replays the last
+// hit reaction, which must still be a clip name and not the spot she heard the horn from (it threw on every frame after)
+await check('newBodyAfterHitAndAlarm',()=>{const T=__t;T.reset();const q=T.put(T.peds[12],.9,{age:'adult',male:true});T.hideAll([q]);T.steps(20);T.put(q,.9,{age:'adult',male:true});
+  T.press('KeyX');T.steps(20);const rxN=q.rxN;
+  q.mode='hide';T.fight.last=-99;T.steps(2);T.put(q,4,{age:'adult',male:false});q.seen=0;T.pedEvent(q.x+3,q.z,30,14);
+  let err=null;try{T.steps(10);}catch(e){err=e.message;}
+  const st=T.CHAR.list[T.peds.indexOf(q)];
+  const heard=q.react>0||q.nerv>0,one=st&&st.one;q.mode='hide';
+  return{ok:rxN>0&&heard&&!err&&!!st&&st.b==='f'&&(one==null||one in T.CHAR.clips),rxN,heard,err,one,b:st&&st.b};});
 await check('hudShowsInFight',()=>{const T=__t;T.reset();T.fight.last=T.clock;T.steps(2);const el=document.querySelector('#cbar');const vis=!el.hidden;const w=[...el.querySelectorAll('i')].map(i=>i.style.width);
   T.cmb.stam=40;T.cmb.sT=T.clock;T.steps(1);const w2=document.querySelector('#cbar div+div i').style.width;T.reset();return{ok:vis&&w[0]==='100%'&&w2==='40%',visible:vis,bars:w,staminaBar:w2};});
 console.log('errors',JSON.stringify(errs.slice(0,6)));

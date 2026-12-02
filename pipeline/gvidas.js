@@ -67,7 +67,7 @@ if(GV.k>=0){
   charAnim=function(st,dt){
     if(st.look===GV.look){const f=GV.f,m=f&&f.mode;
       st.mode=m==='down'||m==='stagger'?m:GV.talk&&!GV.gait?'talk':'walk';st.gait=m?0:GV.gait;st.swingAt=null;st.talk=GV.talk;st.pr=1;
-      if(f&&f.rxN!==st.rxSeen){st.rxSeen=f.rxN;if(f.rx&&m!=='down'){charOne(st,f.rx);st.snap=true;}}}
+      if(f&&f.rxN!==st.rxSeen){st.rxSeen=f.rxN;if(f.rxClip&&m!=='down'){charOne(st,f.rxClip);st.snap=true;}}}
     return anim0(st,dt);};
   // he is drawn standing like a fare; a mission walks him, with his own stride phase
   const pose0=poseAt;
