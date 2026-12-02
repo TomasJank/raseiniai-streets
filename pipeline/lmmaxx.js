@@ -47,7 +47,7 @@ function lmxPave(F){
   const inc=(u,v)=>{if(!LMX.pave.some(([a,b,c,d])=>u>a&&u<b&&v>c&&v<d))return false;const[x,z]=at(u,v);return!W.inBuilding(x,z)&&!road(x,z);};
   const q=(u,v)=>{const[x,z]=at(u,v);pos.push(x,GY(x,z)+.07,z);uv.push(u/2,v/2);nor.push(0,1,0);};
   for(let v=-14;v<26;v+=st)for(let u=-3;u<29;u+=st)if(inc(u+st/2,v+st/2)){cells.push(at(u+st/2,v+st/2));q(u,v);q(u+st,v);q(u+st,v+st);q(u,v);q(u+st,v+st);q(u,v+st);}
-  if(!pos.length)return;
+  if(!pos.length)return;flatAdd(W.flat,{pos});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
   const m=new THREE.MeshLambertMaterial({map:lmxPaving(),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});// double-sided: the frame's handedness flips the cells' winding
   const me=new THREE.Mesh(g,m);me.name='lmx_pave';me.receiveShadow=true;worldGroup.add(me);LMX.paveMesh=me;LMX.cells=cells;if(grass)grass.world=null;

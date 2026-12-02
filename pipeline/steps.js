@@ -5,7 +5,7 @@
 // GY + world.surf (player, townsfolk, Gvidas, animals, bubbles, leaves) stands on top; cars read the old surface.
 // A cell up to STP.up above its neighbour is stepped onto, ramped over STP.R outside its edge; a higher edge is a wall that
 // a jump can clear (the player) or that people walk round (pedbush's grid). Cells over 1.3 m (extension walls) only block.
-const STP={C:.2,T:new Map(),up:.5,R:.3,top:1.3,boxes:[],pend:[],baked:new WeakSet(),w:null,car:0,t:0,n:{kit:0,def:0,part:0,model:0}};
+const STP={C:.2,T:new Map(),up:.53,R:.3,top:1.3,boxes:[],pend:[],baked:new WeakSet(),w:null,car:0,t:0,n:{kit:0,def:0,part:0,model:0}};
 const stpK=(ti,tj)=>ti*65536+tj;
 function stpCell(i,j){const a=STP.T.get(stpK(i>>5,j>>5));return a?a[(i&31)*32+(j&31)]:0;}
 function stpPut(i,j,r){const k=stpK(i>>5,j>>5);let a=STP.T.get(k);if(!a)STP.T.set(k,a=new Float32Array(1024));const o=(i&31)*32+(j&31);if(r>a[o])a[o]=r;}

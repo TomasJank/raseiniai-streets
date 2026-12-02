@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (194)
+## By function (195)
 
 | function | defined in | layers |
 |---|---|---|
@@ -138,6 +138,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `faceMat` | fix_people.js | clothes.js (wraps) |
 | `fade` | work/build/v37.html | Water.js (defines again) |
 | `fixCar` | work/build/v37.html | doors.js (wraps) |
+| `fixGround` | fix_ground.js | cars2.js (wraps) |
 | `fsCompile` | fixshader.js | misc3.js (wraps) |
 | `fvCry` | fightvox.js | react.js (wraps) |
 | `gfxFix` | fix_gfx.js | perf2.js (wraps) |
@@ -225,7 +226,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | add_fight2.py | `charAnim`, `fightStep`, `hurtPlayer`, `press`, `punch`, `updateFight`, `walk0` |
 | fight2.js | `charAnim`, `fightStep`, `hurtPlayer`, `press`, `punch`, `updateFight` |
 | add_cars2.py | `addParkedCars`, `makeCarMesh`, `makeCop`, `spawnCop` |
-| cars2.js | `addParkedCars`, `makeCarMesh`, `makeCop`, `spawnCop` |
+| cars2.js | `addParkedCars`, `fixGround`, `makeCarMesh`, `makeCop`, `spawnCop` |
 | fix_people.js | `charAnim`, `charInit`, `charMake`, `charPose` |
 | kick.js | `charAnim`, `charInit` |
 | add_parked2.py | `addParkedCars` |

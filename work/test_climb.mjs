@@ -46,7 +46,11 @@ await check('walking off the car roof is a fall to the ground',async()=>{
   return{ok:tr.some(t=>t.air&&t.y>.5)&&!s.air&&s.e===0&&Math.hypot(s.x-car.cx,s.z-car.cz)>1.2,end:s,fell:tr.filter(t=>t.air).length};});
 
 // 2. a 1.8 m test wall (a box mesh in worldGroup, 4 x 0.5 m) on open ground
-const wall=await ev(`(()=>{${OPEN}const P=player;for(let k=0;k<4000;k++){const a=k*2.399,r=8+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!open(x,z,4))continue;
+// the wall, the run-up and the walk off its end at least 1 m clear of any step in the surface he stands on (a road or pavement
+// edge): a landing on one is the surface stepping under a falling body, not the climb; and no tree within 3 m (its canopy is in
+// the climb's height field)
+const wall=await ev(`(()=>{${OPEN}const P=player,clear=(x,z)=>{if(world.trees.some(t=>Math.hypot(Math.max(x-4-t[0],0,t[0]-x-7),Math.max(z-3-t[1],0,t[1]-z-2.5))<3))return false;const s0=world.surf(x,z);for(let a=-4;a<=7;a+=.25)for(let c=-3;c<=2.5;c+=.25)if(Math.abs(world.surf(x+a,z+c)-s0)>.03)return false;return true;};
+  for(let k=0;k<4000;k++){const a=k*2.399,r=8+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!open(x,z,4)||!clear(x,z))continue;
   const g=GY(x,z),m=new THREE.Mesh(new THREE.BoxGeometry(4,1.8,.5),new THREE.MeshLambertMaterial({color:0x9a8f80}));m.position.set(x,g+.9,z);m.name='test_wall';worldGroup.add(m);m.updateMatrixWorld();
   return{x,z,g};}return null;})()`);
 await check('Space at a 1.8 m wall mantles onto it; walking along stays up; off the end is a fall',async()=>{

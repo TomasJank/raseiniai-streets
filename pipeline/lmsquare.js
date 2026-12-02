@@ -36,7 +36,7 @@ function lmsDrape(at,u0,u1,v0,v1,st,inc,y,tex,rep){
     for(let u=u0;u<=u1+1e-6;u+=st){const ok=u<u1-1e-6&&inc(u+st/2,v+st/2);
       if(ok&&a===null)a=u;
       if((!ok||u-a>=2-1e-6)&&a!==null){const b=u;if(fl){q(a,v);q(b,v+st);q(b,v);q(a,v);q(a,v+st);q(b,v+st);}else{q(a,v);q(b,v);q(b,v+st);q(a,v);q(b,v+st);q(a,v+st);}a=ok?u:null;}}}
-  if(!pos.length)return null;
+  if(!pos.length)return null;flatAdd(world.flat,{pos});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
   const m=new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   const me=new THREE.Mesh(g,m);me.receiveShadow=true;worldGroup.add(me);return me;

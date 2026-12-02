@@ -93,16 +93,33 @@ function addParkedCars(list){
       for(const w of g.userData.wheels){if(I.count>=I.instanceMatrix.count)break;_m.copy(w.matrix);_m.elements[13]+=F.r-WHEEL_R;_m.premultiply(g.matrixWorld);I.setMatrixAt(I.count++,_m);}}
     for(const F of CARS2.inst)if(F.inst.visible=F.inst.count>0){const a=F.inst.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,F.inst.count*16);a.needsUpdate=true;}};
   scene.onAfterRender=()=>{nest--;};}
-// flat areas drawn above GY (car parks, aprons, pitches, the Maxima lot, yard driveways): the triangles each drew into A from
-// index n0 are kept, and W.surf returns their height there, so wheels and feet stand on what is drawn (a big triangle is a chord
-// between its corners, not GY plus its offset)
-function flatAdd(W,A,n0){const G=W.flat||(W.flat=new Map()),p=A.pos;
-  for(let i=n0;i<p.length;i+=9){const t=p.slice(i,i+9),x0=Math.min(t[0],t[3],t[6]),x1=Math.max(t[0],t[3],t[6]),z0=Math.min(t[2],t[5],t[8]),z1=Math.max(t[2],t[5],t[8]);
-    t.push(x0,x1,z0,z1);
-    for(let u=Math.floor(x0/16);u<=Math.floor(x1/16);u++)for(let v=Math.floor(z0/16);v<=Math.floor(z1/16);v++){const k=u*4096+v;(G.get(k)||G.set(k,[]).get(k)).push(t);}}}
-// height over GY of the highest flat triangle at x,z, null where there is none
-function flatAt(W,x,z){const l=W.flat&&W.flat.get(Math.floor(x/16)*4096+Math.floor(z/16));let y=null;
-  if(l)for(const t of l){if(x<t[9]||x>t[10]||z<t[11]||z>t[12])continue;
-    const d=(t[5]-t[8])*(t[0]-t[6])+(t[6]-t[3])*(t[2]-t[8]),a=((t[5]-t[8])*(x-t[6])+(t[6]-t[3])*(z-t[8]))/d,b=((t[8]-t[2])*(x-t[6])+(t[0]-t[6])*(z-t[8]))/d,c=1-a-b;
-    if(a<-1e-6||b<-1e-6||c<-1e-6)continue;const v=a*t[1]+b*t[4]+c*t[7];if(y===null||v>y)y=v;}
-  return y===null?null:y-GY(x,z);}
+// what is drawn where a wheel or a foot can rest: road ribbons, pavements, car parks, aprons, pitches, squares, yard driveways
+// (W.flat), and the ground under them (W.gnd: green, the fine ground cells; the coarse ground mesh is read by gndAt). Each site's
+// triangles from index n0 of A.pos go into one Float32Array, found through a 16 m grid; W.surf returns the highest one at x,z,
+// so a draped ribbon or a big triangle is the chord it is drawn as, not GY plus an offset. Edge-on triangles (kerb faces) are left out.
+function flatAdd(S,A,n0=0){const G=S.g||(S.g=new Map()),p=A.pos;if(!S.p){S.p=new Float32Array(0);S.n=0;}
+  if(S.n*9+p.length-n0>S.p.length){const q=new Float32Array(Math.max(S.n*9+p.length-n0,S.p.length*1.25|0));q.set(S.p);S.p=q;}
+  for(let i=n0;i+8<p.length;i+=9){if(Math.abs((p[i+5]-p[i+8])*(p[i]-p[i+6])+(p[i+6]-p[i+3])*(p[i+2]-p[i+8]))<1e-6)continue;
+    const k=S.n++;for(let j=0;j<9;j++)S.p[k*9+j]=p[i+j];
+    const x0=Math.min(p[i],p[i+3],p[i+6]),x1=Math.max(p[i],p[i+3],p[i+6]),z0=Math.min(p[i+2],p[i+5],p[i+8]),z1=Math.max(p[i+2],p[i+5],p[i+8]);
+    for(let u=Math.floor(x0/16);u<=Math.floor(x1/16);u++)for(let v=Math.floor(z0/16);v<=Math.floor(z1/16);v++){const c=u*4096+v;(G.get(c)||G.set(c,[]).get(c)).push(k);}}}
+// world y of the highest triangle of S at x,z, null where there is none
+function flatAt(S,x,z){const l=S.g&&S.g.get(Math.floor(x/16)*4096+Math.floor(z/16));let y=null;
+  if(l){const P=S.p;for(const k of l){const o=k*9,ax=P[o],az=P[o+2],bx=P[o+3],bz=P[o+5],cx=P[o+6],cz=P[o+8];
+    if(x<ax&&x<bx&&x<cx||x>ax&&x>bx&&x>cx||z<az&&z<bz&&z<cz||z>az&&z>bz&&z>cz)continue;
+    const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz),a=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,b=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,c=1-a-b;
+    if(a<-1e-6||b<-1e-6||c<-1e-6)continue;const v=a*P[o+1]+b*P[o+4]+c*P[o+7];if(y===null||v>y)y=v;}}
+  return y;}
+// the ground as drawn at x,z (green, fine cells, else the coarse 24 m mesh's own triangle), GY where nothing is; over a pond the
+// mesh is its bed, and cars and swimmers there keep the water's own rules on GY
+function gndAt(W,x,z){if(water3At(x,z))return GY(x,z);const y=W.gnd&&flatAt(W.gnd,x,z);if(y!==null&&y!==undefined)return y;const pl=W.gPlane;if(!pl)return GY(x,z);
+  const g=pl.geometry,pr=g.parameters,nx=pr.widthSegments,nz=pr.heightSegments,sx=pr.width/nx,sz=pr.height/nz,fx=(x+pr.width/2)/sx,fz=(z+pr.height/2)/sz,i=Math.floor(fx),j=Math.floor(fz);
+  if(i<0||j<0||i>=nx||j>=nz||!g.index.array[(j*nx+i)*6+1])return GY(x,z);
+  const P=g.attributes.position.array,Z=(i,j)=>P[(j*(nx+1)+i)*3+2],u=fx-i,v=fz-j;
+  return u+v<=1?Z(i,j)+(Z(i+1,j)-Z(i,j))*u+(Z(i,j+1)-Z(i,j))*v:Z(i+1,j+1)+(Z(i,j+1)-Z(i+1,j+1))*(1-u)+(Z(i+1,j)-Z(i+1,j+1))*(1-v);}
+// the ground is final once fixGround has sunk it and cut its fine cells
+{const f=fixGround;fixGround=function(){const r=f.apply(this,arguments),W=world,S=W.gnd={};
+  W.gPlane=worldGroup.children.find(o=>o.isMesh&&o.userData.grass&&o.geometry.parameters);
+  for(const o of worldGroup.children)if(o.isMesh&&o.userData.grass&&!o.geometry.parameters){const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry;flatAdd(S,{pos:g.attributes.position.array});}
+  for(const T of[S,W.flat])if(T.p)T.p=T.p.slice(0,T.n*9);
+  return r;};}

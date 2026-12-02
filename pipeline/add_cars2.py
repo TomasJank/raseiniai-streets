@@ -21,16 +21,19 @@ rep("function makeCarMesh(color,G=carGeo){", "function makeCarMesh0(color,G=carG
 rep("function addParkedCars(list){", "function addParkedCars0(list){")
 rep("function spawnCop(){", "function spawnCop0(){")
 rep("function makeCop(x,z,h){", "function makeCop0(x,z,h){")
-# flat areas into W.surf (flatAdd, flatAt in cars2.js): inside one its drawn height, or a road ribbon over it; not the pavement band
-rep(";let y=0;if(l)for(const s of l){const dx=s[2]-s[0]", ";let y=0,pv=0;if(l)for(const s of l){const dx=s[2]-s[0]")
-rep("else if(s[4].pave&&dd<hw+2.2)y=Math.max(y,.14);}return y;};", "else if(s[4].pave&&dd<hw+2.2)pv=.14;}const f=flatAt(W,x,z);return f===null?Math.max(y,pv):y?Math.max(y,f):f;};")
-rep("for(const g of FAC.aprons){const p=g.map(q=>P(q));flatPoly(RD,p,.044,ROADCOL[1]);}", "for(const g of FAC.aprons){const p=g.map(q=>P(q)),n0=RD.pos.length;flatPoly(RD,p,.044,ROADCOL[1]);flatAdd(W,RD,n0);}")
-rep("flatPoly(RD,p,.045,ROADCOL[1]);\n      const R=facRect(p);", "const n0=RD.pos.length;flatPoly(RD,p,.045,ROADCOL[1]);flatAdd(W,RD,n0);\n      const R=facRect(p);")
-rep("if(col)flatPoly(RD,p,.05,col);", "if(col){const n0=RD.pos.length;flatPoly(RD,p,.05,col);flatAdd(W,RD,n0);}")
-rep("flatPoly(LOT,(W.lotPoly=", "const n0=LOT.pos.length;flatPoly(LOT,(W.lotPoly=")
-rep(",.085,ROADCOL[2]);", ",.085,ROADCOL[2]);flatAdd(W,LOT,n0);")
-rep("quad(start,end,path?1.3:2.8,.03,", "const n0=YD.pos.length;quad(start,end,path?1.3:2.8,.03,")
-rep(":hs<.8?[.55,.53,.5]:[.42,.42,.41]);", ":hs<.8?[.55,.53,.5]:[.42,.42,.41]);flatAdd(W,YD,n0);")
+# W.surf is what is drawn there (flatAdd, flatAt, gndAt in cars2.js): the highest road ribbon, pavement, car park, apron, pitch,
+# square or driveway triangle, else the ground as drawn; no offset by road class, no pavement band
+e = "else if(s[4].pave&&dd<hw+2.2)y=Math.max(y,.14);}return y;};"
+i = h.index("W.surf=(x,z)=>{const l=surfGrid"); j = h.index(e, i)
+assert j - i < 600
+h = h[:i] + "W.surf=(x,z)=>{const y=flatAt(W.flat,x,z);return(y===null?gndAt(W,x,z):y)-GY(x,z);};" + h[j + len(e):]
+rep("const segGrid=new Map(),CELL=16,", "W.flat={};const segGrid=new Map(),CELL=16,")
+rep("const flatMat=new THREE.MeshLambertMaterial({vertexColors:true});", "flatAdd(W.flat,RD);const flatMat=new THREE.MeshLambertMaterial({vertexColors:true});")
+rep("add(PV,pvMat,false);sinkGround(PV);", "flatAdd(W.flat,PV);add(PV,pvMat,false);sinkGround(PV);")
+rep("add(SQ,pvMat,false);sinkGround(SQ);", "flatAdd(W.flat,SQ);add(SQ,pvMat,false);sinkGround(SQ);")
+rep("add(LOT,pvMat,false);sinkGround(LOT);", "flatAdd(W.flat,LOT);add(LOT,pvMat,false);sinkGround(LOT);")
+rep("if(YD.pos.length){W.sinkGround(YD);", "if(YD.pos.length){flatAdd(W.flat,YD);W.sinkGround(YD);")
+rep("const field=new THREE.Mesh(fg", "flatAdd(world.flat,{pos:fg.toNonIndexed().attributes.position.array});const field=new THREE.Mesh(fg")
 # parked cars stand as syncCar puts a car (a car taken from the spot starts there), not at the centre GY their callers pass;
 # every call, so a flat area drawn after a car was listed still counts
 rep("for(const c of list)PARKED.cars.push({x:c[0],y:c[1],z:c[2],h:c[3],c:c[4],k:c[5]!=null?c[5]%LOT_GEOS.length:Math.floor(hash(c[0]*.71+c[2]*1.37)*LOT_GEOS.length)});",
