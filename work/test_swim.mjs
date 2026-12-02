@@ -41,7 +41,8 @@ await check('swimming: 1.3 m/s, 2 m/s with Shift, pitched forward with the head 
   const a=JSON.parse(await ev(`(()=>{const e=MH.on[PLAYER_I],B=e&&e.bone,n=B&&(B.neck_01||B.head).getWorldPosition(new THREE.Vector3()),hd=B&&(B.head||B.Head).getWorldPosition(new THREE.Vector3()),pel=B&&B.pelvis.getWorldPosition(new THREE.Vector3());
     return JSON.stringify({v:SW.v,swim:SW.swim,lv:SW.lv,neck:n&&n.y-SW.lv,head:hd&&hd.y-SW.lv,pelvis:pel&&pel.y-SW.lv,pitch:e&&e.o.rotation.x,cam:camera.position.y-SW.lv});})()`));
   await p.keyboard.down('ShiftLeft');await wait(2500);const run=await ev('SW.v');await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyW');
-  return{ok:a.swim&&Math.abs(a.v-1.3)<.15&&Math.abs(run-2)<.2&&a.pitch>1.1&&Math.abs(a.neck)<.2&&a.head>.05&&a.pelvis<-.05&&a.cam>.4,...a,run};});
+  // the crawl keeps the hips at the surface (the owner's choice, 2026-12-02; the breaststroke had them under it)
+  return{ok:a.swim&&Math.abs(a.v-1.3)<.15&&Math.abs(run-2)<.2&&a.pitch>1.1&&Math.abs(a.neck)<.2&&a.head>.05&&a.pelvis<.08&&a.cam>.4,...a,run};});
 await check('strength: a warning at a quarter, slow when spent, under only after long and far from the bank, woken on dry land',async()=>{
   const r=await ev(`(()=>{${reset};const S=__S,P=player;P.x=S.pole[0];P.z=S.pole[1];KEY.KeyW=true;for(let i=0;i<5;i++)walk(.05);SW.st=.251;let toastAt=null;
     for(let i=0;i<40;i++){walk(.05);if(SW.warned&&!toastAt)toastAt=SW.st;}
@@ -108,23 +109,32 @@ await check('cost: swimming walk(), a sinking car, GY with the carve',async()=>{
     const pts=[];for(let i=0;i<20000;i++)pts.push([(Math.random()-.5)*3000,(Math.random()-.5)*3000]);t=performance.now();let s=0;for(const q of pts)s+=GY(q[0],q[1]);const gy=(performance.now()-t)/20000*1000;
     return JSON.stringify({walkMs:+sw.toFixed(4),carMs:+ct.toFixed(4),gyUs:+gy.toFixed(3)});})()`);
   const q=JSON.parse(r);return{ok:q.walkMs<.2&&q.carMs<.2&&q.gyUs<2,...q};});
+let swimLog=[];
 // stepped: rAF stopped, frames at 1/60 s; wading in from the bank, swimming out, turning and swimming back up the bank
 await check('no one-frame jump of the hips or head wading in to swim and getting out; the kick keeps the shoes under',async()=>{
   const L=JSON.parse(await ev(`(()=>{${reset};const S=__S,P=player;P.x=S.v[0]+S.ux*4;P.z=S.v[1]+S.uz*4;P.h=S.h;camH=P.h;snapCamera();
     window.requestAnimationFrame=()=>0;let vt=performance.now();const L=[],at=n=>{const e=MH.on[PLAYER_I],b=e&&e.bone[n];return b?b.getWorldPosition(new THREE.Vector3()).toArray():null;};
     const step=(n,keys,stop)=>{for(const k in KEY)KEY[k]=false;for(const k of keys)KEY[k]=true;
       for(let i=0;i<n;i++){vt+=1000/60;frame(vt);const fl=at('foot_l'),fr=at('foot_r');
-        L.push({hip:at('pelvis'),head:at('Head'),w:SW.swim?1:0,bl:+SW.blend.toFixed(3),kick:SW.swim&&SW.blend>=1&&SW.tread<.5,feet:fl&&fr?Math.max(fl[1],fr[1])-SW.lv:null});if(stop&&stop())break;}
+        const hl=at('hand_l'),hr=at('hand_r');
+        L.push({hip:at('pelvis'),head:at('Head'),w:SW.swim?1:0,bl:+SW.blend.toFixed(3),kick:SW.swim&&SW.blend>=1&&SW.tread<.5,crawl:SW.swim&&SW.blend>=1&&SW.tread<.05,cyc:Math.floor(SW.ph),
+          feet:fl&&fr?Math.max(fl[1],fr[1])-SW.lv:null,hand:hl&&hr?Math.max(hl[1],hr[1])-SW.lv:null});if(stop&&stop())break;}
       for(const k in KEY)KEY[k]=false;};
     const back=S.h+Math.PI,da=()=>Math.atan2(Math.sin(back-P.h),Math.cos(back-P.h));
     step(30,[]);step(900,['KeyW'],()=>SW.swim&&SW.blend>=1);step(300,['KeyW']);step(400,['KeyA'],()=>Math.abs(da())<.05);
     step(1500,['KeyW'],()=>!SW.swim&&SW.blend<=0&&!inWater(P.x,P.z));step(60,[]);return JSON.stringify(L);})()`));
-  const r={hip:0,head:0};let n=0,feet=-9;
+  swimLog=L;const r={hip:0,head:0};let n=0,feet=-9;
   for(let i=1;i<L.length-1;i++){if(L[i].kick)feet=Math.max(feet,L[i].feet);
     const a=L[i-1],c=L[i+1];if(!(a.bl>0&&a.bl<1||c.bl>0&&c.bl<1||a.w!==c.w))continue;n++;
     for(const k of['hip','head']){const[x,y,z]=[a[k],L[i][k],c[k]];if(x&&y&&z)r[k]=Math.max(r[k],Math.hypot(...y.map((v,j)=>2*v-x[j]-z[j]))*100);}}
-  // limits from the fixed build (2026-12-02: hips and head 9-10 cm, the stroke's own surge as it blends in; ankles 25-28 cm under at the
-  // top of the kick); v91 jumped about a metre and the ankles came within 4-7 cm
-  return{ok:n>20&&r.hip<15&&r.head<15&&feet<-.15,frames:n,hip:+r.hip.toFixed(1),head:+r.head.toFixed(1),feet:+feet.toFixed(3),swam:L.some(q=>q.kick),out:!L[L.length-1].w};});
+  // limits from the fixed build (2026-12-02: hips and head 9-10 cm, the stroke's own surge as it blends in); the flutter kick keeps the
+  // ankles at the surface or under it (heels may break it, shoes not); v91 jumped about a metre
+  return{ok:n>20&&r.hip<15&&r.head<15&&feet<.01,frames:n,hip:+r.hip.toFixed(1),head:+r.head.toFixed(1),feet:+feet.toFixed(3),swam:L.some(q=>q.kick),out:!L[L.length-1].w};});
+// the crawl reads from the chase camera: in every full arm cycle a hand comes well out of the water (0.28-0.30 m on 2026-12-02; the
+// breaststroke's hands came 0.07-0.11 m up)
+await check('front crawl: a hand above the water in every arm cycle',async()=>{
+  const C={};for(const q of swimLog)if(q.crawl&&q.hand!=null)(C[q.cyc]||(C[q.cyc]=[])).push(q.hand);
+  const full=Object.values(C).filter(v=>v.length>=40).map(v=>+Math.max(...v).toFixed(3));
+  return{ok:full.length>=2&&full.every(v=>v>.2),cycles:full};});
 await check('no console errors',async()=>({ok:!errs.length,errs:errs.slice(0,4)}));
 await b.close();fs.unlinkSync(dir+'_swim.html');console.log(fails?'FAILED '+fails:'PASS');process.exit(fails?1:0);

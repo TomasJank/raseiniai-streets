@@ -1,7 +1,7 @@
 // ---------- swim: swimming and wading, cars that float and sink, streams in carved channels (research/reports/swim.md) ----------
 // water3 measures the distance to the bank; here that becomes a depth (a 1:2.2 slope from the bank, capped by the pond's size).
 // Deeper than SW_IN the player swims at the surface instead of drowning; drowning is left only for a swimmer out of strength.
-const SW_IN=1.1,SW_OUT=.95,SW_V=1.3,SW_RUN=2,SW_PITCH=1.3,SW_STAM=240,SW_CAR_H=1.4;
+const SW_IN=1.1,SW_OUT=.95,SW_V=1.3,SW_RUN=2,SW_PITCH=1.45,SW_STAM=240,SW_CAR_H=1.4;
 const SW={swim:false,blend:0,tread:1,ph:0,v:0,st:1,warned:0,ex:0,lv:0,bob:0,d:0,wy:0,drown:false,dry:null,from:null,body:null,wk:0,high:0,cross:0};
 const w3D0=water3Depth;
 // water3's own drowning fires past W3_BAND; it now only runs when a tired swimmer goes under (SW.drown)
@@ -78,24 +78,24 @@ function swimStep(dt){
   const want=fw?fw*(run?SW_RUN:tired?.6:SW_V):-bk*.5;
   SW.v+=(want-SW.v)*Math.min(1,dt*(Math.abs(want)>Math.abs(SW.v)?1.6:1.1));
   P.h+=turn*(1.5+.5*(1-Math.min(1,Math.abs(SW.v))))*dt;
-  SW.tread+=((Math.abs(SW.v)<.3&&!fw?1:0)-SW.tread)*Math.min(1,dt*2.5);
-  // breaststroke surges in the pull and glides after the kick
+  // into the tread slowly: the legs drop and the body comes upright over about a second
+  const tw=Math.abs(SW.v)<.3&&!fw?1:0;SW.tread+=(tw-SW.tread)*Math.min(1,dt*(tw>SW.tread?1.2:2.5));
+  // front crawl: an arm enters the water ahead every half cycle, the stroke pulls steadily
   const p0=SW.ph%1,rate=SW.tread>.5?.7:(.42+.3*Math.min(1.6,Math.abs(SW.v)/SW_V));SW.ph+=dt*rate;const p=SW.ph%1;
-  const surge=SW.tread>.5?1:.75+.55*Math.max(0,Math.sin((p-.15)*2*Math.PI));
-  let nx=P.x+Math.sin(P.h)*SW.v*surge*dt,nz=P.z+Math.cos(P.h)*SW.v*surge*dt;
+  let nx=P.x+Math.sin(P.h)*SW.v*dt,nz=P.z+Math.cos(P.h)*SW.v*dt;
   const r=collideCar(nx,nz,.42,null);nx=r.x;nz=r.z;
   // a bank more than a metre over the water is a wall: swim along it to a low spot
   if(world.inBuilding(nx,nz)||!inWater(nx,nz)&&GY(nx,nz)+world.surf(nx,nz)-SW.lv>1){nx=P.x;nz=P.z;SW.v*=.3;
     if((SW.high+=dt)>1.2){SW.high=-8;toast('Per aukštas krantas','Plauk ten, kur krantas žemesnis.');}}
   const B=world.box;P.x=clamp(nx,B.minX,B.maxX);P.z=clamp(nz,B.minZ,B.maxZ);P.speed=SW.v;P.gait=0;
   SW.lv=swLevel(P.x,P.z);
-  if(p<p0||p0<.15&&p>=.15){const fx=Math.sin(P.h),fz=Math.cos(P.h),lx=Math.cos(P.h),lz=-Math.sin(P.h),v=swVol(P.x,P.z,50);
-    if(SW.tread<.5){for(const s of[1,-1])swRing(P.x+fx*.5+lx*s*.35,SW.lv,P.z+fz*.5+lz*s*.35,.15,1.1,1.3,.22);
-      burst('lowpass',700+Math.random()*300,.7,(run?.07:.045)*v,.38);burst('bandpass',2100+Math.random()*600,1.4,.018*v,.22,.1);}
-    else{swRing(P.x,SW.lv,P.z,.25,1,1.4,.25);burst('lowpass',600,.7,.02*v,.3);}}
+  if(p<p0||p0<.5&&p>=.5){const s=p<p0?1:-1,fx=Math.sin(P.h),fz=Math.cos(P.h),lx=Math.cos(P.h),lz=-Math.sin(P.h),v=swVol(P.x,P.z,50);
+    if(SW.tread<.5){swRing(P.x+fx*.75+lx*s*.2,SW.lv,P.z+fz*.75+lz*s*.2,.1,.8,1.1,.3);
+      burst('lowpass',700+Math.random()*300,.7,(run?.05:.035)*v,.25);burst('bandpass',2100+Math.random()*600,1.4,.014*v,.15,.06);}
+    else if(s>0){swRing(P.x,SW.lv,P.z,.25,1,1.4,.25);burst('lowpass',600,.7,.02*v,.3);}}
   if(Math.abs(SW.v)>.4&&(SW.wk-=dt)<=0){SW.wk=.5;swRing(P.x-Math.sin(P.h)*.9,SW.lv,P.z-Math.cos(P.h)*.9,.2,.9+SW.v*.4,1.6,.12);}
-  SW.bob=.03*Math.sin(ENV.t.value*2.1)+(SW.tread<.5?.05*Math.sin((p-.1)*2*Math.PI):.02*Math.sin(p*4*Math.PI));
-  // strength: about 300 m of breaststroke, a third of that flat out; cold water costs more
+  SW.bob=.03*Math.sin(ENV.t.value*2.1)+(SW.tread<.5?.015*Math.sin(p*4*Math.PI):.02*Math.sin(p*4*Math.PI));
+  // strength: about 300 m of swimming, a third of that flat out; cold water costs more
   const cold=weather.temp!=null&&weather.temp<4?1.6:1;
   SW.st=Math.max(0,SW.st-dt*cold*(run?3:fw?1:.25)/SW_STAM);
   if(SW.st<.25&&SW.warned<1){SW.warned=1;toast('Pavargai','Plauk į krantą, kol dar turi jėgų.');}
@@ -138,43 +138,44 @@ function swGoUnder(){
     else{SW.wy*=Math.max(0,1-dt*8);SW.d=0;SW.dry=[P.x,P.z];SW.st=Math.min(1,SW.st+dt/20);if(SW.st>.5)SW.warned=0;SW.ex=0;}
     personMesh.position.y+=SW.wy;
   };}
-// the swimmer's body: pitched forward at the surface, chest over the player's spot, neck at the water line; arms and legs by hand
+// the swimmer's body: the front crawl near flat at the surface, back, shoulders and heels at the water line, head up; still, he treads
+// water upright, elbows bent and hands sculling near the surface, legs working under him; the legs drop before the body comes upright
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_sS=new THREE.Vector3(),_sB=new THREE.Vector3(),_sL=new THREE.Vector3(),_sH=new THREE.Vector3(),
   _sU=new THREE.Vector3(),_sD=new THREE.Vector3(),_sq=new THREE.Quaternion(),_sup=new THREE.Vector3(0,1,0);
+const SW_TREAD=.25;
 const swS=(a,b,t)=>t<=a?0:t>=b?1:((t-a)/(b-a))**2*(3-2*(t-a)/(b-a));
 // out = s along the spine (to the head) + c to the body's left + b out of the chest (down while swimming)
 const swDir=(o,s,c,b,side)=>o.copy(_sS).multiplyScalar(s).addScaledVector(_sL,c*side).addScaledVector(_sB,b);
 function swPose(o,B,w){
   // getting out he comes upright and drops the reach before he is up the bank
-  const P=player,tr=SW.tread,th=SW_PITCH*(1-tr)+.2*tr,h=P.h,v=SW.swim?w:w*w;
-  o.rotation.order='YXZ';o.rotation.x=th*v;o.rotation.z=0;o.updateMatrixWorld(true);
+  const P=player,tr=SW.tread,tb=swS(.2,1,tr),tl=Math.min(1,tr*1.7),th=SW_PITCH*(1-tb)+SW_TREAD*tb,h=P.h,v=SW.swim?w:w*w;
+  const p=SW.ph%1,T=2*Math.PI,roll=.3*Math.sin(p*T)*(1-tb)*v;
+  o.rotation.order='YXZ';o.rotation.x=th*v;o.rotation.z=0;o.quaternion.multiply(_sq.setFromAxisAngle(_sup,roll));o.updateMatrixWorld(true);
   _sH.set(Math.sin(h),0,Math.cos(h));_sL.set(Math.cos(h),0,-Math.sin(h));
-  // the back arches so the shoulders ride higher than the hips, and the head looks ahead, not at the bottom
-  for(const n of['spine_02','spine_03'])if(B[n])mhTurn(B[n],_sq.setFromAxisAngle(_sL,-.2*(1-tr)),w);
-  const hb=B.Head||B.head;if(hb)mhTurn(hb,_sq.setFromAxisAngle(_sL,-th*.75),w);
+  const ct=Math.cos(th),st=Math.sin(th);_sS.set(0,ct,0).addScaledVector(_sH,st);_sB.set(0,-st,0).addScaledVector(_sH,ct);
+  // the head looks ahead, level, not at the bottom, and does not roll with the body
+  const hb=B.Head||B.head;if(hb){mhTurn(hb,_sq.setFromAxisAngle(_sL,-th*.8),w);mhTurn(hb,_sq.setFromAxisAngle(_sS,-roll),w);}
   const ch=B.spine_03||B.spine_02,nk=B.neck_01||hb;
   if(ch&&nk){ch.getWorldPosition(_sa);nk.getWorldPosition(_sb);
-    o.position.x+=(P.x-_sa.x)*w;o.position.z+=(P.z-_sa.z)*w;o.position.y+=(SW.lv+SW.bob+.07-_sb.y)*w;o.updateMatrixWorld(true);}
-  const ct=Math.cos(th),st=Math.sin(th);_sS.set(0,ct,0).addScaledVector(_sH,st);_sB.set(0,-st,0).addScaledVector(_sH,ct);
-  const p=SW.ph%1,T=2*Math.PI;
-  // breaststroke: glide, pull out and down, hands meet under the chin, shoot forward; the frog kick follows the arms
-  const a=p<.15?.15:p<.5?.15+1.1*swS(.15,.5,p):p<.65?1.25-.65*swS(.5,.65,p):.6-.45*swS(.65,1,p);
-  const dn=p<.15?.12:p<.5?.12+.38*swS(.15,.5,p):p<.65?.5:.5-.38*swS(.65,1,p);
-  const bend=p<.15?0:p<.5?.55*swS(.15,.5,p):p<.65?.55+.45*swS(.5,.65,p):1-swS(.65,.92,p);
-  const kb=p<.5?0:p<.78?swS(.5,.78,p):1-swS(.78,.92,p),sp=p<.72?0:p<.86?swS(.72,.86,p):1-swS(.86,1,p);
-  for(const s of[1,-1]){const n=s>0?'_l':'_r',ua=B['upperarm'+n],la=B['lowerarm'+n],hd=B['hand'+n],th1=B['thigh'+n],ca=B['calf'+n],ft=B['foot'+n];
-    const sc=Math.sin(p*T*1.6+(s>0?0:Math.PI));
-    // arms in the world's frame: ahead, out to the side, always a little under the surface
-    if(ua&&la){_sU.copy(_sH).multiplyScalar(Math.cos(a)).addScaledVector(_sL,Math.sin(a)*s).addScaledVector(_sup,-dn).normalize();
-      _sD.copy(_sup).multiplyScalar(-.3).addScaledVector(_sL,.85*s).addScaledVector(_sH,.3+.3*sc).normalize();_sU.lerp(_sD,tr).normalize();
+    o.position.x+=(P.x-_sa.x)*w;o.position.z+=(P.z-_sa.z)*w;o.position.y+=(SW.lv+SW.bob+.07+.04*(1-tb)-_sb.y)*w;o.updateMatrixWorld(true);}
+  for(const s of[1,-1]){const n=s>0?'_l':'_r',ua=B['upperarm'+n],la=B['lowerarm'+n],hd=B['hand'+n],th1=B['thigh'+n],ca=B['calf'+n],ft=B['foot'+n],bl=B['ball'+n];
+    // crawl: the arm pulls from ahead of the head down and back to the hip under water, then comes forward over the water, elbow up
+    const q=(p+(s>0?0:.5))%1,sc=Math.sin(p*T*2+(s>0?0:Math.PI));
+    if(ua&&la){
+      if(q<.55){const k=swS(0,.55,q),a=Math.PI*k;swDir(_sU,Math.cos(a),.12,Math.sin(a),s);swDir(_sD,Math.cos(a+.6*Math.sin(Math.PI*k)),.05,Math.sin(a+.6*Math.sin(Math.PI*k)),s);}
+      else{const k=(q-.55)/.45,u=Math.sin(Math.PI*k),c=-Math.cos(Math.PI*k);swDir(_sU,c,.6*u+.1,-.6*u,s);swDir(_sD,c+.5*u,.2*u,.25*u,s);}
+      // tread: upper arms down and out, forearms forward near the surface, sculling in and out
+      _sa.copy(_sup).multiplyScalar(-.7).addScaledVector(_sL,.55*s).addScaledVector(_sH,.25);_sU.normalize().lerp(_sa.normalize(),tb).normalize();
       mhAim(ua,la,_sU,v);
-      if(hd){_sD.copy(_sH).multiplyScalar(.5).addScaledVector(_sL,-.6*s).addScaledVector(_sup,-.35).normalize();const fore=_sa.copy(_sU).lerp(_sD,bend*.85).normalize();
-        _sD.copy(_sU).addScaledVector(_sH,.6*sc).addScaledVector(_sup,.1).normalize();fore.lerp(_sD,tr).normalize();mhAim(la,hd,fore,v);}}
-    if(th1&&ca){swDir(_sU,-1,.25*kb+.55*sp,.9*kb,s).normalize();
-      _sD.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,.45*Math.sin(p*T*1.3+s)).addScaledVector(_sL,.22*s).normalize();_sU.lerp(_sD,tr).normalize();
-      mhAim(th1,ca,_sU,w);
-      if(ft){swDir(_sD,-1,.5*sp,0,s).normalize();swDir(_sb,.25,.35,-.15,s).normalize();const lo=_sa.copy(_sD).lerp(_sb,kb).normalize();
-        _sD.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,-.25).addScaledVector(_sL,.1*s).normalize();lo.lerp(_sD,tr).normalize();mhAim(ca,ft,lo,w);}}
+      if(hd){_sa.copy(_sH).multiplyScalar(.6).addScaledVector(_sL,s*(.05+.5*sc)).addScaledVector(_sup,.15);_sD.normalize().lerp(_sa.normalize(),tb).normalize();mhAim(la,hd,_sD,v);}}
+    // flutter kick near the surface, toes pointed; treading, the thighs forward and down and the shins circling under him
+    if(th1&&ca){const f=Math.sin(p*T*3+(s>0?0:Math.PI)),e=p*T+(s>0?0:Math.PI);
+      swDir(_sU,-1,.06,.13+.1*f,s).normalize();_sa.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,.75+.25*Math.sin(e)).addScaledVector(_sL,.25*s);
+      _sU.lerp(_sa.normalize(),tl).normalize();mhAim(th1,ca,_sU,w);
+      swDir(_sD,-1,.04,.2+.1*Math.sin(p*T*3+.8+(s>0?0:Math.PI)),s).normalize();
+      _sa.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,-.55+.4*Math.cos(e)).addScaledVector(_sL,.3*s*Math.sin(e));
+      _sD.lerp(_sa.normalize(),tl).normalize();if(ft)mhAim(ca,ft,_sD,w);
+      if(ft&&bl){swDir(_sa,-.9,0,.3,s);_sa.normalize().lerp(_sb.copy(_sH).addScaledVector(_sup,-.4).normalize(),tl).normalize();mhAim(ft,bl,_sa,w);}}
   }
 }
 {const t0=charTick;
