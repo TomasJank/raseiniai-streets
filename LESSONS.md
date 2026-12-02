@@ -78,11 +78,13 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - Seen once each on 2026-12-01 on work/build/wheels.html, `test_drive3`: `aiSlowsBeforeBump` (the test car never came within 9 m of the bump, withBump and noBump null) and `pedCrossesBumps` (one walker in cross mode ended 39 m off); each passed on rerun, and v91 passed once.
 - Seen on 2026-12-01 on `work/build/v91.html`, `test_fight3`: `lockOnAndFightCamera` failed twice (camToMidM 2.15 and 2.22, inView false) and `knockdownFallsThenGetsUp` once (fall null) while the owner's Chrome had the game open at over 100% CPU; the same page passed 11/11 before and after. Load-sensitive: rerun with nothing else rendering.
 - Seen once on 2026-12-01 on v91: `test_grass2` `noTuftsInProps_gvhouse` ("tuft px inside 4", passed on rerun); `test_react` `reactionCutsOwnTalkLine` (said held another line, groupSayAfter 2.3, passed on rerun).
+- Seen on 2026-12-02 on the swim/climb builds: `test_mhchars` `legColourMatches` once (body 8 over its allowance by 62, passed on rerun); `test_fight3` `lockOnAndFightCamera` once (passed on rerun); `test_kick` `proceduralFallbackWithoutClip` (TypeError reading 'uuid' after the check sets `CHAR.clips.kick` undefined) on HEAD 12f4f02's own build and once on the swim/climb build, passed on the next run; `test_chars` `nearUseGlbFarDoNot` once (a far person at 78.8 m instead of 120, passed on rerun).
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
+- `test_chars` `clipSwitches` (no `getup` clip name after `death`: fight3 plays the get-up as a layer) and `test_marozas` `stripesEveryPose` (every stripe count 0), both on HEAD 12f4f02's own build as well; `test_fight` `heatWithWitness` and `playerKnockedOut` on v91 and on 12f4f02 + the swim/climb fix (seen 2026-12-02, not looked into).
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.
