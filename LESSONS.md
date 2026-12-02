@@ -89,6 +89,9 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
 - `test_chars` `clipSwitches` (no `getup` clip name after `death`: fight3 plays the get-up as a layer) and `test_marozas` `stripesEveryPose` (every stripe count 0), both on HEAD 12f4f02's own build as well; `test_fight` `heatWithWitness` and `playerKnockedOut` on v91 and on 12f4f02 + the swim/climb fix (seen 2026-12-02, not looked into).
 
+**Limits moved** (the game measured right, the check sat on the old number)
+- `test_fun` `jumpAirTimeBySpeed` slow-run air `< .5` -> `< .55` s (2026-12-02): since 03a4d3d the wheels read the road as drawn, and at ramp s2 (Rytų g.) the drawn road under the kicker's crest is a 6 m ribbon chord sagging 4-5 cm under the old GY+10.6 cm (a round-join disc's rim stands 4.5 cm proud of it at u -1.25 m); the ramp is drawn on that road on both builds, so its crest is 4 cm lower, the rear wheels leave it 2 frames sooner and the hop goes 0.47 -> 0.50 s (landing frame unchanged). Slow runs v91/v92, s0-s7: .32/.33 .38/.40 .47/.50 .40/.40 .38/.38 .37/.37 .40/.37 .37/.35; fast 0.92-1.40 / 1.03-1.38 (limit >= .8). Margin left: 3 frames. Evidence `work/v92/funjump-2026-12-02/`.
+
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.
 - `test_grass2`: HEAD's chain without `grass2`. `test_edges`: without `edges` and `grass2` (grass2 asserts it runs after edges).

@@ -99,7 +99,7 @@ await check('jumpAirTimeBySpeed',()=>{
     T.KEY.KeyW=false;return{air:+mx.toFixed(2),len:+dist.toFixed(1)};};
   for(const s of S){T.SJ.done.clear();const a=run(s,21),b=run(s,12);out.push({id:s.id,name:s.name,fast:a,slow:b});}
   T.stub(false);T.SJ.done.clear();
-  const okFast=out.filter(o=>o.fast.air>=.8).length,okSlow=out.filter(o=>o.slow.air<.5).length;window.__air=out;
+  const okFast=out.filter(o=>o.fast.air>=.8).length,okSlow=out.filter(o=>o.slow.air<.55).length;window.__air=out;
   return{ok:okFast===8&&okSlow===8,okFast,okSlow,out};});
 
 await check('jumpRegistersOnceAndPays',()=>{
