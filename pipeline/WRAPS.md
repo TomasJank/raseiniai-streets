@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (195)
+## By function (196)
 
 | function | defined in | layers |
 |---|---|---|
@@ -121,6 +121,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `ceGeom` | carentry.js | doors.js (wraps) |
 | `ceKeys` | carentry.js | add_pad.py (text patched) |
 | `clOutfit` | clothes.js | fix_gear.js (wraps) |
+| `clearLine` | work/build/v37.html | police2.js (wraps) |
 | `collideCar0` | collideCar, renamed in add_drive.py | breakables.js (wraps) |
 | `copRam` | work/build/v37.html | crashsnd.js (wraps) |
 | `csGear` | carsound.js | drive3.js (wraps) |
@@ -286,7 +287,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | water4.js | `gfxRender` |
 | weather2.js | `grainShader`, `lmsDrape`, `updateEnv` |
 | nature.js | `buildGrass`, `updateGrass` |
-| police2.js | `addHeat`, `blockedAhead`, `busBlocked`, `d3AI`, `d3Cop`, `drawMini`, `driveCop`, `showWanted`, `spawnCop0`, `updateBus`, `updatePolice`, `updateSignals` |
+| police2.js | `addHeat`, `blockedAhead`, `busBlocked`, `clearLine`, `d3AI`, `d3Cop`, `drawMini`, `driveCop`, `showWanted`, `spawnCop0`, `updateBus`, `updatePolice`, `updateSignals` |
 | carentry.js | `charAnim`, `charTick`, `driveCar`, `driveCar0`, `hidePed`, `posePlayer`, `press0`, `updateTraffic`, `walk0_` |
 | doors.js | `ceBail`, `ceGeom`, `dent`, `driverRunsOff`, `fixCar`, `idmLead`, `pedPush`, `updateTraffic`, `walk0_` |
 | add_pad.py | `ceKeys` |

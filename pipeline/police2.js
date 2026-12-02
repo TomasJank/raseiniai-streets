@@ -85,11 +85,12 @@ addHeat=function(v){
     c.x=c.px=c.wx=a.x;c.z=c.pz=c.wz=a.z;c.nk=k;if(b)c.h=Math.atan2(b.x-a.x,b.z-a.z);syncCar(c);
   };}
 {const dc0=driveCop;
-  // driveCop steers at the player; a cop that is not after him is sent to its goal by standing the player there for the call
+  // driveCop steers at the player; a cop that is not after him is sent to its goal by standing the player there for the call,
+  // along the route all the way (its straight line at a goal within 55 m took the patrol down Prabaudos g.'s pond bank)
   driveCop=function(c,dt){
     if(!c.goal||!c.st||c.st==='pursue')return dc0(c,dt);
-    const f=field,x=player.x,z=player.z,m=player.mode;field=c.gf;player.x=c.goal.x;player.z=c.goal.z;player.mode='foot';
-    try{dc0(c,dt);}finally{field=f;player.x=x;player.z=z;player.mode=m;}
+    const f=field,x=player.x,z=player.z,m=player.mode,cl=clearLine;field=c.gf;player.x=c.goal.x;player.z=c.goal.z;player.mode='foot';clearLine=()=>false;
+    try{dc0(c,dt);}finally{field=f;player.x=x;player.z=z;player.mode=m;clearLine=cl;}
     if(c.st==='patrol'||c.st==='return')c.bar[0].material=c.bar[1].material=copOff;
   };}
 {const d0=d3Cop;d3Cop=function(c,t,dt){return d0(c,c.vmax!=null&&c.st!=='pursue'?Math.min(t,c.vmax):t,dt);};}

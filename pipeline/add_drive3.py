@@ -34,6 +34,16 @@ rep('c.speed*=.55;if(o.ai)o.stun=2.5;', 'c.speed*=clamp(.55+.5*(mr-.5),.3,.8);if
 rep('c.speed+=clamp(target-c.speed,-12*dt,4*dt);', 'c.speed+=d3AI(c,target,dt);')
 rep('c.speed+=clamp(target-c.speed,-20*dt,10*dt);', 'c.speed+=d3Cop(c,target,dt);')
 rep('    let target=9;\n', '    let target=Math.min(9,d3Cap({x:bus.x,z:bus.z,h:bus.h},D3.VB.bus));\n')
+# ride: a point whose ground rose more than .6 m since the last frame (from the ground under the car's centre on a new ride) went
+# into a step in the ground from the side (GY in a tilted pond stands up to 3.5 m over its shore): it pushes on nothing until it
+# is above ground again, where before it threw the car metres up; the pitch stop also stops the pitch rate, which wound up there and
+# held a tipped car on its nose, spinning about its length
+rep('const gh=PTS.map(([x,y,z],i)=>{_v.set(x,y,z).applyQuaternion(_q);const px=c.x+_v.x,pz=c.z+_v.z;return GY(px,pz)+(i<4?world.surf(px,pz):0);});',
+    'const gp=s.gp||[],g0=s.gp?0:GY(c.x,c.z)+world.surf(c.x,c.z),wl=s.wl||(s.wl=[]);\n'
+    '  const gh=s.gp=PTS.map(([x,y,z],i)=>{_v.set(x,y,z).applyQuaternion(_q);const px=c.x+_v.x,pz=c.z+_v.z,g=GY(px,pz)+(i<4?world.surf(px,pz):0);wl[i]=g-(gp[i]??g0)>.6||wl[i]&&g>s.y+_v.y;return g;});')
+rep('s.wd[i]=d;if(d>0){onW++;', 's.wd[i]=d;if(d>0&&!wl[i]){onW++;')
+rep('else if(py<gh[i])f=80*(gh[i]-py)-12*v;', 'else if(py<gh[i]&&!wl[i])f=80*(gh[i]-py)-12*v;')
+rep('s.p=clamp(s.p+s.vp*h,-1.4,1.4);', 's.p+=s.vp*h;if(Math.abs(s.p)>1.4){s.p=Math.sign(s.p)*1.4;s.vp=0;}')
 # gears: drive.js (shift timing), updateAudio0 (synth fallback), carsound (recorded engine)
 rep('const BANDS=[0,8,15,22,29,37,99];', 'const BANDS=d3Bands(inCar?c:null);')
 rep('const B=[0,8,15,22,29,37,99];let g=0;', 'const B=d3Bands(inCar?c:null);let g=0;')
