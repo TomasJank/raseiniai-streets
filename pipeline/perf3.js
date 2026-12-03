@@ -93,4 +93,42 @@ const p3Iv=o=>!(PHONE||P3.cpu)?0:(o=o.position.distanceTo(camera.position))<30?0
   // cars removed or added inside (sunk cars, police2's new units) carry over to the whole list
   try{t0(dt);}finally{const now=new Set(world.cars);world.cars=all;
     for(let i=all.length;i--;)if(was.has(all[i])&&!now.has(all[i]))all.splice(i,1);for(const c of now)if(!was.has(c))all.push(c);}};}
+// far townsfolk: the 27 mannequin part meshes drew all PED_ALL slots in every pass, the hidden (zero scale) and the near
+// skinned ones (parked 10 km down) too: 54-81 draw calls and 0.6 M triangles. One mesh of all the parts draws them instead,
+// one instance per person with a part within 6 m of the view (a shadow's reach), its part matrices and colours read from a
+// texture. The part meshes stay the record everyone writes; they leave layer 0 for the render (pedMesh[1]'s children, the
+// skinned people, draw as before)
+{const K=pedMesh.length,C=K*5,T=new THREE.DataTexture(new Float32Array(C*PED_ALL*4),C,PED_ALL,THREE.RGBAFormat,THREE.FloatType),
+  F=new THREE.Frustum(),M=new THREE.Matrix4(),S=new THREE.Sphere(new THREE.Vector3(),6),U={value:T},
+  vs=s=>s.replace('void main() {','uniform highp sampler2D uPedT;\nattribute float aPart;\nvoid main() {\n  int pr=gl_InstanceID,pc=int(aPart+.5)*5;\n'+
+      '  mat4 pedM=mat4(texelFetch(uPedT,ivec2(pc,pr),0),texelFetch(uPedT,ivec2(pc+1,pr),0),texelFetch(uPedT,ivec2(pc+2,pr),0),texelFetch(uPedT,ivec2(pc+3,pr),0));')
+    .replace(/#include <(project_vertex|defaultnormal_vertex|worldpos_vertex)>/g,(a,k)=>THREE.ShaderChunk[k].replace(/instanceMatrix/g,'pedM'))
+    .replace('#include <color_vertex>',THREE.ShaderChunk.color_vertex.replace('instanceColor.rgb','texelFetch(uPedT,ivec2(pc+4,pr),0).rgb')),
+  patch=m=>{m.onBeforeCompile=function(sh){sh.uniforms.uPedT=U;sh.vertexShader=vs(sh.vertexShader);};return m;},
+  mat=patch(pedMats.clone()),dm=patch(new THREE.MeshDepthMaterial());
+  let one=null,geos=[];
+  // clothes and gear swap part geometries after load: the merged one follows
+  const build=()=>{geos=pedMesh.map(m=>m.geometry);let nv=0,ni=0;for(const g of geos){const c=g.attributes.position.count;nv+=c;ni+=g.index?g.index.count:c;}
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),A=new Float32Array(nv),I=new Uint32Array(ni);let v=0,x=0;
+    geos.forEach((g,k)=>{const p=g.attributes.position,n=g.attributes.normal,c=p.count;
+      for(let j=0;j<c;j++){const o=(v+j)*3;P[o]=p.getX(j);P[o+1]=p.getY(j);P[o+2]=p.getZ(j);if(n){N[o]=n.getX(j);N[o+1]=n.getY(j);N[o+2]=n.getZ(j);}A[v+j]=k;}
+      if(g.index)for(let j=0;j<g.index.count;j++)I[x++]=g.index.getX(j)+v;else for(let j=0;j<c;j++)I[x++]=v+j;v+=c;});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));
+    g.setAttribute('aPart',new THREE.BufferAttribute(A,1));g.setIndex(new THREE.BufferAttribute(I,1));
+    if(one){scene.remove(one);one.geometry.dispose();}
+    one=new THREE.InstancedMesh(g,mat,PED_ALL);one.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(PED_ALL*3).fill(1),3);
+    one.frustumCulled=false;one.castShadow=pedMesh[0].castShadow;one.receiveShadow=pedMesh[0].receiveShadow;one.customDepthMaterial=dm;one.name='pedOne';scene.add(one);};
+  build();
+  const g0=gfxRender;gfxRender=function(){
+    if(geos.some((g,k)=>g!==pedMesh[k].geometry))build();
+    camera.updateMatrixWorld();F.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const d=T.image.data,L=pedMesh.map(m=>m.layers.mask);let n=0;
+    for(let i=0;i<PED_ALL;i++){let live=false;const r=n*C*4;
+      for(let k=0;k<K;k++){const m=pedMesh[k],e=m.instanceMatrix.array,q=i*16,o=r+k*20;
+        S.center.set(e[q+12],e[q+13],e[q+14]);
+        if(!m.visible||e[q]===0&&e[q+1]===0&&e[q+2]===0||e[q+13]<-5e3||!F.intersectsSphere(S)){d.fill(0,o,o+16);continue;}
+        d.set(e.subarray(q,q+16),o);const c=m.instanceColor?m.instanceColor.array:null;d[o+16]=c?c[i*3]:1;d[o+17]=c?c[i*3+1]:1;d[o+18]=c?c[i*3+2]:1;d[o+19]=1;live=true;}
+      if(live)n++;}
+    one.count=n;one.visible=n>0;T.needsUpdate=n>0;for(const m of pedMesh)m.layers.disable(0);
+    try{return g0.apply(this,arguments);}finally{pedMesh.forEach((m,k)=>m.layers.mask=L[k]);}};}
 {const G=window.__GFX||{};if(G.level!=null)perfLevel(+G.level);else if(G.auto!==false)perfLevel(P3.start);else perfLevel(0);}
