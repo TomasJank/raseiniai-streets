@@ -131,4 +131,11 @@ const p3Iv=o=>!(PHONE||P3.cpu)?0:(o=o.position.distanceTo(camera.position))<30?0
       if(live)n++;}
     one.count=n;one.visible=n>0;T.needsUpdate=n>0;for(const m of pedMesh)m.layers.disable(0);
     try{return g0.apply(this,arguments);}finally{pedMesh.forEach((m,k)=>m.layers.mask=L[k]);}};}
+// sun shadows: one depth material served every caster, and three.js rebuilt its program parameters whenever the next caster
+// was of another kind (plain, instanced with or without colours, skinned), some 35 times a frame on the phone: instanced and
+// skinned casters get a copy per kind. Alpha-tested and multi-material casters, and InstancedMesh2 (its own hook), as before
+{const V=new Map();THREE.Object3D.prototype.onBeforeShadow=function(r,o,c,sc,g,dm){
+  const m=o.material;if(o.customDepthMaterial||Array.isArray(m)||m.alphaTest>0||m.alphaMap||m.displacementMap||m.alphaToCoverage||m.clipShadows)return;
+  const k=o.isSkinnedMesh?'s':o.isInstancedMesh?(o.instanceColor?'ic':'i'):'';if(!k)return;
+  let d=V.get(k);if(!d)V.set(k,d=dm.clone());o.customDepthMaterial=d;};}
 {const G=window.__GFX||{};if(G.level!=null)perfLevel(+G.level);else if(G.auto!==false)perfLevel(P3.start);else perfLevel(0);}
