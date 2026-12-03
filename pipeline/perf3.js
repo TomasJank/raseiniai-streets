@@ -31,6 +31,8 @@ const p3Opts=L=>{const o=perfOpts(L),B=PERF.base,f=(window.__GFX||{}).level!=nul
   pl(L);L=PERF.level;const o=p3Opts(L);
   // phones: small things cast sun shadows only within 35 m at every level (perf2's level 3 rule)
   if(PHONE)PERF.smallSh=Math.min(PERF.smallSh,35);
+  // and static things under 8 px leave the passes at every level (perf2's level 4 rule; 4 px before)
+  if(PHONE)PERF.px=Math.max(PERF.px,8);
   if(renderer.getPixelRatio()!==o.pr){renderer.setPixelRatio(o.pr);renderer.setSize(innerWidth,innerHeight,false);}
   LK.bloom=o.bloom;P3.U.gq.value=o.gq?1:0;
   CHAR.max=P3.cpu?Math.min(P3.max,12):P3.max;CHAR.near=P3.cpu?Math.min(P3.near,45):P3.near;};}
