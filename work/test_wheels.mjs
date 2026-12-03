@@ -87,7 +87,12 @@ const steps=await g.x(`(()=>{const R=new Set(),o=[];for(let x=-3000;x<=3000;x+=3
       if(prev&&Math.abs(s-prev.s)>.15)o.push([Math.round(x),Math.round(z),+(s-prev.s).toFixed(2)]);prev={s,rem:L-t};}}}return{roads:R.size,steps:o};})()`);
 check('noSurfStepsOnCarRoads',steps.roads>500&&steps.steps.length<=5,steps);
 // the player's car driven through the Prabaudos g. pond stretch (x 1519-1592) both ways at up to 9 m/s, from level road 45-70 m
-// out: never rolled 25 degrees and still moving at the far end (HEAD 03a4d3d ended on its side at 1524,1765 coming from the west)
+// out: never rolled 25 degrees and still moving at the far end (HEAD 03a4d3d ended on its side at 1524,1765 coming from the west).
+// Traffic and the police patrol within 40 m of the car (IDM_LOOK) go, before and on every frame of the drive: traffic covers up
+// to 330 m in 25 s, so a clear at the start would not hold. A traffic car stopped 2-4.5 m ahead held the car under 1.2 m/s for
+// 8 s, feel.js stuckCheck's resetToRoad turned it round on the nearest node, and the driver below ran it into the pond or down
+// the west bank (v92 2026-12-03)
+await g.x(`window.dropAI=(x,z,r,keep)=>{for(const o of world.cars.slice())if(o!==keep&&o!==player.car&&(o.ai||o===PW.patrol)&&Math.hypot(o.x-x,o.z-z)<r){world.cars.splice(world.cars.indexOf(o),1);worldGroup.remove(o.g);}}`);
 for(const [nm,from,to] of[['fromWest',[1518,1712],[1625,1830]],['fromEast',[1645,1848],[1515,1730]]]){
   if(!await g.x("player.mode==='car'&&!!player.car"))await enterCar();
   const r=await g.x(`(()=>{const roads=new Set();for(let x=1480;x<=1680;x+=15)for(let z=1680;z<=1880;z+=15)for(const s of world.roadSegs(x,z))if(s[4].t&&s[4].t.name==='Prabaudos g.')roads.add(s[4]);
@@ -96,11 +101,11 @@ for(const [nm,from,to] of[['fromWest',[1518,1712],[1625,1830]],['fromEast',[1645
       if(near(p[0],ch[ch.length-1]))ch=ch.concat(p.slice(1));else if(near(p[p.length-1],ch[ch.length-1]))ch=ch.concat([...p].reverse().slice(1));else if(near(p[p.length-1],ch[0]))ch=p.slice(0,-1).concat(ch);else ch=[...p].reverse().slice(0,-1).concat(ch);}
     const S=[];for(let i=0;i<ch.length-1;i++){const a=ch[i],b=ch[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=0;t<l;t+=.5)S.push([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l]);}
     const at=q=>{let k=0,bd=1e9;S.forEach((p,i)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;k=i;}});return k;},i0=at(${JSON.stringify(from)}),i1=at(${JSON.stringify(to)}),dir=i1>i0?1:-1;
-    const c=player.car,p=S[i0],q=S[i0+dir*4];c.x=c.wx=p[0];c.z=c.wz=p[1];c.h=c.trav=Math.atan2(q[0]-p[0],q[1]-p[1]);c.speed=0;c.ride=null;c.steer=0;syncCar(c);player.x=c.x;player.z=c.z;player.h=c.h;QA.step(60);
+    const c=player.car,p=S[i0],q=S[i0+dir*4];c.x=c.wx=p[0];c.z=c.wz=p[1];c.h=c.trav=Math.atan2(q[0]-p[0],q[1]-p[1]);c.speed=0;c.ride=null;c.steer=0;syncCar(c);player.x=c.x;player.z=c.z;player.h=c.h;dropAI(c.x,c.z,40);QA.step(60);
     const tilt=()=>{const Q=c.g.quaternion,r=new THREE.Vector3(1,0,0).applyQuaternion(Q),f=new THREE.Vector3(0,0,1).applyQuaternion(Q);return[Math.asin(r.y)*57.3,Math.asin(f.y)*57.3];};
     const start={x:+c.x.toFixed(1),z:+c.z.toFixed(1),slope:+((GY(q[0],q[1])-GY(p[0],p[1]))/2).toFixed(3),tilt:tilt().map(v=>+v.toFixed(1))};let j=i0,roll=0,pitch=0,n=0;
     for(;n<2400&&(j-i1)*dir<0;n++){KEY.KeyW=c.speed<9;let b=1e9;for(let t=Math.max(0,j-40);t<Math.min(S.length,j+40);t++){const d=Math.hypot(S[t][0]-c.x,S[t][1]-c.z);if(d<b){b=d;j=t;}}
-      const T=S[Math.max(0,Math.min(S.length-1,j+dir*12))];let e=Math.atan2(T[0]-c.x,T[1]-c.z)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));c.h+=Math.max(-.02,Math.min(.02,e));QA.step(1);
+      const T=S[Math.max(0,Math.min(S.length-1,j+dir*12))];let e=Math.atan2(T[0]-c.x,T[1]-c.z)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));c.h+=Math.max(-.02,Math.min(.02,e));dropAI(c.x,c.z,40);QA.step(1);
       const[a,b2]=tilt();if(Math.abs(a)>Math.abs(roll))roll=a;if(Math.abs(b2)>Math.abs(pitch))pitch=b2;}
     KEY.KeyW=false;return{n:S.length,start,frames:n,reached:(j-i1)*dir>=0,end:[+c.x.toFixed(1),+c.z.toFixed(1)],speed:+c.speed.toFixed(1),maxRollDeg:+roll.toFixed(1),maxPitchDeg:+pitch.toFixed(1)};})()`);
   check('valleyDrive_'+nm,r.reached&&Math.abs(r.maxRollDeg)<25&&Math.abs(r.speed)>2,r);}
@@ -109,12 +114,15 @@ for(const [nm,from,to] of[['fromWest',[1518,1712],[1625,1830]],['fromEast',[1645
 // straight for the goal, down the 1:2 face onto the pond's edge, where GY stands 3.5 m over the shore, was thrown 13 m up and
 // tumbled there for good); then a wreck tossed up spinning there (kick 4 m/s up, 8 rad/s roll; 1.7 s in the air) is at rest from
 // 4 s: centre of mass at most 1.2 m over the ground (on its roof .9 m), turned under 2 degrees between 4 and 7 s (v92: thrown 30 m up)
-// (the player's car, left on Prabaudos g. by valleyDrive, is moved off it first: the patrol queued behind it)
-const pond=await g.x(`(()=>{const pc=player.car;QA.foot();if(pc){pc.x=pc.wx=world.start[0];pc.z=pc.wz=world.start[1];pc.ride=null;syncCar(pc);}player.x=1553;player.z=1772;player.h=0;heat=0;showWanted();PW.patrolT=0;for(let i=0;i<900&&!PW.patrol;i++)QA.step(1);
+// (the player's car, left on Prabaudos g. by valleyDrive, is moved off it first: the patrol queued behind it). A patrol already
+// out goes, so the check starts from a new one (one was found dead on Prabaudos g. after the drives). Traffic within the
+// 150 m goes at the start (a traffic car on its roof at the goal from before the check), and traffic within 40 m of the patrol on
+// every frame: an oncoming traffic car on the narrow road nose to nose with it held it under 2 m/s, backing up and crawling, for the 25 s
+const pond=await g.x(`(()=>{const pc=player.car;QA.foot();if(pc){pc.x=pc.wx=world.start[0];pc.z=pc.wz=world.start[1];pc.ride=null;syncCar(pc);}player.x=1553;player.z=1772;player.h=0;heat=0;showWanted();if(PW.patrol){world.cars.splice(world.cars.indexOf(PW.patrol),1);worldGroup.remove(PW.patrol.g);PW.patrol=null;}PW.patrolT=0;for(let i=0;i<900&&!PW.patrol;i++)QA.step(1);
   const c=PW.patrol;if(!c)return{err:'no patrol'};const a=world.graph.get('1542'),b=world.graph.get('1543');c.x=c.px=c.wx=a.x;c.z=c.pz=c.wz=a.z;c.h=Math.atan2(b.x-a.x,b.z-a.z);c.speed=0;c.ride=null;c.nk='1542';
-  pwGoal(c,'33667');c.goalT=60;syncCar(c);const goal=c.goal;
+  pwGoal(c,'33667');c.goalT=60;syncCar(c);const goal=c.goal;dropAI(1530,1750,150,c);
   const roll=o=>{const Q=o.g.quaternion,r=new THREE.Vector3(1,0,0).applyQuaternion(Q),u=new THREE.Vector3(0,1,0).applyQuaternion(Q);return Math.atan2(r.y,u.y)*57.3;},run=new Map();let worst=0,wc=null,pr=0;
-  let n=0;for(;n<1500&&c.goal===goal;n++){QA.step(1);for(const o of world.cars){if(o===player.car||!(o.ai||o.cop||o===c)||Math.hypot(o.x-1530,o.z-1750)>150)continue;
+  let n=0;for(;n<1500&&c.goal===goal;n++){dropAI(c.x,c.z,40,c);QA.step(1);for(const o of world.cars){if(o===player.car||!(o.ai||o.cop||o===c)||Math.hypot(o.x-1530,o.z-1750)>150)continue;
     const t=Math.abs(roll(o))>25?(run.get(o)||0)+1/60:0;run.set(o,t);if(o===c)pr=Math.max(pr,Math.abs(roll(o)));if(t>worst){worst=t;wc=[o===c?'patrol':o.cop?'cop':'ai',+o.x.toFixed(1),+o.z.toFixed(1),+roll(o).toFixed(0)];}}}
   const A={reachedGoalS:c.goal===goal?null:+(n/60).toFixed(1),over25s:+worst.toFixed(2),car:wc,patrolMaxRollDeg:+pr.toFixed(1),patrolDead:!!c.dead,patrolAt:[+c.x.toFixed(1),+c.z.toFixed(1)]};
   if(!world.cars.includes(c))return{...A,err:'patrol gone'};
