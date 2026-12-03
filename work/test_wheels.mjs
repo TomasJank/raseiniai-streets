@@ -123,5 +123,15 @@ const pond=await g.x(`(()=>{const pc=player.car;QA.foot();if(pc){pc.x=pc.wx=worl
   for(let n=1;n<=420;n++){QA.step(1);if(n===240)q3=c.g.quaternion.clone();if(n>=240)hi=Math.max(hi,cg());}
   return{...A,wreck:{cgOverGroundM:+hi.toFixed(2),turnedDeg:+(q3.angleTo(c.g.quaternion)*57.3).toFixed(1),dead:!!c.dead,at:[+c.x.toFixed(1),+c.z.toFixed(1)]}};})()`);
 check('pondPatrolAndWreck',!pond.err&&pond.reachedGoalS&&pond.over25s<=2&&!pond.patrolDead&&pond.wreck.cgOverGroundM<=1.2&&pond.wreck.turnedDeg<2,pond);
+// the player's car driven at 3 m/s off the bank into the Pašlaitės pond's shallows at (855.4,1564), where GY inside the water
+// stands 1.2 m over the shore: it never hangs with all four wheels held out of the step (ride's wl) for over 1 s, nor with its centre
+// of mass under the ground under its centre for over .5 s (2be2c08: all four held out for 6.8 s, centre of mass under GY 6.9 s,
+// the car 'in the air' to swim's water rule, which never took it; it sat drawn on the pond's bed with its roof at the surface)
+if(!await g.x("player.mode==='car'&&!!player.car"))await enterCar();
+const shal=await g.x(`(()=>{const c=player.car;for(const k in KEY)KEY[k]=false;c.x=c.wx=862.15;c.z=c.wz=1559.68;c.h=c.trav=-.995;c.speed=0;c.steer=0;c.ride=null;syncCar(c);player.x=c.x;player.z=c.z;QA.step(30);
+  let held=0,under=0,mh=0,mu=0,sw=null;for(let n=0;n<600;n++){KEY.KeyW=n<240&&c.speed<3;QA.step(1);if(c.sw){sw=+(n/60).toFixed(2);break;}const s=c.ride;
+    held=s.wl&&s.wl[0]&&s.wl[1]&&s.wl[2]&&s.wl[3]?held+1:0;under=s.y<GY(c.x,c.z)+world.surf(c.x,c.z)?under+1:0;mh=Math.max(mh,held);mu=Math.max(mu,under);}
+  KEY.KeyW=false;return{heldS:+(mh/60).toFixed(2),underS:+(mu/60).toFixed(2),waterRuleAtS:sw,at:[+c.x.toFixed(1),+c.z.toFixed(1)]};})()`);
+check('playerCarIntoPondShallows',shal.heldS<=1&&shal.underS<=.5,shal);
 check('noPageErrors',!g.errs.length,g.errs.slice(0,3));
 await g.close();process.exit(fails?1:0);

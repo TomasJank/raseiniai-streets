@@ -36,13 +36,15 @@ rep('c.speed+=clamp(target-c.speed,-20*dt,10*dt);', 'c.speed+=d3Cop(c,target,dt)
 rep('    let target=9;\n', '    let target=Math.min(9,d3Cap({x:bus.x,z:bus.z,h:bus.h},D3.VB.bus));\n')
 # ride: a point whose ground rose more than .6 m since the last frame (from the ground under the car's centre on a new ride) went
 # into a step in the ground from the side (GY in a tilted pond stands up to 3.5 m over its shore): it pushes on nothing until it
-# is above ground again, where before it threw the car metres up; the pitch stop also stops the pitch rate, which wound up there and
-# held a tipped car on its nose, spinning about its length
+# is above ground again, where before it threw the car metres up; a wheel held out that way is in the ground, not in the air (with
+# all four held out in a pond's shallows the car counted as airborne and swim's water rule never took it); the pitch stop also
+# stops the pitch rate, which wound up there and held a tipped car on its nose, spinning about its length
 rep('const gh=PTS.map(([x,y,z],i)=>{_v.set(x,y,z).applyQuaternion(_q);const px=c.x+_v.x,pz=c.z+_v.z;return GY(px,pz)+(i<4?world.surf(px,pz):0);});',
     'const gp=s.gp||[],g0=s.gp?0:GY(c.x,c.z)+world.surf(c.x,c.z),wl=s.wl||(s.wl=[]);\n'
     '  const gh=s.gp=PTS.map(([x,y,z],i)=>{_v.set(x,y,z).applyQuaternion(_q);const px=c.x+_v.x,pz=c.z+_v.z,g=GY(px,pz)+(i<4?world.surf(px,pz):0);wl[i]=g-(gp[i]??g0)>.6||wl[i]&&g>s.y+_v.y;return g;});')
 rep('s.wd[i]=d;if(d>0){onW++;', 's.wd[i]=d;if(d>0&&!wl[i]){onW++;')
 rep('else if(py<gh[i])f=80*(gh[i]-py)-12*v;', 'else if(py<gh[i]&&!wl[i])f=80*(gh[i]-py)-12*v;')
+rep('if(!onW)s.air+=dt;', 'if(!onW&&!wl.slice(0,4).includes(true))s.air+=dt;')
 rep('s.p=clamp(s.p+s.vp*h,-1.4,1.4);', 's.p+=s.vp*h;if(Math.abs(s.p)>1.4){s.p=Math.sign(s.p)*1.4;s.vp=0;}')
 # a car on its side or roof scrapes: while it touches the ground its turning dies away (half in .17 s), as its speed already did
 # (the vertical-only contact push on a slope fed a wreck's roll, and it rolled over in place for good)
