@@ -39,10 +39,13 @@ function gpsTick(dt,force){
   if(GPS.world!==world){GPS.world=world;GPS.R=GPS.pl=null;GPS.key='';}
   const T=gpsTarget();
   if(!T){GPS.R=GPS.pl=null;GPS.key='';return;}
-  const key=Math.round(T.x)+','+Math.round(T.z);
   GPS.t+=dt;GPS.chk+=dt;
-  if(key!==GPS.key||GPS.t>2){GPS.key=key;GPS.t=0;GPS.R=gpsAStar(T.x,T.z);GPS.chk=0;gpsFollow();return;}
-  if(GPS.chk>.2||force){GPS.chk=0;if(gpsFollow()>25){GPS.t=0;GPS.R=gpsAStar(T.x,T.z);gpsFollow();}}
+  // A* costs 3-4 ms on a phone. A moving target re-plans once it is 20 m from the planned end (or on the 2 s timer), and
+  // straying over 25 m from the route only once the player has also moved 20 m since the last plan: on foot on the square
+  // away from the roads, every minimap draw (18 a second) planned again
+  const plan=()=>{GPS.key='1';GPS.tx=T.x;GPS.tz=T.z;GPS.px=player.x;GPS.pz=player.z;GPS.t=GPS.chk=0;GPS.R=gpsAStar(T.x,T.z);gpsFollow();};
+  if(GPS.key===''||Math.hypot(T.x-GPS.tx,T.z-GPS.tz)>20||GPS.t>2){plan();return;}
+  if(GPS.chk>.2||force){GPS.chk=0;if(gpsFollow()>25&&Math.hypot(player.x-GPS.px,player.z-GPS.pz)>20)plan();}
   if(waypoint&&Math.hypot(waypoint.x-player.x,waypoint.z-player.z)<14){waypoint=null;wBeam.visible=false;GPS.R=GPS.pl=null;GPS.key='';toast('Atvykote');}
 }
 function gpsStroke(g,at,lw){
