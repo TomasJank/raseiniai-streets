@@ -110,7 +110,7 @@ function sjBuild(W){
       px=s[0]+dx*t,pz=s[1]+dz*t,d=Math.hypot(x-px,z-pz);if(d<10&&(!best||d<best.d)){const l=Math.sqrt(L2);best={d,px,pz,ux:dx/l,uz:dz/l,w:s[4].w};}}
     if(!best)return;
     const f=Math.sign(best.ux*Math.sin(c.h)+best.uz*Math.cos(c.h))||1,hw=Math.min(best.w/2,4);
-    SJ.sites.push({id:'s'+i,x:best.px,z:best.pz,ux:best.ux*f,uz:best.uz*f,hw,R2:(SJ_HALF+hw+1)**2,name:W.street(best.px,best.pz)||'Raseiniai'});
+    SJ.sites.push({id:'s'+i,x:best.px,z:best.pz,ux:best.ux*f,uz:best.uz*f,hw,L:SJ_HALF*2,R2:(SJ_HALF+hw+1)**2,name:W.street(best.px,best.pz)||'Raseiniai'});
   });
   if(!SJ.sites.length)return;
   if(!W.surf.sjOn){const s0=W.surf;W.surf=Object.assign((x,z)=>s0(x,z)+sjH(x,z),{sjOn:1,sjBase:s0});}
@@ -131,6 +131,8 @@ function sjBuild(W){
   m.receiveShadow=true;m.castShadow=true;m.name='stunts';worldGroup.add(m);
 }
 {const f=spawnCars;spawnCars=function(){const r=f.apply(this,arguments);sjBuild(world);return r;};}
+// traffic and police brake for a kicker as for a bump: at cruise one in a lane, its outer wheels on the kicker's side slope, can land on its side
+{const f=d3Cap;d3Cap=function(c,vb){const a=f(c,vb),B=D3.B;D3.B=SJ.sites;const k=f(c,vb);D3.B=B;return Math.min(a,k);};}
 if(typeof ACH!=='undefined'){
   GN.stunt='Šuoliai';LIVE.stunt=()=>SJ.done.size;
   ACH.push(['stunt','Pirmas šuolis','Atlik kaskadinį šuolį',1,true],['stunt','Kaskadininkas','Atlik pusę kaskadinių šuolių',()=>Math.ceil(SJ.sites.length/2)||4,true],['stunt','Visi šuoliai','Atlik visus kaskadinius šuolius',()=>SJ.sites.length||8,true]);

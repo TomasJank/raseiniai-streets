@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (196)
+## By function (197)
 
 | function | defined in | layers |
 |---|---|---|
@@ -129,6 +129,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `csWant` | carsound.js | drive3.js (wraps) |
 | `cxInit` | crashsnd.js | breakables.js (wraps) |
 | `d3AI` | drive3.js | police2.js (wraps) |
+| `d3Cap` | drive3.js | fun.js (wraps) |
 | `d3Cop` | drive3.js | police2.js (wraps) |
 | `defPost` | kit.js | yardprops.js (wraps) |
 | `dent` | work/build/v37.html | doors.js (wraps) |
@@ -299,7 +300,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | interiors.js | `fdMat`, `hsShader` |
 | partywall.js | `addBuilding`, `buildWorld`, `facadeRec` |
 | start.js | `frame`, `makeCarMesh`, `press`, `startWorld`, `store` |
-| fun.js | `camFeel`, `drawBig`, `drawMini`, `frame`, `press`, `spawnCars` |
+| fun.js | `camFeel`, `d3Cap`, `drawBig`, `drawMini`, `frame`, `press`, `spawnCars` |
 | swim.js | `GY`, `attack`, `buildWorld`, `camFeel`, `charTick`, `desiredCam`, `driveCop`, `fightStep`, `grainShader`, `nearestCar`, `posePlayer`, `sinkStep`, `stRestore`, `stSnap`, `startDodge`, `updatePolice`, `updateTraffic`, `walk`, `water3Depth` |
 | crashsnd.js | `carBumpSound`, `carHitCar`, `carImpact`, `copRam`, `crashFX`, `csShot`, `emitDebris`, `runOver`, `updateAudio`, `updateDebris` |
 | breakables.js | `buildExtra`, `collideCar0`, `cxInit`, `landHit`, `updateFalling` |

@@ -123,6 +123,20 @@ const pond=await g.x(`(()=>{const pc=player.car;QA.foot();if(pc){pc.x=pc.wx=worl
   for(let n=1;n<=420;n++){QA.step(1);if(n===240)q3=c.g.quaternion.clone();if(n>=240)hi=Math.max(hi,cg());}
   return{...A,wreck:{cgOverGroundM:+hi.toFixed(2),turnedDeg:+(q3.angleTo(c.g.quaternion)*57.3).toFixed(1),dead:!!c.dead,at:[+c.x.toFixed(1),+c.z.toFixed(1)]}};})()`);
 check('pondPatrolAndWreck',!pond.err&&pond.reachedGoalS&&pond.over25s<=2&&!pond.patrolDead&&pond.wreck.cgOverGroundM<=1.2&&pond.wreck.turnedDeg<2,pond);
+// traffic brakes for the stunt kickers as for a bump: at every kicker, either way, a car at its foot may go at most D3.VB.car + .5 m/s;
+// and a traffic car under the traffic speed rule (d3AI at its cruise), driven by hand 1.4 or 1.75 m off Gedimino g.'s centre over
+// kicker s3 (692.9,511.15), rolls under 30 degrees. Its outer wheels on the kicker's side slope give 22 and 27 degrees even at a
+// crawl (the kicker as drawn since v88); 2be2c08 takes it at its 12.1 m/s cruise, 31 degrees, and v91 at 13.7 m/s 1.75 m off
+// lands on its side, as the town probe's traffic car did there
+const kick=await g.x(`(()=>{const caps=SJ.sites.flatMap(s=>[1,-1].map(d=>+d3Cap({x:s.x-s.ux*d*(SJ_HALF+.5),z:s.z-s.uz*d*(SJ_HALF+.5),h:Math.atan2(s.ux*d,s.uz*d)},D3.VB.car).toFixed(1)));
+  const c=world.cars.find(c=>c.ai&&!c.cop),k=[c.x,c.z,c.h,c.speed],A=[660,485],B=[771,575],L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,o=[];
+  for(const off of[1.4,1.75]){const px=-uz*off,pz=ux*off;c.x=A[0]+px;c.z=A[1]+pz;c.h=Math.atan2(ux,uz);c.speed=c.ai.cruise;c.ride=null;c.steer=0;syncCar(c);let mx=0,vk=0;
+    for(let f=0;f<2400&&(c.x-A[0])*ux+(c.z-A[1])*uz<70;f++){c.speed=Math.max(.5,c.speed+d3AI(c,c.ai.cruise,1/60));const s=(c.x-A[0])*ux+(c.z-A[1])*uz,tx=A[0]+ux*(s+8)+px,tz=A[1]+uz*(s+8)+pz;
+      let e=Math.atan2(tx-c.x,tz-c.z)-c.h;e=Math.atan2(Math.sin(e),Math.cos(e));c.h+=clamp(e,-.03,.03);c.x+=Math.sin(c.h)*c.speed/60;c.z+=Math.cos(c.h)*c.speed/60;syncCar(c);ride(c,1/60);
+      if(Math.abs(c.ride.r)>Math.abs(mx))mx=c.ride.r;if(sjH(c.x,c.z)>0)vk=Math.max(vk,c.speed);}
+    o.push({off,maxRollDeg:+(mx*57.3).toFixed(1),maxSpeedOnKicker:+vk.toFixed(1)});}
+  [c.x,c.z,c.h,c.speed]=k;c.ride=null;syncCar(c);return{vb:D3.VB.car,caps,cruise:c.ai.cruise,s3:o};})()`);
+check('trafficSlowsForKickers',kick.caps.length>=16&&Math.max(...kick.caps)<=kick.vb+.5&&kick.s3.every(r=>Math.abs(r.maxRollDeg)<30),kick);
 // the player's car driven at 3 m/s off the bank into the Pašlaitės pond's shallows at (855.4,1564), where GY inside the water
 // stands 1.2 m over the shore: it never hangs with all four wheels held out of the step (ride's wl) for over 1 s, nor with its centre
 // of mass under the ground under its centre for over .5 s (2be2c08: all four held out for 6.8 s, centre of mass under GY 6.9 s,
