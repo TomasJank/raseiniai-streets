@@ -23,3 +23,17 @@ function addParkedCars(list){
   for(const m of old)m.dispose();
   if(IM2&&CARS2.on)parked2Build();
 }
+// the library culled each of the ~50 meshes in every pass (BVH, frustum, then the band), 1.6 ms of JS a frame at CPU x6 for
+// 1-20 draw calls. The bands are distance only: each mesh's list of cars in its band is redone when the camera has moved 2 m,
+// and only those are tested against the view at the start of each render of the scene (its camera), 8 m wider than the view so
+// a car just off screen still casts its shadow into it; the shadow pass draws what the view does
+{let lx=1e9,ly=0,lz=0,was=null,B=[];const F=new THREE.Frustum(),M=new THREE.Matrix4(),S=new THREE.Sphere(new THREE.Vector3(),11),b0=scene.onBeforeRender;
+  scene.onBeforeRender=function(r,s,cam){b0.apply(this,arguments);const cp=camera.position;
+    if(PARKED2!==was||(cp.x-lx)**2+(cp.y-ly)**2+(cp.z-lz)**2>4){was=PARKED2;lx=cp.x;ly=cp.y;lz=cp.z;
+      B=PARKED2.map(m=>{if(m.perObjectFrustumCulled)m.perObjectFrustumCulled=false;const f=m.onFrustumEnter||(()=>true),l=[];
+        for(let i=0;i<m._instancesArrayCount;i++)if(f(i))l.push(i);else if(m.getVisibilityAt(i))m.setVisibilityAt(i,false);return l;});}
+    F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+    PARKED2.forEach((m,k)=>{const e=m.matricesTexture._data;let any=false;
+      for(const i of B[k]){S.center.set(e[i*16+12],e[i*16+13],e[i*16+14]);const v=F.intersectsSphere(S);if(m.getVisibilityAt(i)!==v)m.setVisibilityAt(i,v);any=any||v;}
+      // a hidden mesh drops its stale draw list, and lists again when shown
+      if(!any){m.visible=false;m.count=0;}else if(!m.visible){m.visible=true;m._indexArrayNeedsUpdate=true;}});};}
