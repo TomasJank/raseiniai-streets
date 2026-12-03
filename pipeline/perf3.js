@@ -61,7 +61,8 @@ perfAuto=function(){
   if(el>5000||document.hidden||PERF.wait>0||pend){if(!pend)PERF.wait--;PERF.slow=PERF.fast=0;return;}
   const c=PERF.chk;PERF.chk=null;if(c&&(c.gpu?med>c.med*.9:js>c.js*.9)){p3Go(P3.st.pop());PERF.hold=now+60000;PERF.slow=PERF.fast=0;PERF.wait=1;return;}
   const T=1000/(P3.pace||60),cur={sc:P3.sc,L:PERF.level,cpu:P3.cpu},k=p3Key(cur);
-  PERF.slow=med>T+8.3?PERF.slow+1:0;PERF.fast=med<T*1.07?PERF.fast+1:0;
+  // paced at 30 fps a frame over 36.7 ms is a dropped one; 41.6 ms (target + 8.3) left a phone at 37-42 ms on level 0
+  PERF.slow=med>(P3.pace?T*1.1:T+8.3)?PERF.slow+1:0;PERF.fast=med<T*1.07?PERF.fast+1:0;
   let s;
   if(PERF.slow>=2&&now>PERF.hold&&(s=p3Down(js<med*.6))){PERF.chk={med,js,gpu:js<med*.6};if(now-PERF.up<12000)P3.bad[k]=Math.min(30,(P3.bad[k]||3)*2);P3.st.push(cur);}
   else if((s=p3Up())&&PERF.fast>=(P3.bad[p3Key(s)]||3)){if(P3.st.length)P3.st.pop();PERF.up=now;}
