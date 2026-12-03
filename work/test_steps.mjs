@@ -111,9 +111,10 @@ await check('grass: blades take ground height only (none up the walls); a GRASS_
     return{ok:houses>=6&&old>100&&now===0&&prog&&a>.5&&c<.5&&GRASS_MASK.steps.length===STP.boxes.length,stepMasks:GRASS_MASK.steps.length,houses,blades,liftedOverHalfMetre:{linearRead:old,groundTexelsOnly:now},grassProgram:prog,lawnBox:[a,c]};})()`);});
 
 await check('cost: layer lookup per call, bake per model, page errors',async()=>{
-  const r=await ev(`(()=>{const [s]=${JSON.stringify(walked[0]||[{x:0,z:0}])};let t=performance.now(),a=0;for(let k=0;k<1e5;k++)a+=world.surf(s.x+(k%50)*.02,s.z);const near=(performance.now()-t)*10;
+  const r=await ev(`(async()=>{const [s]=${JSON.stringify(walked[0]||[{x:0,z:0}])};let t=performance.now(),a=0;for(let k=0;k<1e5;k++)a+=world.surf(s.x+(k%50)*.02,s.z);const near=(performance.now()-t)*10;
     t=performance.now();for(let k=0;k<1e5;k++)a+=world.surf(5000+k*.01,5000);const far=(performance.now()-t)*10;
-    const G=worldGroup.children.find(o=>o.name==='lmstation');STP.baked.delete(G);STP.job=null;const n=STP.n.model;let tiles=0,tile=0,bake=0;for(let done=false;!done;tiles++){t=performance.now();done=stpBake(G);const d=performance.now()-t;bake+=d;tile=Math.max(tile,d);}STP.n.model=n;
+    const G=worldGroup.children.find(o=>o.name==='lmstation');STP.baked.delete(G);STP.job=null;const n=STP.n.model,tk=stpTick;let tiles=0,tile=0,bake=0;
+    stpTick=()=>{};try{for(let done=false;!done;){t=performance.now();done=stpBake(G);const d=performance.now()-t;bake+=d;tile=Math.max(tile,d);if(!tiles&&STP.job)tiles=STP.job.t.length+STP.job.wait;if(!done)await new Promise(r=>setTimeout(r,2));}}finally{stpTick=tk;}STP.n.model=n;
     return{surfNs:{nearStoop:+near.toFixed(1),noStoop:+far.toFixed(1)},bakeStation:{ms:+bake.toFixed(1),tiles,worstTileMs:+tile.toFixed(2)}};})()`);
   // calls of the layer per frame in the street with townsfolk about (the time the layer adds is calls x its cost)
   await ev(`(()=>{const f=stpAt;window.__n=0;stpAt=(x,z)=>{__n++;return f(x,z);};window.__sa=f;const u=updateGrass;window.__ug2=u;window.__fc=0;updateGrass=function(dt){__fc++;return u(dt);};player.x=${(walked[3]||walked[0])[1].x};player.z=${(walked[3]||walked[0])[1].z};})()`);

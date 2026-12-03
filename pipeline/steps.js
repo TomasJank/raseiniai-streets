@@ -59,27 +59,30 @@ function stpBuild(){
 function stpBake(G){
   let J=STP.job;
   if(!J||J.G!==G){const b=new THREE.Box3().setFromObject(G),C=STP.C;STP.baked.add(G);if(b.isEmpty())return true;
-    J=STP.job={G,got:new Map(),t:[],i0:Math.floor((b.min.x-1)/C),j0:Math.floor((b.min.z-1)/C),i1:Math.ceil((b.max.x+1)/C),j1:Math.ceil((b.max.z+1)/C)};
+    J=STP.job={G,got:new Map(),t:[],wait:0,i0:Math.floor((b.min.x-1)/C),j0:Math.floor((b.min.z-1)/C),i1:Math.ceil((b.max.x+1)/C),j1:Math.ceil((b.max.z+1)/C)};
     for(let ti=J.i0;ti<=J.i1;ti+=64)for(let tj=J.j0;tj<=J.j1;tj+=64)J.t.push([ti,tj]);}
-  const C=STP.C,N=64,S=N*C,rt=STP.rt||(STP.rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true}));
+  if(J.t.length&&J.wait<4){const C=STP.C,N=64,S=N*C,rt=STP.rt||(STP.rt=new THREE.WebGLRenderTarget(N,N,{type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true}));
   const hm=STP.hm||(STP.hm=new THREE.ShaderMaterial({side:THREE.DoubleSide,
     vertexShader:'varying float vY,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vY=w.y;vN=normalize(mat3(modelMatrix)*normal).y;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader:'varying float vY,vN;void main(){gl_FragColor=vec4(vY,vN,1.,1.);}'}));
   const cam=STP.cam||(STP.cam=new THREE.OrthographicCamera(-S/2,S/2,S/2,-S/2,0,400));cam.up.set(0,0,-1);
-  const [ti,tj]=J.t.pop(),cx=(ti+N/2)*C,cz=(tj+N/2)*C,buf=STP.buf||(STP.buf=new Float32Array(N*N*4));
+  const [ti,tj]=J.t.pop(),cx=(ti+N/2)*C,cz=(tj+N/2)*C,reads=[];
   // on a slope a camera 1.4 m over the tile's lowest ground clips landings higher up it: a second view from 1.4 m over its highest
   // ground goes first, and the low view fills what that one sees too high (overhangs)
   let gl=1e9,gh=-1e9;for(let a=0;a<=4;a++)for(let c=0;c<=4;c++){const y=GY(cx-S/2+a*S/4,cz-S/2+c*S/4);gl=Math.min(gl,y);gh=Math.max(gh,y);}
   const sv=[],gv=G.visible;G.visible=true;G.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return;sv.push([o,o.material,o.visible]);if(o.isInstancedMesh||!o.isMesh||o.isSkinnedMesh)o.visible=false;else o.material=hm;});
   const was=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);renderer.setClearColor(0,0);
+  // read back without waiting: a blocking readPixels stalled the frame on the GPU (2.2 ms a frame at CPU x6), up to 4 tiles in flight
   for(const g of gh-gl>.3?[gh,gl]:[gl]){
     cam.position.set(cx,g+1.4,cz);cam.lookAt(cx,g,cz);cam.updateMatrixWorld();
-    renderer.setRenderTarget(rt);renderer.clear();renderer.render(G,cam);renderer.readRenderTargetPixels(rt,0,0,N,N,buf);
-    for(let u=0;u<N;u++)for(let v=0;v<N;v++){const o=(v*N+u)*4;if(buf[o+2]<.5||buf[o+1]<.8)continue;
-      const i=ti+u,j=tj+N-1-v,k=i*65536+j;if(J.got.has(k))continue;const x=(i+.5)*C,z=(j+.5)*C,r=buf[o]-stpG(x,z);if(r>.06&&r<1.5&&!world.inBuilding(x,z))J.got.set(k,r);}}
+    renderer.setRenderTarget(rt);renderer.clear();renderer.render(G,cam);reads.push(renderer.readRenderTargetPixelsAsync(rt,0,0,N,N,new Float32Array(N*N*4)));}
   renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);
   for(const [o,m,vis] of sv){o.material=m;o.visible=vis;}G.visible=gv;
-  if(J.t.length)return false;
+  J.wait++;Promise.all(reads).then(bufs=>{for(const buf of bufs)
+    for(let u=0;u<N;u++)for(let v=0;v<N;v++){const o=(v*N+u)*4;if(buf[o+2]<.5||buf[o+1]<.8)continue;
+      const i=ti+u,j=tj+N-1-v,k=i*65536+j;if(J.got.has(k))continue;const x=(i+.5)*C,z=(j+.5)*C,r=buf[o]-stpG(x,z);if(r>.06&&r<1.5&&!world.inBuilding(x,z))J.got.set(k,r);}},
+    e=>console.warn('steps: tile read failed',e)).then(()=>J.wait--);}
+  if(J.t.length||J.wait)return false;
   let n=0;
   for(const [k,r] of J.got){const i=Math.round(k/65536),j=k-i*65536;let m=0;
     for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){if(!a&&!c)continue;const q=J.got.get((i+a)*65536+j+c);if(q!==undefined&&Math.abs(q-r)<.25)m++;}
@@ -128,7 +131,7 @@ function stpTick(){
   // up to 3 ms of tiles a frame, so the layer is whole a few seconds after the models arrive
   if(!STP.job&&(STP.t+=1)%15)return;
   for(const t0=performance.now();performance.now()-t0<3;){
-    if(STP.job){if(STP.job.G.parent)stpBake(STP.job.G);else STP.job=null;continue;}
+    const J=STP.job;if(J){if(!J.G.parent){STP.job=null;continue;}if(J.wait>=4||!J.t.length&&J.wait)break;stpBake(J.G);continue;}
     const G=worldGroup.children.find(o=>o.isGroup&&o.name&&!STP.baked.has(o));if(!G)break;stpBake(G);}
 }
 // grass and flowers take their height only from grass texels of the map (a linear read mixed in the roof or stoop height at
