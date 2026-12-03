@@ -95,15 +95,17 @@ ypSpot(){const m=worldGroup.children.find(o=>o.name==='yp_frame'&&o.count),M=new
 checks(){const T=this,r={},G=T.G2;
     {const gl=renderer.getContext(),px=new Uint8Array(4),t=[];for(let i=0;i<5;i++){const a=performance.now();grassMap(873+i*40,-231);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);t.push(performance.now()-a);}t.sort((x,y)=>x-y);r.mapMs=t[2];grass.cx=1e9;}
     r.count=G.mesh.geometry.instanceCount;r.tris=G.mesh.geometry.index.count/3*r.count;r.bladeTris=grass.mesh.geometry.attributes.position.count/3;
-    T.clear();updateGrass(0);r.lvl0={tufts:G.mesh.visible,bladesDrawn:grass.mesh.material.visible};
-    const L=PERF.level;PERF.level=4;updateGrass(0);r.lvl4={tufts:G.mesh.visible,bladesDrawn:grass.mesh.material.visible};PERF.level=L;updateGrass(0);
+    T.clear();updateGrass(0);r.lvl0={tufts:G.mesh.visible&&grass.mesh.visible,bladesDrawn:grass.mesh.material.visible};
+    // levels 4-5: nothing drawn and the grass map not rendered either
+    const L=PERF.level,gm=grassMap;let maps=0;grassMap=function(){maps++;return gm.apply(this,arguments);};PERF.level=4;grass.cx=1e9;
+    try{updateGrass(0);r.lvl4={grass:grass.mesh.visible,maps};}finally{grassMap=gm;PERF.level=L;}grass.cx=1e9;updateGrass(0);
     const S=T.spots();r.spots={};
     for(const [k,c] of [['lawn',S.lawn[0]],['verge',S.verge[1]],['chase',S.chase[1]],['yard',S.yard[1]],['gvhouse',[54.33,0,572.54]],['pond',[877.19,0,1823.82]],['cemeteryA',[873,0,-231]],['cemeteryB',[644,0,544]],['yardProps',T.ypSpot()]])r.spots[k]=T.probe(c[0],c[2]);
     // a 4 x 4 m test rectangle on the lawn
     GRASS_MASK.test=[[S.lawn[1][0],S.lawn[1][2],2,2,.4]];r.spots.maskTest=T.probe(S.lawn[1][0],S.lawn[1][2]);delete GRASS_MASK.test;
     const sn=ENV.snow.value;ENV.snow.value=1;r.snow=T.probe(S.lawn[0][0],S.lawn[0][2]).cov;ENV.snow.value=sn;
     return r;},
-phone(){return{phone:PHONE,tufts:!!(this.G2&&this.G2.mesh),blades:grass.mesh.material.visible};},
+phone(){return{phone:PHONE,tufts:!!(this.G2&&this.G2.mesh),grass:grass.mesh.visible,mapped:grass.cx!==1e9};},
 cpu(n){const t=performance.now();for(let i=0;i<n;i++)updateGrass(.016);return(performance.now()-t)/n*1000;}};`;
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const errs=[],res={};
@@ -129,8 +131,8 @@ for(const t of ['before','after'])for(const [n,u] of Object.entries(res[t].urls)
 const P=res.after.probe;
 console.log('tufts',P.count,'triangles',P.tris,'(blades',P.bladeTris+')','grass map refresh ms',P.mapMs.toFixed(1));
 chk('desktopLevel0TuftsOnly',P.lvl0.tufts&&!P.lvl0.bladesDrawn,JSON.stringify(P.lvl0));
-chk('level4KeepsBlades',!P.lvl4.tufts&&P.lvl4.bladesDrawn,JSON.stringify(P.lvl4));
-chk('phoneKeepsBlades',res.phone.phone&&!res.phone.tufts&&res.phone.blades,JSON.stringify(res.phone));
+chk('level4NoGrass',!P.lvl4.grass&&P.lvl4.maps===0,JSON.stringify(P.lvl4));
+chk('phoneNoGrass',res.phone.phone&&!res.phone.tufts&&!res.phone.grass&&!res.phone.mapped,JSON.stringify(res.phone));
 // at most 1 covered pixel in 5000 off the rules (a blade tip blown past the 60 cm allowance)
 // footprints and water outlines only approximate the drawn walls and water the grass map follows (a tuft by a wall drawn inside
 // its footprint), so those two get 1 in 1000

@@ -1,12 +1,14 @@
 // ---------- grass2: tufts of blades near the camera in place of the single blades (add_grass2.py) ----------
 // Desktop below quality level 4. A tuft is three crossed cards with a drawn blade cluster, alpha tested. Like the blades they wrap
 // around the camera in the vertex shader and read the grass map (stpHM: grass texels only, so the edges step's map, GRASS_MASK,
-// the step boxes and the houses' layer-7 floors all hold), but in three squares of 9, 20 and 40 m half width laid over each
+// the step boxes and the houses' layer-7 floors all hold), but in squares of 9, 20, 40 and 95 m half width laid over each
 // other, so they are dense underfoot and thin out with distance. Each square drops its tufts one by one over its outer part, a
-// tuft shrinking away just before its own turn, so neither a square's edge nor the grass's edge shows. natCl (nature's clumps)
-// makes them shorter and sparser in places, taller elsewhere; the same clump tint goes on the ground's grass, which is also
-// the tufts' palette colour, so the far ground and the near tufts are one lawn. Phones and levels 4-5 keep the blades.
-const G2={T:[[9,4000],[20,7000],[40,9000]],mesh:null};
+// tuft shrinking away over its own turn, so neither a square's edge nor the grass's edge shows. Past 18 m every tuft gets
+// shorter (to .15 by 48 m) and flatter in shade: the last ones, out to 90 m, are under about 2 px on a 1440p screen, so nothing
+// visibly sprouts as the player comes nearer. natCl (nature's clumps) makes them shorter and sparser in places, taller
+// elsewhere; the same clump tint goes on the ground's grass, which is also the tufts' palette colour, so the far ground and the
+// near tufts are one lawn. Phones and levels 4-5 get no 3D grass (the blades are gone) and no grass map.
+const G2={T:[[9,4000],[20,7000],[40,9000],[95,16000]],mesh:null};
 const g2Lo=()=>PHONE||PERF.level>=4;
 const G2C=GMAP_TOWN.match(/vec3\([^)]*\)/)[0];
 function g2Tex(){
@@ -33,27 +35,27 @@ function g2Build(){
   const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.userData.keep=true;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-attribute vec4 aI;attribute vec2 aUv;uniform sampler2D uHM;uniform vec2 uC,uCam;uniform float uT,uSnow,uWind;uniform sampler2D uTrk;uniform vec2 uTrC;varying vec2 vU2;varying vec3 vC2;
+attribute vec4 aI;attribute vec2 aUv;uniform sampler2D uHM;uniform vec2 uC,uCam;uniform float uT,uSnow,uWind;uniform sampler2D uTrk;uniform vec2 uTrC;varying vec2 vU2;varying vec3 vC2;varying float vF;
 ${NAT_GLSL}`)
     .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
     .replace('#include <begin_vertex>',`float R=aI.w,r=aI.z,r2=fract(r*31.7),r3=fract(r*57.3);vec2 rel=mod(aI.xy-uCam+R,2.*R)-R,wp=uCam+rel;float d=length(rel);
 vec2 hu=vec2(wp.x-uC.x,uC.y-wp.y)/${S}+.5;vec4 hm=texture2D(uHM,hu);
-float cl=natCl(wp),k=smoothstep(0.,.12,(1.-smoothstep(.55*R,.95*R,d))*(.5+.5*smoothstep(.15,.6,cl))-r2);
-float h=(.2+.2*r3)*(.5+cl*cl)*(1.-.55*texture2D(uHM,hu).b)*k*step(.5,hm.g)*step(0.,hu.x)*step(hu.x,1.)*step(0.,hu.y)*step(hu.y,1.)*(1.-smoothstep(.3,.8,uSnow));
+float cl=natCl(wp),k=smoothstep(0.,.3,(1.-smoothstep(.55*R,.95*R,d))*(.5+.5*smoothstep(.15,.6,cl))-r2);
+float fe=smoothstep(18.,48.,d),h=(.2+.2*r3)*(.5+cl*cl)*mix(1.,.15,fe)*(1.-.55*texture2D(uHM,hu).b)*k*step(.5,hm.g)*step(0.,hu.x)*step(hu.x,1.)*step(0.,hu.y)*step(hu.y,1.)*(1.-smoothstep(.3,.8,uSnow));
 {vec2 tq=abs(wp-uTrC);if(max(tq.x,tq.y)<63.)h*=1.-.8*texture2D(uTrk,wp/128.).r;}
 float e=${(.4/GR_S).toFixed(5)},ge=min(min(texture2D(uHM,hu+vec2(e,0.)).g,texture2D(uHM,hu-vec2(e,0.)).g),min(texture2D(uHM,hu+vec2(0.,e)).g,texture2D(uHM,hu-vec2(0.,e)).g));
 float w=(.55+.3*r)*sqrt(k)*mix(.35,1.,smoothstep(.5,.95,hm.g))*mix(.6,1.,smoothstep(.2,.9,ge)),ya=r*44.;vec2 cs=vec2(cos(ya),sin(ya));
 vec2 o=mat2(cs.x,cs.y,-cs.y,cs.x)*position.xz*w;float y=position.y,gu=.5+.5*sin(uT*1.1-dot(wp,vec2(.23,.14)));
 o+=(vec2(.8,.6)*(.25+.75*gu)*.45+.2*vec2(sin(uT*2.3+r*40.),cos(uT*1.9+r*30.)))*uWind*h*y*y;
-vU2=aUv;vC2=${G2C}*mix(vec3(.88,.92,.94),vec3(1.12,1.08,1.06),cl)*mix(vec3(.8,.88,.92),vec3(1.06,1.03,.94),r3);
+vU2=aUv;vF=fe;vC2=${G2C}*mix(vec3(.88,.92,.94),vec3(1.12,1.08,1.06),cl)*mix(vec3(.8,.88,.92),vec3(1.06,1.03,.94),r3);
 vec3 transformed=vec3(wp.x+o.x,hm.r+h*y*(1.-.15*y*uWind),wp.y+o.y);
 if(h<.01)transformed=vec3(wp.x,hm.r-50.,wp.y);`);
     // both faces lit as if facing up, as the blades were: the ground they stand on is lit the same way
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uG2T;varying vec2 vU2;varying vec3 vC2;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uG2T;varying vec2 vU2;varying vec3 vC2;varying float vF;')
       .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
 vec4 t2=texture2D(uG2T,vU2);if(t2.a*(1.+.3*max(0.,log2(max(length(dFdx(vU2)),length(dFdy(vU2)))*256.)))<.5)discard;`)
       .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;')
-      .replace('#include <color_fragment>','diffuseColor.rgb=vC2*(.7+.4*t2.r)*mix(.55,1.,smoothstep(0.,.8,vU2.y));');};
+      .replace('#include <color_fragment>','diffuseColor.rgb=vC2*mix((.7+.4*t2.r)*mix(.55,1.,smoothstep(0.,.8,vU2.y)),.87,vF);');};
   stpHMPatch(m,'stpgrass2');
   // the map's blue is 1 on the OSM cemetery and pitch sheets (their vertex colours): mown, so tufts there are about half as tall
   const hm=grass.hm,fs=hm.fragmentShader,j=fs.lastIndexOf(',0.,1.);}');if(j<0)throw new Error('grass2: grass map anchor missing');
@@ -61,10 +63,9 @@ vec4 t2=texture2D(uG2T,vU2);if(t2.a*(1.+.3*max(0.,log2(max(length(dFdx(vU2)),len
   hm.fragmentShader='varying float vM;\n'+fs.slice(0,j)+',vM,1.);}'+fs.slice(j+10);hm.needsUpdate=true;
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;
   // a child, so whatever hides the blades (first person, water reflections, grassOn) hides the tufts
-  grass.mesh.add(mesh);G2.mesh=mesh;
+  grass.mesh.add(mesh);grass.mesh.material.visible=false;G2.mesh=mesh;
 }
 {const b=buildGrass;buildGrass=function(){b();if(!PHONE)g2Build();};}
-{const u=updateGrass;updateGrass=function(dt){u(dt);if(!G2.mesh)return;const lo=g2Lo();G2.mesh.visible=!lo;grass.mesh.material.visible=lo;};}
 // grassMap hides every InstancedMesh (a tree's crown would clear the grass under it), so tufts stood through grave slabs, bales,
 // doghouses and yard props. The ones standing on the ground (sampled instances' bases within 60 cm of GY) and under 3 m tall are
 // drawn in after it as non-grass, whatever layer perf2's cull left them on. InstancedMesh2 (parked cars) draws through its own
