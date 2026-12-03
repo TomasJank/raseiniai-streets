@@ -17,7 +17,7 @@ const o='function drawMini(){';
 const api=`window.__t={get world(){return world},get TEX(){return typeof TEX==='undefined'?null:TEX},get TEXM(){return TEXM},get TEXL(){return TEXL},
 // fixed camera, people and traffic hidden; returns every 4th pixel of the frame as RGB
 view(from,to,t=13){
-  tod=t;weather.kind='clear';weather.amt=weather.want=0;
+  tod=t;weather.kind='clear';weather.amt=weather.want=0;weather.force=1e9;
   for(const c of world.cars)c.g.visible=false;for(const m of pedMesh)m.visible=false;
   const G=(x,z)=>GY(x,z),f=[from[0],G(from[0],from[2])+from[1],from[2]],o=[to[0],G(to[0],to[2])+to[1],to[2]];
   sun.position.set(o[0]+105,o[1]+85,o[2]+65);sun.target.position.set(...o);sun.target.updateMatrixWorld();
