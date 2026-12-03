@@ -29,6 +29,8 @@ const p3Opts=L=>{const o=perfOpts(L),B=PERF.base,f=(window.__GFX||{}).level!=nul
   o.bloom=P3.bloom&&L<1;o.inQ=IN_ON&&L<1;o.leaf=PHONE?0:P3.R[L];o.gq=L<4;return o;};
 {const pl=perfLevel;perfLevel=function(L){if((window.__GFX||{}).level!=null){P3.sc=1;P3.cpu=0;P3.st.length=0;}
   pl(L);L=PERF.level;const o=p3Opts(L);
+  // phones: small things cast sun shadows only within 35 m at every level (perf2's level 3 rule)
+  if(PHONE)PERF.smallSh=Math.min(PERF.smallSh,35);
   if(renderer.getPixelRatio()!==o.pr){renderer.setPixelRatio(o.pr);renderer.setSize(innerWidth,innerHeight,false);}
   LK.bloom=o.bloom;P3.U.gq.value=o.gq?1:0;
   CHAR.max=P3.cpu?Math.min(P3.max,12):P3.max;CHAR.near=P3.cpu?Math.min(P3.near,45):P3.near;};}
@@ -97,7 +99,7 @@ const p3Iv=o=>!(PHONE||P3.cpu)?0:(o=o.position.distanceTo(camera.position))<30?0
 // skinned ones (parked 10 km down) too: 54-81 draw calls and 0.6 M triangles. One mesh of all the parts draws them instead,
 // one instance per person with a part within 6 m of the view (a shadow's reach), its part matrices and colours read from a
 // texture. The part meshes stay the record everyone writes; they leave layer 0 for the render (pedMesh[1]'s children, the
-// skinned people, draw as before)
+// skinned people, draw as before). On phones they cast no sun shadow (they stand 45-60 m and more away)
 {const K=pedMesh.length,C=K*5,T=new THREE.DataTexture(new Float32Array(C*PED_ALL*4),C,PED_ALL,THREE.RGBAFormat,THREE.FloatType),
   F=new THREE.Frustum(),M=new THREE.Matrix4(),S=new THREE.Sphere(new THREE.Vector3(),6),U={value:T},
   vs=s=>s.replace('void main() {','uniform highp sampler2D uPedT;\nattribute float aPart;\nvoid main() {\n  int pr=gl_InstanceID,pc=int(aPart+.5)*5;\n'+
@@ -117,7 +119,7 @@ const p3Iv=o=>!(PHONE||P3.cpu)?0:(o=o.position.distanceTo(camera.position))<30?0
     g.setAttribute('aPart',new THREE.BufferAttribute(A,1));g.setIndex(new THREE.BufferAttribute(I,1));
     if(one){scene.remove(one);one.geometry.dispose();}
     one=new THREE.InstancedMesh(g,mat,PED_ALL);one.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(PED_ALL*3).fill(1),3);
-    one.frustumCulled=false;one.castShadow=pedMesh[0].castShadow;one.receiveShadow=pedMesh[0].receiveShadow;one.customDepthMaterial=dm;one.name='pedOne';scene.add(one);};
+    one.frustumCulled=false;one.castShadow=pedMesh[0].castShadow&&!PHONE;one.receiveShadow=pedMesh[0].receiveShadow;one.customDepthMaterial=dm;one.name='pedOne';scene.add(one);};
   build();
   const g0=gfxRender;gfxRender=function(){
     if(geos.some((g,k)=>g!==pedMesh[k].geometry))build();
