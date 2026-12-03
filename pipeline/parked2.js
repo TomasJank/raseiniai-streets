@@ -35,5 +35,6 @@ function addParkedCars(list){
     F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     PARKED2.forEach((m,k)=>{const e=m.matricesTexture._data;let any=false;
       for(const i of B[k]){S.center.set(e[i*16+12],e[i*16+13],e[i*16+14]);const v=F.intersectsSphere(S);if(m.getVisibilityAt(i)!==v)m.setVisibilityAt(i,v);any=any||v;}
-      // a hidden mesh drops its stale draw list, and lists again when shown
-      if(!any){m.visible=false;m.count=0;}else if(!m.visible){m.visible=true;m._indexArrayNeedsUpdate=true;}});};}
+      // a hidden mesh drops its stale draw list, and lists again when shown; only a mesh this hid is shown again, so what others
+      // hide (a pass, a test drawing one thing alone) stays hidden
+      if(!any){if(m.visible){m.visible=false;m.count=0;m.p2off=true;}}else if(m.p2off){m.visible=true;m.p2off=false;m._indexArrayNeedsUpdate=true;}});};}
