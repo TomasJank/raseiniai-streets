@@ -105,6 +105,19 @@ checks(){const T=this,r={},G=T.G2;
     GRASS_MASK.test=[[S.lawn[1][0],S.lawn[1][2],2,2,.4]];r.spots.maskTest=T.probe(S.lawn[1][0],S.lawn[1][2]);delete GRASS_MASK.test;
     const sn=ENV.snow.value;ENV.snow.value=1;r.snow=T.probe(S.lawn[0][0],S.lawn[0][2]).cov;ENV.snow.value=sn;
     return r;},
+// an open field from chase height, tufts on and off: per 5 m band of lawn (an id pass: the ground's grass alone, its height in
+// red) the share of pixels whose luminance changes by more than 10/255
+carpet(){const T=this.G2?this.G2.mesh:grass.mesh,cv=renderer.domElement,w=cv.width,h=cv.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  this.view([-1484,GY(-1484,-1176)+2.2,-1176],[-1468.69,GY(-1468.69,-1139.04)+1.5,-1139.04]);const grab=on=>{T.visible=on;for(let i=0;i<3;i++)gfxRender();x.drawImage(cv,0,0);return x.getImageData(0,0,w,h).data;},A=grab(true),B=grab(false);T.visible=true;
+  const rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.FloatType}),buf=new Float32Array(w*h*4),blk=new THREE.MeshBasicMaterial({color:0}),saved=[];
+  scene.traverse(o=>{if(!(o.isMesh||o.isPoints||o.isLine||o.isSprite))return;saved.push([o,o.material,o.visible]);
+    if(o===T||o===grass.mesh||!o.isMesh||o.isInstancedMesh2||!o.visible){o.visible=false;return;}o.material=o.isInstancedMesh?blk:o.userData.grass?grass.hm:grass.block;});
+  const was=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,camera);renderer.readRenderTargetPixels(rt,0,0,w,h,buf);
+  renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);rt.dispose();blk.dispose();for(const [o,m,v] of saved){o.material=m;o.visible=v;}
+  const n=[],ch=[],d=new THREE.Vector3(),cp=camera.position,L=(D,q)=>.2126*D[q]+.7152*D[q+1]+.0722*D[q+2];
+  for(let j=0;j<h;j+=2)for(let i=0;i<w;i+=2){const p=(j*w+i)*4;if(buf[p+1]<.5)continue;d.set((i+.5)/w*2-1,(j+.5)/h*2-1,.5).unproject(camera).sub(cp);if(d.y>=0)continue;
+    const k=Math.floor((buf[p]-cp.y)/d.y*Math.hypot(d.x,d.z)/5),q=((h-1-j)*w+i)*4;if(k<0||k>=24)continue;n[k]=(n[k]||0)+1;ch[k]=(ch[k]||0)+(Math.abs(L(A,q)-L(B,q))>10);}
+  return n.map((v,k)=>v>=40?+(ch[k]/v).toFixed(2):null);},
 phone(){return{phone:PHONE,tufts:!!(this.G2&&this.G2.mesh),grass:grass.mesh.visible,mapped:grass.cx!==1e9};},
 cpu(n){const t=performance.now();for(let i=0;i<n;i++)updateGrass(.016);return(performance.now()-t)/n*1000;}};`;
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files']});
@@ -120,6 +133,7 @@ for(const [tag,file] of [['before',base],['after',out],['phone',out]]){
   if(tag==='phone'){res.phone=await p.evaluate(()=>__t.phone());await p.close();continue;}
   res[tag]=await p.evaluate(()=>{const S=__t.spots(),r={urls:{}};for(const k in S){__t.view(...S[k]);__t.view(...S[k]);r.urls[k]=__t.view(...S[k]);}return r;});
   if(tag==='after')res.after.probe=await p.evaluate(()=>__t.checks());
+  res[tag].carpet=await p.evaluate(()=>__t.carpet());
   for(const [w,hh,k] of [[1280,720,'720'],[2560,1440,'1440']]){await p.setViewportSize({width:w,height:hh});await p.waitForTimeout(1500);
     res[tag]['t'+k]=await p.evaluate(async()=>{const S=__t.spots(),o={};for(const v of ['lawn','chase']){__t.view(...S[v]);o[v]=await __t.cost(250);o[v+'Iso']=await __t.iso(250);}return o;});}
   res[tag].cpu=await p.evaluate(()=>{__t.view(...__t.spots().lawn);return __t.cpu(3000);});
@@ -147,6 +161,11 @@ for(const k of ['cemeteryA','cemeteryB','yardProps'])chk('propsFound_'+k,P.spots
 chk('lawnCovered',P.spots.lawn.cov>.1,P.spots.lawn.cov.toFixed(3));
 chk('maskTestHasMask',P.spots.maskTest.masks>0);
 chk('hiddenUnderSnow',P.snow===0,P.snow);
+// the far lawn is the same grass: the changing share holds out to 60 m (no band under .3 of the 10-20 m one, 45-60 m at least .4 of
+// it) and is gone past 105 m
+{const C=res.after.carpet,m=(a,b)=>{const v=C.slice(a/5,b/5).filter(x=>x!=null);return v.reduce((s,x)=>s+x,0)/v.length;},near=m(10,20),mid=C.slice(4,12).filter(x=>x!=null);
+  console.log('carpet before',res.before.carpet.map(x=>x??'-').join(' '),'after',C.map(x=>x??'-').join(' '));
+  chk('farCarpet',m(45,60)>=.4*near&&Math.min(...mid)>=.3*near&&m(105,120)<=.03,`10-20 m ${near.toFixed(2)} 45-60 m ${m(45,60).toFixed(2)} min 20-60 m ${Math.min(...mid)} 105-120 m ${m(105,120).toFixed(3)}`);}
 // budget, from the grass-only frames: tufts over blades (paired directly) at most the blades' own share plus .3 ms (.6 at 1440p)
 const f=x=>x?`${x[0].toFixed(2)}/${x[1].toFixed(2)} (+${x[2].toFixed(3)})`:'-';
 for(const k of ['720','1440'])for(const v of ['lawn','chase']){const A=res.after['t'+k][v],B=res.before['t'+k][v],AI=res.after['t'+k][v+'Iso'],BI=res.before['t'+k][v+'Iso'];

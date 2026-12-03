@@ -1,14 +1,15 @@
 // ---------- grass2: tufts of blades near the camera in place of the single blades (add_grass2.py) ----------
-// Desktop below quality level 4. A tuft is three crossed cards with a drawn blade cluster, alpha tested. Like the blades they wrap
-// around the camera in the vertex shader and read the grass map (stpHM: grass texels only, so the edges step's map, GRASS_MASK,
-// the step boxes and the houses' layer-7 floors all hold), but in squares of 9, 20, 40 and 95 m half width laid over each
-// other, so they are dense underfoot and thin out with distance. Each square drops its tufts one by one over its outer part, a
-// tuft shrinking away over its own turn, so neither a square's edge nor the grass's edge shows. Past 18 m every tuft gets
-// shorter (to .15 by 48 m) and flatter in shade: the last ones, out to 90 m, are under about 2 px on a 1440p screen, so nothing
-// visibly sprouts as the player comes nearer. natCl (nature's clumps) makes them shorter and sparser in places, taller
-// elsewhere; the same clump tint goes on the ground's grass, which is also the tufts' palette colour, so the far ground and the
-// near tufts are one lawn. Phones and levels 4-5 get no 3D grass (the blades are gone) and no grass map.
-const G2={T:[[9,4000],[20,7000],[40,9000],[95,16000]],mesh:null};
+// Desktop below quality level 4. A tuft is three crossed cards with a drawn blade cluster, alpha tested. Like the blades they
+// wrap around the camera in the vertex shader and read the grass map (stpHM: grass texels only, so the edges step's map,
+// GRASS_MASK, the step boxes and the houses' layer-7 floors all hold), but in squares of 9, 20, 40, 60 and 100 m half width laid
+// over each other, so they are dense underfoot and thin out with distance; a tuft's top fans out with distance (twice as wide by
+// 60 m, its foot as before, so it does not sink into a bank), so the fewer far ones still cover the lawn. Each square drops its
+// tufts one by one over its outer part, a tuft shrinking away over its own turn, so neither a square's edge nor the grass's edge
+// shows. Over 65-95 m tufts get shorter (to .35) and flatter in shade: the last ones are about 2 px tall on a 1440p screen, the
+// colour of the lawn behind them. natCl (nature's clumps) makes them shorter and sparser in places, taller elsewhere; the same
+// clump tint goes on the ground's grass, which is also the tufts' palette colour, so the far ground and the near tufts are one
+// lawn. Phones and levels 4-5 get no 3D grass (the blades are gone) and no grass map.
+const G2={T:[[9,4000],[20,7000],[40,9000],[60,7000],[100,17700]],mesh:null};
 const g2Lo=()=>PHONE||PERF.level>=4;
 const G2C=GMAP_TOWN.match(/vec3\([^)]*\)/)[0];
 function g2Tex(){
@@ -41,11 +42,11 @@ ${NAT_GLSL}`)
     .replace('#include <begin_vertex>',`float R=aI.w,r=aI.z,r2=fract(r*31.7),r3=fract(r*57.3);vec2 rel=mod(aI.xy-uCam+R,2.*R)-R,wp=uCam+rel;float d=length(rel);
 vec2 hu=vec2(wp.x-uC.x,uC.y-wp.y)/${S}+.5;vec4 hm=texture2D(uHM,hu);
 float cl=natCl(wp),k=smoothstep(0.,.3,(1.-smoothstep(.55*R,.95*R,d))*(.5+.5*smoothstep(.15,.6,cl))-r2);
-float fe=smoothstep(18.,48.,d),h=(.2+.2*r3)*(.5+cl*cl)*mix(1.,.15,fe)*(1.-.55*texture2D(uHM,hu).b)*k*step(.5,hm.g)*step(0.,hu.x)*step(hu.x,1.)*step(0.,hu.y)*step(hu.y,1.)*(1.-smoothstep(.3,.8,uSnow));
+float fe=smoothstep(65.,95.,d),h=(.2+.2*r3)*(.5+cl*cl)*mix(1.,.35,fe)*(1.-.55*texture2D(uHM,hu).b)*k*step(.5,hm.g)*step(0.,hu.x)*step(hu.x,1.)*step(0.,hu.y)*step(hu.y,1.)*(1.-smoothstep(.3,.8,uSnow));
 {vec2 tq=abs(wp-uTrC);if(max(tq.x,tq.y)<63.)h*=1.-.8*texture2D(uTrk,wp/128.).r;}
 float e=${(.4/GR_S).toFixed(5)},ge=min(min(texture2D(uHM,hu+vec2(e,0.)).g,texture2D(uHM,hu-vec2(e,0.)).g),min(texture2D(uHM,hu+vec2(0.,e)).g,texture2D(uHM,hu-vec2(0.,e)).g));
 float w=(.55+.3*r)*sqrt(k)*mix(.35,1.,smoothstep(.5,.95,hm.g))*mix(.6,1.,smoothstep(.2,.9,ge)),ya=r*44.;vec2 cs=vec2(cos(ya),sin(ya));
-vec2 o=mat2(cs.x,cs.y,-cs.y,cs.x)*position.xz*w;float y=position.y,gu=.5+.5*sin(uT*1.1-dot(wp,vec2(.23,.14)));
+float y=position.y;vec2 o=mat2(cs.x,cs.y,-cs.y,cs.x)*position.xz*w*mix(1.,2.,smoothstep(15.,60.,d)*y);float gu=.5+.5*sin(uT*1.1-dot(wp,vec2(.23,.14)));
 o+=(vec2(.8,.6)*(.25+.75*gu)*.45+.2*vec2(sin(uT*2.3+r*40.),cos(uT*1.9+r*30.)))*uWind*h*y*y;
 vU2=aUv;vF=fe;vC2=${G2C}*mix(vec3(.88,.92,.94),vec3(1.12,1.08,1.06),cl)*mix(vec3(.8,.88,.92),vec3(1.06,1.03,.94),r3);
 vec3 transformed=vec3(wp.x+o.x,hm.r+h*y*(1.-.15*y*uWind),wp.y+o.y);

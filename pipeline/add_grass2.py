@@ -14,7 +14,7 @@ assert 'const FS={' not in h, 'grass2 must run before fixshader'
 a = '// ---------- boot ----------'
 assert h.count(a) == 1, h.count(a)
 h = h.replace(a, open(os.path.join(here, 'grass2.js'), encoding='utf-8').read() + a)
-# the base blades go (tufts or nothing); the grass map covers the tufts' 90 m from a camera up to 60 m off its centre
+# the base blades go (tufts or nothing); the grass map covers the tufts' 95 m from a camera up to 65 m off its centre
 for o, n in (('GR_N=PHONE?28000:60000,GR_S=140,GR_PX=448;', 'GR_N=0,GR_S=320,GR_PX=1024;'),
              ('G.mesh.visible=grassOn&&camMode!==1;', 'G.mesh.visible=grassOn&&camMode!==1&&!g2Lo();'),
              ('Math.hypot(player.x-G.cx,player.z-G.cz)>30)', 'Math.hypot(player.x-G.cx,player.z-G.cz)>50)')):
