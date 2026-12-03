@@ -78,7 +78,7 @@ void main(){float sh;
   for(let i=0;i<d.length;i+=4)if(!d[i+3])d[i]=d[i+1]=d[i+2]=0;
   let c0=0;for(let i=3;i<d.length;i+=4)if(d[i]>127)c0++;c0/=A*A;
   const M=[{data:d,width:A,height:A}];
-  for(let s=A/2,p=Float32Array.from(d);s>=1;s/=2){const q=new Float32Array(s*s*4),w=s*8;
+  for(let s=A/2,p=d;s>=1;s/=2){const q=new Float32Array(s*s*4),w=s*8;
     for(let y=0;y<s;y++)for(let x=0;x<s;x++)for(let c=0;c<4;c++){const i=(y*2*w+x*2*4)+c;q[(y*s+x)*4+c]=(p[i]+p[i+4]+p[i+w]+p[i+w+4])/4;}
     const cov=k=>{let n=0;for(let i=3;i<q.length;i+=4)if(q[i]*k>127)n++;return n/(s*s);};
     let lo=1,hi=8;for(let k=0;k<14;k++){const m=(lo+hi)/2;if(cov(m)<c0)lo=m;else hi=m;}

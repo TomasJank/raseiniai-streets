@@ -79,10 +79,10 @@ await check('crowns as full as the old cards: twig-card coverage of a lone crown
   T.T5.on[0]=1;T.t3.dirty=true;T.gfxRender();return{ok:['lime','birch','apple','alder'].every(n=>out[n]>=.8),...out};});
 
 // the user's "trees change shape as I get close": a model (twig cards and branches) and the impostor that replaces it, alone on
-// black from eye level at the hand-over (55 m, inside the 50-60 m band), four directions, from the lowest leaf up (below it trees2's
-// cylinder is the trunk); intersection over union of their masks. trees3's cards against
-// trees4's impostor score .89; this pair scored .81 when its hand-over was at 45 m with full twig wind, .84-.85 now (run to run
-// the wind moves it by about .01)
+// black from eye level at the middle of the hand-over band (85 m since the hand-over moved to 90 m; 55 m before), four directions,
+// from the lowest leaf up (below it trees2's cylinder is the trunk); intersection over union of their masks. trees3's cards against
+// trees4's impostor score .89; this pair scored .81 when its hand-over was at 45 m with full twig wind, .83-.85 at 55 m, .86 at
+// 85 m (run to run the wind moves it by about .01)
 const overlap=()=>{const T=__t,W=T.world,S=T.t5,gl=T.renderer.getContext(),M=S.M,A=M.geometry.attributes.aSl.array,out={},all=[];
   const vis=[];T.scene.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine)vis.push([o,o.visible]);});const bg=T.scene.background;T.scene.background=new T.THREE.Color(0,0,0);
   const mask=keep=>{for(const [o] of vis)o.visible=keep.includes(o);T.renderer.render(T.scene,T.camera);const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
@@ -91,7 +91,7 @@ const overlap=()=>{const T=__t,W=T.world,S=T.t5,gl=T.renderer.getContext(),M=S.M
   for(const [k,n] of [[0,'lime'],[1,'birch'],[3,'alder'],[2,'apple'],[5,'pine']]){const t=W.treeData.find(t=>t.k===k&&t.t5&&t[2]>(k===2?4:10)&&Math.hypot(t[0],t[1])<1500&&!W.treeData.some(q=>q!==t&&Math.hypot(q[0]-t[0],q[1]-t[1])<30));
     const c=T.ctr(t),dy=c[1]-T.GY(t[0],t[1])-1.7,i=T.t4.idx.get(t);S.g5=new Map([[Math.floor(t[0]/16)+','+Math.floor(t[1]/16),[t]]]);S.dirty=true;T.camera.position.set(c[0]+5,c[1],c[2]);T.gfxRender();
     const back=T.solo(i);let s=0;
-    for(let az=0;az<4;az++){const h=az*1.57+.3,d=55,el=-Math.atan2(dy,d),D=Math.hypot(d,dy);T.camera.position.set(c[0]+Math.sin(h)*Math.cos(el)*D,c[1]+Math.sin(el)*D,c[2]+Math.cos(h)*Math.cos(el)*D);T.camera.lookAt(...c);T.camera.updateMatrixWorld();
+    for(let az=0;az<4;az++){const h=az*1.57+.3,d=(u.x+u.y)/2,el=-Math.atan2(dy,d),D=Math.hypot(d,dy);T.camera.position.set(c[0]+Math.sin(h)*Math.cos(el)*D,c[1]+Math.sin(el)*D,c[2]+Math.cos(h)*Math.cos(el)*D);T.camera.lookAt(...c);T.camera.updateMatrixWorld();
       S.uF5.value.set(1e4,1e4+1);const lf=mask(S.ms.map(q=>q.L)),a=mask(S.ms.flatMap(q=>[q.L,q.B]));S.uF5.value.set(-2,-1);const b=mask([M]),w=gl.drawingBufferWidth;
       let y0=0;while(y0*w<lf.length&&!lf.subarray(y0*w,(y0+1)*w).some(v=>v))y0++;a.fill(0,0,y0*w);b.fill(0,0,y0*w);
       let I=0,U=0;for(let j=0;j<a.length;j++){I+=a[j]&b[j];U+=a[j]|b[j];}s+=I/U;}
@@ -131,17 +131,17 @@ await p.evaluate(()=>{const T=__t;
 
 await check('far as open as near: sky inside the crown outline, impostor within 20% of the model, at the hand-over (twig gaps kept: info)',()=>{
   const T=__t,out={};let ok=true;
-  for(const [k,n] of [[0,'lime'],[1,'birch'],[3,'alder'],[2,'apple'],[5,'pine']])out[n]=T.pair(k,(put,shot,S,M)=>{let sm=0,si=0,gm=0,gi=0;
-    for(let az=0;az<4;az++){put(55,az*1.57+.3);S.uF5.value.set(1e4,1e4+1);const lf=shot(S.ms.map(q=>q.L)),a=shot(S.ms.flatMap(q=>[q.L,q.B]));S.uF5.value.set(-2,-1);const b=shot([M]);
+  for(const [k,n] of [[0,'lime'],[1,'birch'],[3,'alder'],[2,'apple'],[5,'pine']])out[n]=T.pair(k,(put,shot,S,M)=>{let sm=0,si=0,gm=0,gi=0;const d=(S.uF5.value.x+S.uF5.value.y)/2;
+    for(let az=0;az<4;az++){put(d,az*1.57+.3);S.uF5.value.set(1e4,1e4+1);const lf=shot(S.ms.map(q=>q.L)),a=shot(S.ms.flatMap(q=>[q.L,q.B]));S.uF5.value.set(-2,-1);const b=shot([M]);
       let y0=0;while(y0<lf.h&&!lf.m.subarray(y0*lf.w,(y0+1)*lf.w).some(v=>v))y0++;for(const q of[a,b]){q.m.fill(0,0,y0*q.w);q.c=q.m.reduce((s,v)=>s+v,0);}
       sm+=T.hull(a)/4;si+=T.hull(b)/4;gm+=T.gaps(a)/4;gi+=T.gaps(b)/4;}
     const r={sky:[+sm.toFixed(3),+si.toFixed(3)],gaps:[+gm.toFixed(3),+gi.toFixed(3)]};r.gapsKept=+(gi/gm).toFixed(2);ok=ok&&Math.abs(si/sm-1)<=.2;return r;});
   return{ok,...out};});
 
-await check('no jump while circling a tree at 70 m: coverage and brightness change by less than the hand-over sweep allows (.15) per 1 degree',()=>{
+await check('no jump while circling a tree 10 m past the hand-over: coverage and brightness change by less than the hand-over sweep allows (.15) per 1 degree',()=>{
   const T=__t,out={};let worst=0;
   for(const [k,n] of [[0,'lime'],[1,'birch'],[3,'alder'],[2,'apple'],[5,'pine']])out[n]=T.pair(k,(put,shot,S,M)=>{let w=[0,0],prev=null;
-    let empty=0;for(let s=0;s<=60;s++){put(70,.3+s*Math.PI/180);const b=shot([M]);if(!b.c){empty++;continue;}if(prev)w=[Math.max(w[0],Math.abs(b.c/prev.c-1)),Math.max(w[1],Math.abs(b.l/prev.l-1))];prev=b;}
+    let empty=0;const d=S.uF5.value.y+10;for(let s=0;s<=60;s++){put(d,.3+s*Math.PI/180);const b=shot([M]);if(!b.c){empty++;continue;}if(prev)w=[Math.max(w[0],Math.abs(b.c/prev.c-1)),Math.max(w[1],Math.abs(b.l/prev.l-1))];prev=b;}
     worst=Math.max(worst,...w,empty);return[...w.map(v=>+v.toFixed(3)),empty];});
   return{ok:worst<.15,worst:+worst.toFixed(3),...out};});
 
@@ -153,7 +153,7 @@ await check('clear trunks: the lowest limb of every model tree is 2.2 m (apple 1
 
 await check('trees2 trunk cylinders: flagged for model kinds only, shrunk inside the band, whole past it and at other levels; model trunks as wide as them',()=>{const T=__t,S=T.t5,W=T.world;let bad=0;
   for(const t of W.treeData){const [K,i]=t.tk,a=K.geometry.attributes.aE5;if(!a||(a.array[i]===1)!==!!t.t5)bad++;}
-  const R=Math.min(T.T5.R[0],T.T3.R[0]),u=S.uF5.value.toArray();T.perfLevel(1);T.gfxRender();const u1=S.uF5.value.toArray();T.perfLevel(0);T.gfxRender();
+  const R=T.T5.R[0],u=S.uF5.value.toArray();T.perfLevel(1);T.gfxRender();const u1=S.uF5.value.toArray();T.perfLevel(0);T.gfxRender();
   // a model's trunk base radius (crown radius x the model's unit radius x the widening) against the cylinder's (trees2's w)
   let n=0,off=0;for(const t of W.treeData){if(!t.t5)continue;n++;const m=T.TREES5.models[t.t5[0]],a=t.cr[0].instanceMatrix.array,o=t.cr[1]*16,r=Math.hypot(a[o],a[o+1],a[o+2]),w=(.12+t[2]*.012)*(t.k===1?.7:1);
     if(Math.abs(r*m.rb*t.t5[3]/w-1)>.05)off++;}

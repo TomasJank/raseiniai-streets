@@ -7,15 +7,19 @@
 // trunk's axis while trees2's trunk cylinder grows back. Past it one impostor mesh as trees4's, baked from these models (their
 // trunk and branches in bark colour) plus trees4's willow and cone looks, takes over. Willow, spruce and thuja stay on cards;
 // phones and the other levels keep trees3/trees4.
-// R: the models' own range, at most trees3's (T3.R): past it these kinds are impostors, on their own band (uF5); willow, spruce
+// R: the models' own range (not trees3's T3.R): past it these kinds are impostors, on their own band (uF5); willow, spruce
 // and thuja keep trees3's cards to T3.R. A model and its impostor outline agree better the farther the hand-over (eye-level
 // silhouette overlap .85 at 45 m, .87 at 55 m, .88 past 70 m: perspective and views from below the crown, which a hemisphere of
-// flat views cannot hold), so it stays at 60 m and the twig cards cast shadows only to sh m, the impostor beyond (band uS5).
-const T5={on:[1,0,0,0,0,0],R:[60,0,0,0,0,0],sh:40,cap:2048,
+// flat views cannot hold). At 60 m with a 2048 atlas (85 texels a view) the impostor was drawn 3-4 times magnified at 1440p,
+// blocky and flat against the lacy model; at 90 m with 4096 (170 texels) it is 0.9-1.4 times (work/v93/popin-trees-2026-12-03/):
+// 14% more triangles and 0.35 ms in the densest stand, 84 MB more texture and 0.5 s more bake at load, so a weak GPU (perf3)
+// keeps 2048. The twig cards cast shadows only to sh m, the impostor beyond (band uS5).
+const T5={on:[1,0,0,0,0,0],R:[90,0,0,0,0,0],sh:40,cap:2048,atlas:4096,
   // twig turn in radians per unit of trees3's wind (its cards turn .55)
   wind:.2,
-  // a model's impostor against the model, in brightness (test_trees5's hand-over sweep: .94 without)
-  imp:1.06,
+  // a model's impostor against the model, in brightness (1.06 at 2048 and 60 m; at 4096 and 90 m it is .94-1.09 of the model at
+  // 1440p, 1.00-1.17 at 720p without)
+  imp:1,
   // the impostor's four view weights raised to this and renormalised: a gap between twigs in the nearest view stays open
   // (twig gaps .77-.85 of the model's against .67-.82 blended plainly), with no step in an orbit
   K:3,
@@ -114,7 +118,7 @@ function t5Build(W,G,leafIm,barkIm){
   // layout, merged
   const crown=t4.crown,core=new Map();for(const t of TREES)if(t.L&&t.L.material===crown)core.set(t.L,t.hi);
   const sl=[0,0,0];for(const t of W.treeData)sl[T2K[t.k].slot]||(sl[T2K[t.k].slot]=core.get(t.cr[0]));
-  const A=2048,Q=A/4,rect=i=>[(i%4)*Q,(i>>2)*Q,Q],D0=[[1,1,1],[1,1,1],[1,2.2,1]],D1=MD.map(m=>[1,m.cone?2*m.T:Math.min(m.T,1.5),1]);
+  const A=P3.weak?2048:T5.atlas,Q=A/4,rect=i=>[(i%4)*Q,(i>>2)*Q,Q],D0=[[1,1,1],[1,1,1],[1,2.2,1]],D1=MD.map(m=>[1,m.cone?2*m.T:Math.min(m.T,1.5),1]);
   const wood=i=>{const g=ms[i].B.geometry,p=g.attributes.position,nn=g.attributes.normal,c=g.attributes.aTc,I=g.index.array,ys=MD[i].ys,P=[],N=[];
     const f=W.treeData.filter(t=>t.t5&&t.t5[0]===i).map(t=>t.t5[3]).sort((x,y)=>x-y),fm=f.length?f[f.length>>1]:1;
     for(let k=0;k<I.length;k+=3)if([0,1,2].every(j=>p.getY(I[k+j])>=ys))for(let j=0;j<3;j++){const q=I[k+j],w=c.getW(q)>.5?fm:1;
@@ -156,7 +160,7 @@ function t5Build(W,G,leafIm,barkIm){
 {const f=trees3Init;trees3Init=function(W){f(W);trees5Init(W);};}
 function trees5Update(){
   const S=t5;if(!S)return;
-  const L=PERF.level,R=Math.min(T5.R[L],T3.R[L]),on=!!T5.on[L]&&R>0,cp=camera.position;
+  const L=PERF.level,R=T5.R[L],on=!!T5.on[L]&&R>0,cp=camera.position;
   if(on!==S.on){S.on=on;S.dirty=true;t3.grid=on?S.g3:S.gAll;t3.dirty=true;t4.M.visible=!on;S.M.visible=on;if(!on)for(const q of S.ms)q.L.visible=q.B.visible=false;}
   if(on){S.uF5.value.set(R-T3.band,R);S.uS5.value.set(T5.sh-T3.band,T5.sh);}else{S.uF5.value.set(-2,-1);S.uS5.value.set(-2,-1);}
   if(!on||!S.dirty&&S.L===L&&Math.hypot(cp.x-S.x,cp.y-S.y,cp.z-S.z)<T3.move)return;
