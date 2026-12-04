@@ -330,14 +330,18 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
         hd.getWorldPosition(_cb);_cb.y-=dy;const dx=_cb.x-c.x,dz=_cb.z-c.z,sh=Math.sin(c.h),ch=Math.cos(c.h),a=dx*ch-dz*sh,bb=dx*sh+dz*ch;
         return(_cb.y+(U.ceHt??.18)-c.g.position.y-ceCeil(c,a,bb,G)+.05+.04*rw)*clamp((wt+.15-Math.abs(a))/.1,0,1);};
       let ex=over(),tot=0;
-      if(ex>.005&&rw>0){dy=Math.min(ex,.025*rw);ex=over();}
-      const mx=1.6-1.3*rw;
-      for(let k=0;k<12&&ex>.005&&tot<mx;k++){
-        const th=Math.min(Math.acos(clamp(1-ex/.85,-1,1)),(mx-tot));tot+=th;
-        for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,th*f),1);
-        ex=over();}
+      if(ex>0&&rw>0){dy=Math.min(ex,.025*rw);ex=over();}
+      // the bend that just clears the roof, to 1 mm: stepped on until past it, then false position between too little and too much.
+      // The steps alone overshot by up to 5 cm and took one more or one fewer from frame to frame, so sitting facing out the bend
+      // jumped up to 9 degrees a frame and the head shook
+      const mx=1.6-1.3*rw,bend=th=>{for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,(th-tot)*f),1);tot=th;ex=over();};
+      let lo=0,el=ex,hi=-1,eh=0,sd=0;
+      for(let k=0;k<16&&(ex>.001||hi>=0&&ex<-.001);k++){
+        if(hi<0){if(tot>=mx)break;lo=tot;el=ex;bend(Math.min(tot+Math.acos(clamp(1-ex/.85,-1,1)),mx));if(ex<0){hi=tot;eh=ex;}continue;}
+        bend(lo+(hi-lo)*el/(el-eh));
+        if(ex>0){lo=tot;el=ex;if(sd>0)eh/=2;sd=1;}else{hi=tot;eh=ex;if(sd<0)el/=2;sd=-1;}}
       // in the seat, what the roof still lacks he sinks into the cushion (a built seat too high for him; bent further he lay on the wheel)
-      F.sink=ex>.005&&F.sit?ex:0;dy+=F.sink;
+      F.sink=ex>0&&F.sit?ex:0;dy+=F.sink;
       // (a new car or a figure that was not there: at once)
       let D=U.ceDk;if(!D||D.c!==c)D=U.ceDk={c,b:tot,y:dy};
       D.b+=clamp(tot-D.b,-4*dt,12*dt);D.y+=clamp(dy-D.y,-.6*dt,2*dt);
