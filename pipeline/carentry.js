@@ -28,14 +28,16 @@ function ceSeat(c,G){const D=c.g.userData.body.children[0].userData.doors,xs=cla
 // Q: where he walks to, behind the door's rear edge and clear of its swing (hq: facing T from there); T, ty: where his hand goes on
 // the shut door, on its skin 6 cm ahead of the rear edge, 30 cm over the belt or 10 cm under the frame's top; O: in the opening; S: the seat on that side; D: the
 // driver's seat; E: where he steps out to with no room to shut the door, behind the open door 35 cm past the reach of its edge.
-// With a cut door (doors.js) and room beside it, P: where he pulls it from, U: where he pushes it shut from, both 14 cm beyond the reach
-// of its edge facing the hinge, C: the way round its edge, 60 cm past it
+// With a cut door (doors.js) and room beside it, P: where he pulls it from, 34 cm beyond the reach of its edge (at 14 cm a foot or a
+// calf went through the shut door and the edge swept through the front leg), half the pull round, turned 26 degrees out from facing
+// the hinge (the idle stance turns the right shoulder back: facing the hinge, his right hand fell 4-12 cm short of the edge); U:
+// where he pushes it shut from, the same stance about the door at the end of the push; C: the way round its edge, 80 cm past it
 function ceSpots(c,s){const G=ceGeom(c),Z=ceSeat(c,G),zs=Z.seat.z,st=Z.seat.x,ex=Math.max(1.42,G.hx+.55);
   // O no further forward than halfway between the B-pillar and the open door 60 cm out (his chest and the arm on the door's side)
   const D=c.g.userData.body.children[0].userData.doors,zw=G.zB+.06,ty=D?Math.min(D.box.y1-.1,G.yb+.3):G.yb+.15,T=[s*(((D&&D.S.field.hx(zw,ty,s))??G.hx)+.015),zw],
     Q=[s*Math.max(1.35,G.hx+.5),G.zB-.3],K={s,G,Z,Q,T,ty,hq:Math.atan2(T[0]-Q[0],T[1]-Q[1]),O:[s*(G.hx+.22),Math.min(zs,(G.zB+G.zF-.3)/2)],S:[s*st,zs],D:[st,zs],
     E:[s*ex,G.zF-Math.sqrt(Math.max(0,(G.zF-G.zB+.35)**2-(ex-G.hx)**2))],lift:clamp(G.H*.32-.45,0,.45)};
-  if(D){const at=(n,u,a)=>({p:ceRot(K,[s*(G.hx+n),G.zF-D.L-u],a),h:-s*a});Object.assign(K,{P:at(-.03,.14,CE_PULL/2),U:at(0,.14,DOOR_OPEN),C:at(-.35,.6,DOOR_OPEN).p});}
+  if(D){const at=(n,u,a)=>ceRot(K,[s*(G.hx+n),G.zF-D.L-u],a);Object.assign(K,{P:{p:at(-.03,.34,CE_PULL/2),h:s*.45},U:{p:at(-.03,.34,CE_PUSH+CE_PULL/2),h:s*(.45-CE_PUSH)},C:at(-.35,.8,DOOR_OPEN)});}
   return K;}
 function ceHit(c,p){const[x,z]=ceAt(c,...p);
   return!!(world.inBuilding(x,z)||[...world.cars,...parkedNear(x,z)].some(o=>{if(o===c)return false;const[a,b]=ceLoc(o,x,z);return Math.hypot(a,b-clamp(b,-1.35,1.35))<1.1;}));}
