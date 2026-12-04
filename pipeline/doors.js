@@ -238,14 +238,15 @@ function cabBuild(S,M,pal){const C1=cab1();if(C1)pal=C1.pal;
   const zd=zF-.12;let w;
   // the shared cabin: the dash placed by the wheel's hub (as in the model), x stretched so its binnacle is over the wheel and its
   // ends at the belt's width; the wheel in its own frame at radius r; the driver's seat with its hip point on the seat number and
-  // its mirror opposite; the bench at zq, stretched across only; a plinth where a seat's base stops above the floor
-  if(C1){g.cl='';const W=N.wheel,xm=v=>{const a=Math.abs(v);return Math.sign(v)*(a<=1?a*W.x:W.x+(a-1)*(wb-W.x));};
-    g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);g.part(C1.dash,(x,y,z)=>[xm(x),W.y+y,W.z+z],undefined,(u,v)=>u<.12&&v>.74?.9:0);
+  // its mirror opposite; the bench at zq, stretched across only; a plinth where a seat's base stops above the floor, and nothing
+  // under the floor (the W123's seat bases reached 3 cm off the ground and showed under the doors)
+  if(C1){g.cl='';const W=N.wheel,Y=v=>Math.max(fl,v),xm=v=>{const a=Math.abs(v);return Math.sign(v)*(a<=1?a*W.x:W.x+(a-1)*(wb-W.x));};
+    g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);g.part(C1.dash,(x,y,z)=>[xm(x),Y(W.y+y),W.z+z],undefined,(u,v)=>u<.12&&v>.74?.9:0);
     w=cabGeo();w.part(C1.wheel,(x,y,z)=>[x*W.r,y*W.r,z*W.r]);
-    for(const s of[1,-1]){g.part(C1.seat,(x,y,z)=>[s*(xs+x),yc+y,N.seat.z+z],(x,y,z)=>[s*x,y,z]);if(yc-.35>fl+.03)g.box(s*xs-.2,s*xs+.2,fl,yc-.33,N.seat.z-.3,N.seat.z+.2,pal.pla);}
+    for(const s of[1,-1]){g.part(C1.seat,(x,y,z)=>[s*(xs+x),Y(yc+y),N.seat.z+z],(x,y,z)=>[s*x,y,z]);if(yc-.35>fl+.03)g.box(s*xs-.2,s*xs+.2,fl,yc-.33,N.seat.z-.3,N.seat.z+.2,pal.pla);}
     let b0=9,b1=-9;for(let i=0;i<C1.bench.P.length;i+=3){b0=Math.min(b0,C1.bench.P[i]);b1=Math.max(b1,C1.bench.P[i]);}
     const wq=Math.min(1.4,2*((F.hx(zq+.2,yc)||.8)-.1)),yq=Math.min(y0+.22,yb-.35),k=wq/(b1-b0);
-    g.part(C1.bench,(x,y,z)=>[x*k,yq+y,zq+z]);if(yq-.34>fl+.03)g.box(-wq/2,wq/2,fl,yq-.32,zq-.1,zq+.35,pal.pla);
+    g.part(C1.bench,(x,y,z)=>[x*k,Y(yq+y),zq+z]);if(yq-.34>fl+.03)g.box(-wq/2,wq/2,fl,yq-.32,zq-.1,zq+.35,pal.pla);
   }else{
     // dash: top at the belt from the knees to the windscreen, binnacle over two gauges, centre stack with a radio, glovebox
     const yd=yb+.03;g.cl='xyz';g.box(-wb,wb,yb-.2,yd,zd,zF+.7,pal.pla,[12,2,4]);g.box(-wb,wb,yd,yd+.012,zd+.12,zF+.7,0x26272a,[12,1,3]);g.cl='';
