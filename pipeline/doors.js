@@ -26,8 +26,9 @@ const DOOR_TUNE={audi80:[.91,.36,-.19,-.19,.92,1.32],passat_b3:[.97,.46,-.05,-.0
 const CAB_MASKGLASS={audi80:1,primera:1},CAB_GLASSL={ibiza2:[0,.45],primera:[0,.45],audi80:[0,.42]},CAB_NOGLASS={e34:1};
 const DOORS={cache:new WeakMap(),cars:new Set(),ms:{},wheelTurn:1.3,
   cabin:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),none:new THREE.MeshBasicMaterial({visible:false}),
-  back:new THREE.MeshLambertMaterial({color:0x34363a,side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})};
-DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=DOORS.back.userData.keep=DOORS.back.userData.cab=true;
+  back:new THREE.MeshLambertMaterial({color:0x34363a,side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),
+  rec:new THREE.MeshLambertMaterial({color:0x1b1c1e})};
+DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=DOORS.back.userData.keep=DOORS.back.userData.cab=DOORS.rec.userData.keep=DOORS.rec.userData.cab=true;
 // the cabin is in the shell's shade: the sun counts .55, sky light in full but mostly grey (not the sky's blue); at night with the
 // engine on, the dash glows (gauges, radio) and lights the front of the cabin faintly (at .6 a pale headliner by the windscreen glared).
 // By day its brightness has a floor (uLift, .9 of the texture's own colour, none at night): in the shell's shade the tan hardly
@@ -113,12 +114,13 @@ function doorSplit(g,M){
   // door's own trim below the belt: faces not facing out with the skin straight beside them further out, by 4 cm, 1 cm within 5 cm
   // of the door's edges (doorJunk: it stood out of the door card as blocks and sheets). Faces facing out stay (the E34's door skin
   // sits 15 cm inside other outward faces); not by the skin's reach over a neighbourhood: that took recesses and creases seen from
-  // outside; a handle's recess (2-5 cm behind it) stays
+  // outside; a handle's recess (2-5 cm behind it) stays. Also a flat face at the belt reaching 15 cm or more in from the side (the
+  // Punto's door carried a shelf 30 cm into the cabin, a blue shard by the dash)
   const zR=M.axles[1]-.6,bodyJunk=(x,y,z,nx)=>{if(z<zR||z>zF+.7||y<y0-.1)return false;const s=x<0?-1:1,h=field.hx(z,y,s);if(h===undefined)return false;
     for(const[a,R,w]of field.arch)if(Math.hypot(y-r,z-a)<R+.05&&Math.abs(x)>w-.1)return false;
     if(y<yb&&nx*s<-.3&&cover(x,y,z)-Math.abs(x)>.015)return true;const t=field.yt(x,z),f=field.zf(x,y),b=field.zr(x,y);
     return Math.abs(x)<h-.06&&t!==undefined&&y<t-.06&&f!==undefined&&z<f-.06&&b!==undefined&&z>b+.06;},
-    doorJunk=(x,y,z,o)=>{if(y>=yb-.02)return false;const d=cover(x,y,z)-Math.abs(x);return o<=.3&&d>(z>zF-.05||z<Math.max(zB,zBt)+.05||y<y0+.05?.01:.04);};
+    doorJunk=(x,y,z,o,u,lo)=>{if(u>.7&&Math.abs(y-yb)<.06&&lo<wb-.15)return true;if(y>=yb-.02)return false;const d=cover(x,y,z)-Math.abs(x);return o<=.3&&d>(z>zF-.05||z<Math.max(zB,zBt)+.05||y<y0+.05?.01:.04);};
   for(let t=0;t<tri.length;t+=3){const i=tri[t],j=tri[t+1],k=tri[t+2];
     const ux=P[j*3]-P[i*3],uy=P[j*3+1]-P[i*3+1],uz=P[j*3+2]-P[i*3+2],vx=P[k*3]-P[i*3],vy=P[k*3+1]-P[i*3+1],vz=P[k*3+2]-P[i*3+2],
       nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nl=Math.hypot(nx,ny,ux*vy-uy*vx)||1;
@@ -130,9 +132,9 @@ function doorSplit(g,M){
     // trim more than 10 cm inside the skin (12 cm above the belt: the mirror is wider than the sail) is left out: it hung off the open
     // door. Not if it faces out (the E34's door skin sits 15 cm in, its outer panels face inwards) or up (windscreen corners)
     const deep=isDeep(cx,cy,cz,nx*Math.sign(cx)/nl,ny/nl);
-    if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){(deep||doorJunk(cx,cy,cz,nx*s/nl)?inner:door[s]).push(i,j,k);done=true;break;}
+    if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){(deep||doorJunk(cx,cy,cz,nx*s/nl,ny/nl,Math.min(...[i,j,k].map(v=>s*P[v*3])))?inner:door[s]).push(i,j,k);done=true;break;}
     if(!done&&!deep)for(const s of[1,-1]){if(nx*s/nl<.25&&(cx*s<=0||isDeep(cx,cy,cz,0,0)))continue;const[poly,rest]=doorClip(A,[i,j,k],PL[s]);if(poly.length<3)continue;
-      const f=[];doorFan(poly,f);for(let q=0;q<f.length;q+=3){const c=k=>(P[f[q]*3+k]+P[f[q+1]*3+k]+P[f[q+2]*3+k])/3;(isDeep(c(0),c(1),c(2),nx*s/nl,ny/nl)||doorJunk(c(0),c(1),c(2),nx*s/nl)?inner:door[s]).push(f[q],f[q+1],f[q+2]);}
+      const f=[];doorFan(poly,f);for(let q=0;q<f.length;q+=3){const c=k=>(P[f[q]*3+k]+P[f[q+1]*3+k]+P[f[q+2]*3+k])/3;(isDeep(c(0),c(1),c(2),nx*s/nl,ny/nl)||doorJunk(c(0),c(1),c(2),nx*s/nl,ny/nl,Math.min(...[f[q],f[q+1],f[q+2]].map(v=>s*P[v*3])))?inner:door[s]).push(f[q],f[q+1],f[q+2]);}
       for(const q of rest){const f=[],m=k=>q.reduce((a,v)=>a+P[v*3+k],0)/q.length;doorFan(q,f);(mir(s,m(0),m(1),m(2))?door[s]:body).push(...f);}done=true;break;}
     // shell bits lying wholly inside the cabin (a shelf, a pane) are left out: they showed through the glass and the open door; not
     // glass facing up 20 cm over the belt (a windscreen reaching back over the dash left a hole); a shelf sits at the belt
@@ -264,34 +266,45 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
   g.cl='xz';g.box(-wb,wb,yb+.01,yb+.03,zq-.6,zq-.28,pal.pla,[10,1,4]);
   return{cabin:g.done(F),wheel:w.done(null),zd,zq,num:N};
 }
-// door cards: a plate over the door below the belt, 1.5 cm inside its skin (the skin's outward faces under each point of a 24 x 12
-// grid between the door's edges, 1 cm in from them), with the shared cabin's front door card stretched over it. A copy of the skin's
-// own triangles had holes wherever the skin did not face out (handle and trim recesses, the E34's gaps), and the door's dark inner
-// side showed through them as grey blocks
-function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=24,m=12,cards={};
-  for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],T=[];
-    for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,c=D[t+2]*3,nx=(P[b+1]-P[a+1])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c+1]-P[a+1]);
-      if(nx*s>.3*Math.hypot(nx,(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]),(P[b]-P[a])*(P[c+1]-P[a+1])-(P[b+1]-P[a+1])*(P[c]-P[a])))T.push(a,b,c);}
-    // the skin's |x| at (z, y): the innermost outward face over that point (the outermost took the handles and stood out of the skin)
-    const skin=(z,y)=>{let x=null;for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2],d=(P[b+1]-P[c+1])*(P[a+2]-P[c+2])+(P[c+2]-P[b+2])*(P[a+1]-P[c+1]);if(Math.abs(d)<1e-12)continue;
+// door cards: one whole plate over the door below the belt (a 24 x 12 grid between the door's edges, 1 cm in from them), 1.5 cm inside
+// the door, with the shared cabin's front door card stretched over it. Its depth at each point: the innermost of the door's faces
+// over it, whichever way they face (on the outward ones alone, the door's other faces stood in front of the card as dark blocks
+// and stripes: the Zafira, E34, Accord), eased to the least depth round it (a handle's face over a hole in the skin put the plate
+// outside the skin round the handle); where the door has no face, a plane fitted to the points that have one; never further out
+// than any of the door's faces over the point, nor more than 5 cm inside the outermost face facing out, the skin seen from outside
+// (the downloads' armrests and pockets folded it into the cabin; the E34's and Zafira's outer panels face in, their skin lies deeper). Dropping quads there left
+// holes (the Zafira's card nearly gone, the E34's in strips). A dark backing the card's shape (rec), facing out, sits 6 mm outside it:
+// from inside it is not drawn, from outside it hides the card wherever the door does not (the V70's open handle recesses, the E34's
+// inward-facing panels)
+function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=24,m=12,cards={},recs={};
+  for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],A=[],O=[];for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,c=D[t+2]*3;A.push(a,b,c);
+      if(s*((P[b+1]-P[a+1])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c+1]-P[a+1]))>0)O.push(a,b,c);}
+    // |x| of the faces in list L over (z, y): the innermost (lo) or outermost
+    const over=(L,z,y,lo)=>{let x=null;for(let k=0;k<L.length;k+=3){const a=L[k],b=L[k+1],c=L[k+2],d=(P[b+1]-P[c+1])*(P[a+2]-P[c+2])+(P[c+2]-P[b+2])*(P[a+1]-P[c+1]);if(Math.abs(d)<1e-12)continue;
       const l1=((P[b+1]-P[c+1])*(z-P[c+2])+(P[c+2]-P[b+2])*(y-P[c+1]))/d,l2=((P[c+1]-P[a+1])*(z-P[c+2])+(P[a+2]-P[c+2])*(y-P[c+1]))/d;
-      if(l1>=0&&l2>=0&&l1+l2<=1){const v=s*(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]);if(x===null||v<x)x=v;}}return x;};
-    const pos=[],uv=[],idx=[],ok=[];
+      if(l1>=0&&l2>=0&&l1+l2<=1){const v=s*(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]);if(x===null||(lo?v<x:v>x))x=v;}}return x;};
     const R=[];for(let j=0;j<=m;j++){const y=y0+.01+(yb-.02-y0)*j/m,zr=zB+(zBt-zB)*(y-y0)/(y1-y0)+.01,row=[];
-      for(let i=0;i<=n;i++){const z=zF-.01+(zr-zF+.01)*i/n;row.push([z,y,skin(z,y)]);}R.push(row);}
-    // each point at the least depth of itself and the points round it: a handle's face over a hole in the skin put the plate
-    // outside the skin round the handle (the V70's, Megane's and Ibiza's handles showed it from outside)
-    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const[z,y,x0]=R[j][i];let x=x0;for(const q of[R[j-1],R[j],R[j+1]])if(q)for(const w of[q[i-1],q[i],q[i+1]])if(x!==null&&w&&w[2]!==null)x=Math.min(x,w[2]);
-      ok.push(x!==null&&x>(S.field.hx(z,y,s)||0)-.06);pos.push(s*((x??.315)-.015),y,z);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}
-    // no quad over a gap in the skin (a stand-in depth there stood out of the door: the E34's, 16 cm), nor where the outward face found
-    // is 6 cm or more inside the shell's side (the E34's left door: its outer panels face in and the plate stood behind them), nor one
-    // whose corners differ by 3 cm in depth (it stepped down behind the V70's open handle recess and showed through it)
-    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;if(ok[a]&&ok[b]&&ok[c]&&ok[d]&&Math.max(...[a,b,c,d].map(q=>pos[q*3]*s))-Math.min(...[a,b,c,d].map(q=>pos[q*3]*s))<.03)idx.push(...(s>0?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
+      for(let i=0;i<=n;i++){const z=zF-.01+(zr-zF+.01)*i/n;row.push({z,y,x:over(A,z,y,1),top:over(A,z,y,0),out:over(O,z,y,0)});}R.push(row);}
+    const ez=[];let q=[0,0,0,0,0,0,0,0,0],k=0;
+    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const p=R[j][i];let x=p.x;for(const r of[R[j-1],R[j],R[j+1]])if(r)for(const w of[r[i-1],r[i],r[i+1]])if(x!==null&&w&&w.x!==null)x=Math.min(x,w.x);
+      p.e=x;if(x!==null){k++;const v=[1,p.z,p.y];for(let a=0;a<3;a++){q[a*3]+=v[a];q[a*3+1]+=v[a]*p.z;q[a*3+2]+=v[a]*p.y;}ez.push(x,p.z,p.y);}}
+    // the plane x = c0 + c1 z + c2 y by least squares over the points found (a door with none takes the belt's width)
+    let c=[S.box.wb-.03,0,0];if(k>=3){const M=[[q[0],q[1],q[2]],[q[3],q[4],q[5]],[q[6],q[7],q[8]]],r=[0,0,0];for(let a=0;a<ez.length;a+=3){r[0]+=ez[a];r[1]+=ez[a]*ez[a+1];r[2]+=ez[a]*ez[a+2];}
+      const det=m3=>m3[0][0]*(m3[1][1]*m3[2][2]-m3[1][2]*m3[2][1])-m3[0][1]*(m3[1][0]*m3[2][2]-m3[1][2]*m3[2][0])+m3[0][2]*(m3[1][0]*m3[2][1]-m3[1][1]*m3[2][0]),d0=det(M);
+      if(Math.abs(d0)>1e-12)c=[0,1,2].map(a=>det(M.map((row,b)=>row.map((v,cc)=>cc===a?r[b]:v)))/d0);}
+    const pos=[],uv=[],idx=[],bp=[],bi=[];
+    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const p=R[j][i];let x=p.e??c[0]+c[1]*p.z+c[2]*p.y;
+      let t=p.top;for(const r of[R[j-1],R[j],R[j+1]])if(r)for(const w of[r[i-1],r[i],r[i+1]])if(w&&w.top!==null)t=t===null?w.top:Math.min(t,w.top);
+      const o=p.out??t;if(o!==null)x=Math.max(x,o-.05);if(t!==null)x=Math.min(x,t);p.f=x-.015;pos.push(s*p.f,p.y,p.z);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,cc=a+n+1,d=cc+1;idx.push(...(s>0?[a,cc,b,b,cc,d]:[a,b,cc,b,d,cc]));bi.push(...(s>0?[a,b,cc,b,d,cc]:[a,cc,b,b,cc,d]));}
+    for(let k=0;k<pos.length;k+=3)bp.push(pos[k]+s*.006,pos[k+1],pos[k+2]);
     const g=new THREE.BufferGeometry(),N=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:N*3},(_,k)=>k%3?0:-s),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(N*3).fill(1),3));g.setAttribute('glow',new THREE.Float32BufferAttribute(new Array(N).fill(0),1));
-    g.setIndex(idx);g.userData.keep=true;cards[s]=g;}
-  return cards;
+    g.setIndex(idx);g.userData.keep=true;cards[s]=g;
+    const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:bp.length},(_,k)=>k%3?0:s),3));
+    h.setIndex(bi);h.userData.keep=true;recs[s]=h;}
+  cards.rec=recs;return cards;
 }
 // the car's own cut body and doors (once per car; the cut once per model version)
 function doorsFit(c){
@@ -326,8 +339,9 @@ function doorsFit(c){
     // before the door, so a door holding a material of its own kept the swapped one)
     Object.defineProperty(d,'material',{configurable:true,get:()=>b.material,set:()=>{}});
     const card=new THREE.Mesh(K.cards[s],DOORS.cabin);card.visible=false;card.onBeforeRender=D.cabin.onBeforeRender;
-    p.position.set(hx,0,hz);d.position.set(-hx,0,-hz);card.position.copy(d.position);d.castShadow=b.castShadow;d.receiveShadow=b.receiveShadow;
-    if(D.glass)d.add(...glassOf(d.geometry));p.add(d,card);b.add(p);D[s]={p,d,card,a:0,w:0,to:0,tw:null,sw:false,by:null};}
+    const rec=new THREE.Mesh(K.cards.rec[s],DOORS.rec);
+    p.position.set(hx,0,hz);d.position.set(-hx,0,-hz);card.position.copy(d.position);rec.position.copy(d.position);d.castShadow=b.castShadow;d.receiveShadow=b.receiveShadow;
+    if(D.glass)d.add(...glassOf(d.geometry));p.add(d,card,rec);b.add(p);D[s]={p,d,card,rec,a:0,w:0,to:0,tw:null,sw:false,by:null};}
   // the shell is one-sided: its inside (doors too) in a dark trim grey, else an open door and the cabin showed the street
   // through frames, glass and roof (offset back: some downloads carry an inward twin of the glass)
   D.back=[b,D[1].d,D[-1].d].map(o=>{const m=new THREE.Mesh(o.geometry,DOORS.back);m.visible=false;o.add(m);return m;});
@@ -363,13 +377,13 @@ function dentCap(a,o){const A=a.array,n=Math.min(A.length,o.length);let ch=false
   if(!D)return;
   const ch=Math.cos(c.h),sh=Math.sin(c.h),lx=wx*ch-wz*sh,lz=wx*sh+wz*ch,L=Math.hypot(lx,lz)||1,ux=lx/L,uz=lz/L,t=Math.min(.87/Math.max(1e-3,Math.abs(ux)),2.2/Math.max(1e-3,Math.abs(uz))),px=ux*t,pz=uz*t;
   // (the wheel's vertices are in its own frame: W takes them to the cabin's)
-  for(const m of[D.cabin,D[1].card,D[-1].card,D.wheel.m]){if(!m.userData.own){m.userData.orig=m.geometry.attributes.position.array;m.geometry=m.geometry.clone();m.userData.own=true;}const a=m.geometry.attributes.position,v=new THREE.Vector3();
+  for(const m of[D.cabin,D[1].card,D[-1].card,D[1].rec,D[-1].rec,D.wheel.m]){if(!m.userData.own){m.userData.orig=m.geometry.attributes.position.array;m.geometry=m.geometry.clone();m.userData.own=true;}const a=m.geometry.attributes.position,v=new THREE.Vector3();
     if(m===D.wheel.m){D.wheel.p.updateMatrix();m.updateMatrix();}const W=m===D.wheel.m?new THREE.Matrix4().multiplyMatrices(D.wheel.p.matrix,m.matrix):null,Wi=W&&W.clone().invert();
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i);if(W)v.applyMatrix4(W);const d=Math.hypot(v.x-px,(v.y-.6)*.8,v.z-pz);if(d>.7)continue;const k=depth*(1-d/.7)**2;v.set(v.x-ux*k,v.y-k*.25,v.z-uz*k);if(Wi)v.applyMatrix4(Wi);a.setXYZ(i,v.x,v.y,v.z);}
     a.needsUpdate=true;dentCap(a,m.userData.orig);}};}
 // a repair puts the shared body back: cut it again
 {const f=fixCar;fixCar=function(c){const b=c.g.userData.body.children[0],D=b.userData.doors;f(c);if(!D)return;
-  for(const m of[D.cabin,D[1].card,D[-1].card,D.wheel.m])if(m.userData.own)m.geometry.dispose();
+  for(const m of[D.cabin,D[1].card,D[-1].card,D[1].rec,D[-1].rec,D.wheel.m])if(m.userData.own)m.geometry.dispose();
   for(const o of b.children.slice())b.remove(o);b.userData.doors=null;b.userData.doorsCut=false;DOORS.cars.delete(c);const E=doorsFit(c);
   if(E)for(const s of[1,-1])Object.assign(E[s],{a:D[s].a,to:D[s].to,sw:D[s].sw,w:D[s].w,by:D[s].by});};}
 function doorTo(c,o,open,by){
