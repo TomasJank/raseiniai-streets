@@ -54,8 +54,11 @@ function doorClip(A,poly,planes){
   return[poly,rest];
 }
 const doorFan=(p,o)=>{for(let k=1;k+1<p.length;k++)o.push(p[0],p[k],p[k+1]);};
-// the cut: each side's door region is a convex set of planes; a triangle that reaches into it and faces out to that side gives
-// its inside part to the door and the rest to the body
+// the cut: each side's door region is a convex set of planes; a triangle that reaches into it on that side gives its inside part
+// to the door and the rest to the body (left whole when it did not face out, gutters, creases and shut faces stepped the door's
+// edge along their triangles), unless it lies deep in the cabin whichever way it faces (a pane across the W124's and Punto's
+// cabin at the belt swung out with the door); a piece left outside the skin by the mirror goes with the door too (slivers of the
+// Punto's mirror mount stayed on the body)
 function doorSplit(g,M){
   const ga=g.attributes,A={P:Array.from(ga.position.array),N:Array.from(ga.normal.array),U:Array.from(ga.uv.array),C:Array.from(ga.color.array)},
     P=A.P,src=g.index.array,[zf,zr]=M.axles,r=M.r,hw=M.dims[1]/2,H=M.dims[2],D=DOOR_DEF;
@@ -82,6 +85,7 @@ function doorSplit(g,M){
   const outer=(x,y,z)=>{let w=0;for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)w=Math.max(w,fo.get(fk(Math.sign(x),z+dz*.05,y+dy*.05))||0);return w;};
   for(let t=0;t<tri.length;t+=3){if(fn(t)>-.3)continue;const v=[0,1,2].map(k=>tri[t+k]);if(v.some(i=>P[i*3+1]>yb||Math.abs(P[i*3])<.4||outer(P[i*3],P[i*3+1],P[i*3+2])>Math.abs(P[i*3])+.02))continue;
     const w=v.map(i=>{for(let c=0;c<3;c++){P.push(P[i*3+c]);A.N.push(-A.N[i*3+c]);A.C.push(A.C[i*3+c]);}A.U.push(A.U[i*2],A.U[i*2+1]);return P.length/3-1;});tri[t]=w[0];tri[t+1]=w[2];tri[t+2]=w[1];}
+  const mir=(s,x,y,z)=>y>yb-.02&&y<y1+.1&&z>zB&&z<zF&&x*s>wb+(wt-wb)*(y-yb)/(y1-yb)+.03;
   for(let t=0;t<tri.length;t+=3){const i=tri[t],j=tri[t+1],k=tri[t+2];
     const ux=P[j*3]-P[i*3],uy=P[j*3+1]-P[i*3+1],uz=P[j*3+2]-P[i*3+2],vx=P[k*3]-P[i*3],vy=P[k*3+1]-P[i*3+1],vz=P[k*3+2]-P[i*3+2],
       nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nl=Math.hypot(nx,ny,ux*vy-uy*vx)||1;
@@ -94,20 +98,22 @@ function doorSplit(g,M){
     // door. Not if it faces out (the E34's door skin sits 15 cm in, its outer panels face inwards) or up (windscreen corners)
     const deep=isDeep(cx,cy,cz,nx*Math.sign(cx)/nl,ny/nl);
     if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){(deep?inner:door[s]).push(i,j,k);done=true;break;}
-    if(!done&&!deep)for(const s of[1,-1]){if(nx*s/nl<.25)continue;const[poly,rest]=doorClip(A,[i,j,k],PL[s]);if(poly.length<3)continue;
+    if(!done&&!deep)for(const s of[1,-1]){if(nx*s/nl<.25&&(cx*s<=0||isDeep(cx,cy,cz,0,0)))continue;const[poly,rest]=doorClip(A,[i,j,k],PL[s]);if(poly.length<3)continue;
       const f=[];doorFan(poly,f);for(let q=0;q<f.length;q+=3){const c=k=>(P[f[q]*3+k]+P[f[q+1]*3+k]+P[f[q+2]*3+k])/3;(isDeep(c(0),c(1),c(2),nx*s/nl,ny/nl)?inner:door[s]).push(f[q],f[q+1],f[q+2]);}
-      for(const q of rest)doorFan(q,body);done=true;break;}
+      for(const q of rest){const f=[],m=k=>q.reduce((a,v)=>a+P[v*3+k],0)/q.length;doorFan(q,f);(mir(s,m(0),m(1),m(2))?door[s]:body).push(...f);}done=true;break;}
     // shell bits lying wholly inside the cabin (a shelf, a pane) are left out: they showed through the glass and the open door; not
     // glass facing up 20 cm over the belt (a windscreen reaching back over the dash left a hole); a shelf sits at the belt
     if(!done&&[i,j,k].every(v=>Math.abs(P[v*3])<ci[0]&&P[v*3+1]>ci[1]&&P[v*3+1]<ci[2]&&P[v*3+2]>ci[3]&&P[v*3+2]<ci[4])&&
       !(ny/nl>.3&&cy>yb+.2)){inner.push(i,j,k);done=true;}
     if(!done)body.push(i,j,k);}
   // the door's edge: its outline turned 7 cm into the car, in the body's material, so an open door shows its thickness
-  // (outline edges found by position: the clip makes its own vertices on each side of a shared edge)
+  // (outline edges found by position: the clip makes its own vertices on each side of a shared edge); only along the cut: the
+  // downloads' unwelded seams inside the door are open edges too, and their edges stood off it as shards
+  const onCut=(s,i,j)=>PL[s].slice(0,5).some(q=>[i,j].every(v=>Math.abs(q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3])<.003));
   const{N,U,C}=A,cp=(i,dx,o)=>{P.push(P[i*3]+dx,P[i*3+1],P[i*3+2]);N.push(...o);U.push(U[i*2],U[i*2+1]);C.push(C[i*3],C[i*3+1],C[i*3+2]);return P.length/3-1;};
   const edgeAt={};for(const s of[1,-1]){const L=door[s],E=new Map(),key=i=>Math.round(P[i*3]*1e3)+','+Math.round(P[i*3+1]*1e3)+','+Math.round(P[i*3+2]*1e3);
     edgeAt[s]=L.length;for(let t=0;t<L.length;t+=3)for(let e=0;e<3;e++){const i=L[t+e],j=L[t+(e+1)%3],ki=key(i),kj=key(j);if(ki===kj)continue;const k=ki<kj?ki+'|'+kj:kj+'|'+ki;E.set(k,E.has(k)?null:[i,j,t]);}
-    for(const v of E.values()){if(!v)continue;const[i,j,t]=v;if(s*P[i*3]<.5||s*P[j*3]<.5)continue;
+    for(const v of E.values()){if(!v)continue;const[i,j,t]=v;if(s*P[i*3]<.5||s*P[j*3]<.5||!onCut(s,i,j))continue;
       const g=k=>[0,1,2].map(c=>P[L[t+k]*3+c]),[a,b,c]=[g(0),g(1),g(2)],n=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2])),
         o=new THREE.Vector3(P[j*3]-P[i*3],P[j*3+1]-P[i*3+1],P[j*3+2]-P[i*3+2]).cross(n).normalize().toArray(),i0=cp(i,0,o),j0=cp(j,0,o),i1=cp(i,-s*.07,o),j1=cp(j,-s*.07,o);
       L.push(i0,i1,j1,i0,j1,j0);}}
