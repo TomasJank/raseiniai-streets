@@ -11,7 +11,7 @@ setup(){tod=13;weather.kind='clear';weather.amt=weather.want=0;for(let i=0;i<40;
 put(from,to){const gp=GY(to[0],to[2]);sun.position.set(to[0]+105,gp+85,to[2]+65);sun.target.position.set(to[0],gp,to[2]);sun.target.updateMatrixWorld();camera.position.set(...from);camera.lookAt(...to);camera.updateMatrixWorld();player.x=to[0];player.z=to[2];perfT=0;perfTick(.016);updateGrass(.016);},
 draw(){updateGrass(.016);gfxRender();},
 plain(){const b=scene.background;scene.background=new THREE.Color(1,0,1);renderer.render(scene,camera);scene.background=b;},
-hm(cx,cz){if(!grass)buildGrass();grassMap(cx,cz);return grass;}};`;
+hm(cx,cz){if(!grass)buildGrass();grassMap(cx,cz);return grass;},GR_PX,GR_S};`;
 const tmp=dir+'_fixground.html';fs.writeFileSync(tmp,h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--enable-gpu-rasterization','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:1280,height:720}});
@@ -56,12 +56,12 @@ const r=await p.evaluate(({shots})=>{
       const q=(Math.floor((v.y+1)/2*Hd)*Wd+Math.floor((v.x+1)/2*Wd))*4;n++;if(isG(a,q))g++;}
     out.bleed.push({spot:s.name,pts:n,green:g});if(shots)imgs[s.name]=G.renderer.domElement.toDataURL('image/png');}
   // blade map: texels the grass shader would grow on, over road footprints near 40 random road points and over the stadium oval
-  const buf=new Uint16Array(448*448*4),segs=new Set();for(const L of W.labels)for(const s of W.roadSegs(L.x,L.z))if(s[4].cls<=4)segs.add(s);
+  const N=G.GR_PX,M=G.GR_S,buf=new Uint16Array(N*N*4),segs=new Set();for(const L of W.labels)for(const s of W.roadSegs(L.x,L.z))if(s[4].cls<=4)segs.add(s);
   const sl=[...segs];let a0=12345;const rnd=()=>(a0=(a0*1664525+1013904223)>>>0)/4294967296;
   const cs=[{x:SL[0],z:SL[1],st:1},...bleed];while(cs.length<41){const s=sl[Math.floor(rnd()*sl.length)];cs.push({x:s[0],z:s[1]});}
   let rn=0,rg=0,fn=0,fg=0;
-  for(const c of cs){const g=G.hm(c.x,c.z);G.renderer.readRenderTargetPixels(g.rt,0,0,448,448,buf);
-    const at=(x,z)=>{const u=(x-c.x)/140+.5,w=(c.z-z)/140+.5;if(u<0||u>=1||w<0||w>=1)return null;return T.DataUtils.fromHalfFloat(buf[(Math.floor(w*448)*448+Math.floor(u*448))*4+1]);};
+  for(const c of cs){const g=G.hm(c.x,c.z);G.renderer.readRenderTargetPixels(g.rt,0,0,N,N,buf);
+    const at=(x,z)=>{const u=(x-c.x)/M+.5,w=(c.z-z)/M+.5;if(u<0||u>=1||w<0||w>=1)return null;return T.DataUtils.fromHalfFloat(buf[(Math.floor(w*N)*N+Math.floor(u*N))*4+1]);};
     for(const s of W.roadSegs(c.x,c.z)){const r=s[4];if(r.cls>4||r.unpaved)continue;const l=Math.hypot(s[2]-s[0],s[3]-s[1]);if(l<.5)continue;const dx=(s[2]-s[0])/l,dz=(s[3]-s[1])/l;
       for(let d=0;d<=l;d+=.7)for(const k of[-.7,-.35,0,.35,.7]){const q=at(s[0]+dx*d-dz*k*r.w/2,s[1]+dz*d+dx*k*r.w/2);if(q==null)continue;rn++;if(q>=.5)rg++;}}
     if(c.st){const br=G.STAD.brg*Math.PI/180,ux=Math.sin(br),uz=-Math.cos(br),vx=-Math.cos(br),vz=-Math.sin(br);

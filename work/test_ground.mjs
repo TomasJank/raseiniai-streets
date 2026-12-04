@@ -9,7 +9,7 @@ if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get renderer(){return renderer},get camera(){return camera},get wg(){return worldGroup},GY,GMAP,E:GMAP_IN_E,ENV,THREE,get grass(){return grass},
 setup(){tod=13;weather.kind='clear';weather.amt=weather.want=0;for(let i=0;i<40;i++)updateEnv(.05);for(const c of world.cars)c.g.visible=false;for(const m of pedMesh)m.visible=false;scene.traverse(o=>{if(o.isSprite)o.visible=false});},
 top(x,z){const y=GY(x,z);sun.position.set(x+105,y+85,z+65);sun.target.position.set(x,y,z);sun.target.updateMatrixWorld();camera.position.set(x,y+60,z+.01);camera.up.set(0,0,-1);camera.lookAt(x,y,z);camera.updateMatrixWorld();perfT=0;perfTick(.016);const tm=renderer.toneMapping;renderer.toneMapping=0;renderer.render(scene,camera);renderer.toneMapping=tm;camera.up.set(0,1,0);},
-hm(x,z){if(!grass)buildGrass();grassMap(x,z);return grass;}};`;
+hm(x,z){if(!grass)buildGrass();grassMap(x,z);return grass;},GR_PX};`;
 const tmp=dir+'_ground.html';fs.writeFileSync(tmp,h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--enable-gpu-rasterization','--allow-file-access-from-files']});
 let fails=0;const check=(name,ok,info)=>{console.log(ok?'PASS':'FAIL',name,JSON.stringify(info));if(!ok)fails++;};
@@ -41,7 +41,7 @@ for(const phone of [false,true]){
     const shot=([x,z])=>{T.top(x,z);return read();};
     out.soil=soil.map(s=>({at:[s[0],s[1]],map:s[2],screen:shot(s)}));out.green=green.map(s=>({at:[s[0],s[1]],map:s[2],screen:shot(s)}));
     // blades: the blade map at those points
-    const buf=new Uint16Array(448*448*4),blade=(x,z)=>{const g=T.hm(x,z);T.renderer.readRenderTargetPixels(g.rt,0,0,448,448,buf);return T.THREE.DataUtils.fromHalfFloat(buf[(224*448+224)*4+1]);};
+    const N=T.GR_PX,buf=new Uint16Array(N*N*4),blade=(x,z)=>{const g=T.hm(x,z);T.renderer.readRenderTargetPixels(g.rt,0,0,N,N,buf);return T.THREE.DataUtils.fromHalfFloat(buf[((N>>1)*N+(N>>1))*4+1]);};
     out.bladeSoil=soil.map(s=>blade(s[0],s[1]));out.bladeGreen=green.map(s=>blade(s[0],s[1]));
     // snow still covers the ground
     // every grass point; a game tree can stand on one, so the test asks for most of them
