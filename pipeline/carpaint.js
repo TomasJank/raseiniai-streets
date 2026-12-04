@@ -5,7 +5,7 @@
 // above a darker skyline band and the ground, by Schlick Fresnel; a sharp sun glint; paint albedo capped so white keeps
 // its shading. Cheap path (phones, perf level >= 3, no sky cube): the sky from the hemisphere light instead of the cube.
 const CP={q:{get value(){return!PHONE&&PERF.level<3&&gfxState.sky?1:0;}},env:{get value(){return gfxState.sky?gfxState.sky.rt.texture:null;}},
-  vars:'varying vec3 vCpP;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
+  vars:'varying vec3 vCpP;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight,uCpGl,uCpBelt;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
   defs:`float cpH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}
 float cpV(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(cpH(i),cpH(i+vec2(1,0)),f.x),mix(cpH(i+vec2(0,1)),cpH(i+1.),f.x),f.y);}
 float cpFl(float L){return min(mix(L,1.,.75*smoothstep(.45,.8,L)),1.15);}
@@ -17,11 +17,16 @@ vec3 g=vec3(dot(hg,vec3(.3,.59,.11))),s=1.3*(uCpQ>.5?textureCube(uCpEnv,r).rgb:h
 vec2 d=r.xz/max(length(r.xz),1e-4);float h=.03+.1*cpV(d*4.+7.)+.04*cpV(d*13.),w=.008+fwidth(r.y);
 return r.y>0.?mix(sl,s,smoothstep(h-w,h+w,r.y)):mix(sl,g*.35,smoothstep(0.,.1,-r.y));}
 `};
+// whether the model's paint mask carries the glass flag in its green channel (research/assets/vehicles/cars4/glassmask.py: green
+// differs from red somewhere); read once from the mask image
+function cpGl(F){if(!F||!F.mask)return 0;if(F.cpGl!==undefined)return F.cpGl;const im=F.mask.image;if(!im||!im.complete||!im.width)return 0;
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height).data;let g=0;for(let i=0;i<d.length;i+=4)if(d[i+1]!==d[i]){g=1;break;}return F.cpGl=g;}
 function cpPatch(m,mask,inst,F){
   if(!m||m.userData.cp)return m;m.userData.cp=true;
   const ob=m.onBeforeCompile,T=mask?inst?'vColor.rgb':'uPaint':'vec3(1.)';
   m.onBeforeCompile=function(sh){ob.call(this,sh);
-    Object.assign(sh.uniforms,{uCpEnv:CP.env,uCpQ:CP.q,uCpLen:{value:F?F.len/2:9},uCpWet:ENV.wet,uCpSnow:ENV.snow,uCpNight:ENV.night});
+    Object.assign(sh.uniforms,{uCpBelt:{get value(){const M=F&&F.M;return M?(DOOR_TUNE[M.key]||[])[4]||DOOR_DEF.b*M.dims[2]:0;}},uCpGl:{get value(){return cpGl(F);}},uCpEnv:CP.env,uCpQ:CP.q,uCpLen:{value:F?F.len/2:9},uCpWet:ENV.wet,uCpSnow:ENV.snow,uCpNight:ENV.night});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCpP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCpP=position;');
     let f=sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment)
       .replace('#include <common>','#include <common>\n'+CP.vars).replace('void main() {',CP.defs+'void main() {')
@@ -32,7 +37,10 @@ function cpPatch(m,mask,inst,F){
 cpK=cpG=cpM=cpR=cpD=cpS=cpA=0.;cpN=30.;
 if(vMapUv.x<1.5){vec3 a=sampledDiffuseColor.rgb,T=${T};float l=dot(a,vec3(.3,.59,.11)),s=max(a.r,max(a.g,a.b))-min(a.r,min(a.g,a.b)),y=vCpP.y;
 ${inst?'':'#ifdef USE_INSTANCING\n  y=.35;\n#endif\n'}  cpK=${mask?'smoothstep(.25,.75,texture2D(uMask,vMapUv).r)':'0.'};float o=1.-cpK;
-  cpG=o*smoothstep(.8,.92,y)*(1.-smoothstep(.16,.3,l));
+  // glass: the mask's glass flag where the model has one (dark trim above the belt stays trim: pillars, frames, seals), else dark
+  // texels above 0.8-0.92 m; never below the belt (the doors' belt line), so never on a wheel (instanced wheels read y .35), a
+  // grille, a bonnet vent or a hubcap's dark gaps
+  cpG=o*step(uCpBelt-.03,y)*${mask?'(uCpGl>.5?smoothstep(.3,.7,texture2D(uMask,vMapUv).g):smoothstep(.8,.92,y)*(1.-smoothstep(.16,.3,l)))':'smoothstep(.8,.92,y)*(1.-smoothstep(.16,.3,l))'};
   cpR=o*(1.-cpG)*(1.-smoothstep(.07,.2,l))*(1.-smoothstep(.55,.8,y));
   cpM=o*(1.-cpG)*smoothstep(.4,.58,l)*(1.-smoothstep(.06,.14,s))*(1.-smoothstep(.84,.94,l));
   float n=cpV(vCpP.zy*vec2(2.3,7.)+vCpP.x*1.7)*.6+cpV(vCpP.xz*3.1+vCpP.y*5.)*.4;
