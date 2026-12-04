@@ -410,7 +410,7 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
       const hd=B.Head||B.head;if(hd)mhTurn(hd,_tq.setFromAxisAngle(_ca.set(0,1,0),clamp(c.steer||0,-1,1)*.3),gw);}
     if(F===CE.drv){
       // (the mannequin by its body mesh alone: its outfit parts are hidden once a MakeHuman body has had him)
-      // (again when the download's interior replaces the built cabin)
+      // (again when a dent gives the cabin its own geometry)
       if((U.ceK!==F||F.dd&&F.cg!==F.dd.cabin.geometry)&&B.thigh_l)solve(o,B,b,F,m?null:o.getObjectByProperty('isSkinnedMesh',true));
       return;}
     // the near hand on the door's rear edge where the door stands now (K.T turned with it), the elbow bent; out of reach, the trunk

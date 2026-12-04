@@ -15,9 +15,6 @@ cfg = json.load(open(os.path.join(d, 'cars4', 'mix.json')))
 # a model listed here keeps its own texture colour (its paint mask is not good enough to recolour)
 for k in cfg.get('own_colour', []):
     fleet[k]['mask'] = False
-# an interior converted from the download (convert.mjs, INT=1)
-for k in fleet:
-    fleet[k]['int'] = os.path.exists(os.path.join(d, 'cars4', k + '_int.bin'))
 
 
 def rep(old, new):
@@ -40,8 +37,7 @@ for k in keys:
                    ('asset_cars4_' + k + '_mask', k + '_mask.png' if fleet[k].get('mask') else None),
                    ('agz_cars4_' + k, k + '_hi.bin' if fleet[k].get('lod') else None),
                    ('asset_cars4_' + k + '_texhi', k + '_t.webp' if fleet[k].get('hiTex') else None),
-                   ('asset_cars4_' + k + '_maskhi', k + '_tm.png' if fleet[k].get('hiTex') and fleet[k].get('mask') else None),
-                   ('agz_cars4_' + k + '_int', k + '_int.bin' if fleet[k].get('int') else None)):
+                   ('asset_cars4_' + k + '_maskhi', k + '_tm.png' if fleet[k].get('hiTex') and fleet[k].get('mask') else None)):
         if f:
             b = base64.b64encode(open(os.path.join(d, 'cars4', f), 'rb').read()).decode()
             blocks += '<script type="application/octet-stream" id="%s">%s</script>\n' % (tag, b)
@@ -55,8 +51,7 @@ rep('</body>', blocks + '</body>')
 a = 'GRPK © Lietuvos Respublikos aplinkos ministerija (CC BY 4.0)</div>'
 rep(a, a[:-6] + ' · ' + cfg['credit'] + '</div>')
 # the shared cabin (doors.js cab1; research/assets/vehicles/cars4/cabin.py)
-if os.path.exists(os.path.join(d, 'cars4', 'cabin.bin')):
-    for tag, f in (('asset_cars4_cabin', 'cabin.bin'), ('asset_cars4_cabin_tex', 'cabin.jpg')):
-        rep('</body>', '<script type="application/octet-stream" id="%s">%s</script>\n</body>' % (tag, base64.b64encode(open(os.path.join(d, 'cars4', f), 'rb').read()).decode()))
+for tag, f in (('asset_cars4_cabin', 'cabin.bin'), ('asset_cars4_cabin_tex', 'cabin.jpg')):
+    rep('</body>', '<script type="application/octet-stream" id="%s">%s</script>\n</body>' % (tag, base64.b64encode(open(os.path.join(d, 'cars4', f), 'rb').read()).decode()))
 open(path, 'w', encoding='utf-8').write(h)
 print('cars4 ok: %d models, %d B data, %d B js' % (len(keys), len(blocks), len(js)))
