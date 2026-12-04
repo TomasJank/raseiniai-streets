@@ -95,18 +95,30 @@ function doorSplit(g,M){
   for(let t=0;t<tri.length;t+=3){if(fn(t)<.3)continue;const a=tri[t]*3,b=tri[t+1]*3,c=tri[t+2]*3,L=Math.max(Math.hypot(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]),Math.hypot(P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2])),q=Math.max(1,Math.ceil(L/.04));
     for(let u=0;u<=q;u++)for(let v=0;u+v<=q;v++){const f=k=>P[a+k]+(P[b+k]-P[a+k])*u/q+(P[c+k]-P[a+k])*v/q,x=f(0),key=fk(Math.sign(x),f(2),f(1));fo.set(key,Math.max(fo.get(key)||0,Math.abs(x)));}}
   const outer=(x,y,z)=>{let w=0;for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)w=Math.max(w,fo.get(fk(Math.sign(x),z+dz*.05,y+dy*.05))||0);return w;};
-  for(let t=0;t<tri.length;t+=3){if(fn(t)>-.3)continue;const v=[0,1,2].map(k=>tri[t+k]);if(v.some(i=>P[i*3+1]>yb||Math.abs(P[i*3])<.4||outer(P[i*3],P[i*3+1],P[i*3+2])>Math.abs(P[i*3])+.02))continue;
-    const w=v.map(i=>{for(let c=0;c<3;c++){P.push(P[i*3+c]);A.N.push(-A.N[i*3+c]);A.C.push(A.C[i*3+c]);}A.U.push(A.U[i*2],A.U[i*2+1]);return P.length/3-1;});tri[t]=w[0];tri[t+1]=w[2];tri[t+2]=w[1];}
+  const flp=new Set();for(let t=0;t<tri.length;t+=3){if(fn(t)>-.3)continue;const v=[0,1,2].map(k=>tri[t+k]);if(v.some(i=>P[i*3+1]>yb||Math.abs(P[i*3])<.4||outer(P[i*3],P[i*3+1],P[i*3+2])>Math.abs(P[i*3])+.02))continue;
+    const w=v.map(i=>{for(let c=0;c<3;c++){P.push(P[i*3+c]);A.N.push(-A.N[i*3+c]);A.C.push(A.C[i*3+c]);}A.U.push(A.U[i*2],A.U[i*2+1]);return P.length/3-1;});tri[t]=w[0];tri[t+1]=w[2];tri[t+2]=w[1];flp.add(t);}
+  // the skin's outward faces by 5 cm (z, y) cell and side, not the panels turned round above (the E34's door skin 15 cm inside them
+  // went as trim); cover(x, y, z) is the outermost of them straight out from the point
+  const cv={1:new Map(),'-1':new Map()};for(let t=0;t<tri.length;t+=3){if(fn(t)<.3||flp.has(t))continue;const v=[0,1,2].map(k=>tri[t+k]*3),sd=Math.sign(P[v[0]]+P[v[1]]+P[v[2]]);
+    const z0=Math.min(...v.map(a=>P[a+2])),z1=Math.max(...v.map(a=>P[a+2])),y0=Math.min(...v.map(a=>P[a+1])),y1=Math.max(...v.map(a=>P[a+1]));
+    for(let a=Math.floor(z0/.05);a<=Math.floor(z1/.05);a++)for(let b=Math.floor(y0/.05);b<=Math.floor(y1/.05);b++){const k=a*4096+b,m=cv[sd];(m.get(k)||m.set(k,[]).get(k)).push(t);}}
+  const cover=(x,y,z)=>{let w=0;for(const t of cv[x<0?-1:1].get(Math.floor(z/.05)*4096+Math.floor(y/.05))||[]){const a=tri[t]*3,b=tri[t+1]*3,c=tri[t+2]*3,d=(P[b+1]-P[c+1])*(P[a+2]-P[c+2])+(P[c+2]-P[b+2])*(P[a+1]-P[c+1]);if(Math.abs(d)<1e-12)continue;
+    const l1=((P[b+1]-P[c+1])*(z-P[c+2])+(P[c+2]-P[b+2])*(y-P[c+1]))/d,l2=((P[c+1]-P[a+1])*(z-P[c+2])+(P[a+2]-P[c+2])*(y-P[c+1]))/d;
+    if(l1>=-1e-4&&l2>=-1e-4&&l1+l2<=1+1e-4)w=Math.max(w,Math.abs(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]));}return w;};
   const mir=(s,x,y,z)=>y>yb-.02&&y<y1+.1&&z>zB&&z<zF&&x*s>wb+(wt-wb)*(y-yb)/(y1-yb)+.03;
   // the downloads' own interiors, where they were seen through the glass at conversion, are part of the body: with opaque glass
   // they only showed through an open door, round the shared cabin (bodyJunk: 6 cm inside the shell's sides, top and ends, between
-  // the rear seat and the dash, not in a wheel house; or below the belt, facing in, 1.5 cm or more inside the side); likewise the
-  // door's own trim below the belt, 3 cm or more inside its skin, or not facing out (its edge faces: the cap is its thickness) (doorJunk: it stood out of the door card as blocks and sheets)
+  // the rear seat and the dash, not in a wheel house; or below the belt, facing in, with the skin 1.5 cm or more further out beside
+  // it: the E34's outer panels face in and are the skin there); likewise the
+  // door's own trim below the belt: faces not facing out with the skin straight beside them further out, by 4 cm, 1 cm within 5 cm
+  // of the door's edges (doorJunk: it stood out of the door card as blocks and sheets). Faces facing out stay (the E34's door skin
+  // sits 15 cm inside other outward faces); not by the skin's reach over a neighbourhood: that took recesses and creases seen from
+  // outside; a handle's recess (2-5 cm behind it) stays
   const zR=M.axles[1]-.6,bodyJunk=(x,y,z,nx)=>{if(z<zR||z>zF+.7||y<y0-.1)return false;const s=x<0?-1:1,h=field.hx(z,y,s);if(h===undefined)return false;
     for(const[a,R,w]of field.arch)if(Math.hypot(y-r,z-a)<R+.05&&Math.abs(x)>w-.1)return false;
-    if(y<yb&&nx*s<-.3&&Math.abs(x)<h-.015)return true;const t=field.yt(x,z),f=field.zf(x,y),b=field.zr(x,y);
+    if(y<yb&&nx*s<-.3&&cover(x,y,z)-Math.abs(x)>.015)return true;const t=field.yt(x,z),f=field.zf(x,y),b=field.zr(x,y);
     return Math.abs(x)<h-.06&&t!==undefined&&y<t-.06&&f!==undefined&&z<f-.06&&b!==undefined&&z>b+.06;},
-    doorJunk=(x,y,z,o)=>{if(y>=yb-.02)return false;const d=outer(x,y,z)-Math.abs(x);return d>.03||o<.3&&d>.005;};
+    doorJunk=(x,y,z,o)=>{if(y>=yb-.02)return false;const d=cover(x,y,z)-Math.abs(x);return o<=.3&&d>(z>zF-.05||z<Math.max(zB,zBt)+.05||y<y0+.05?.01:.04);};
   for(let t=0;t<tri.length;t+=3){const i=tri[t],j=tri[t+1],k=tri[t+2];
     const ux=P[j*3]-P[i*3],uy=P[j*3+1]-P[i*3+1],uz=P[j*3+2]-P[i*3+2],vx=P[k*3]-P[i*3],vy=P[k*3+1]-P[i*3+1],vz=P[k*3+2]-P[i*3+2],
       nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nl=Math.hypot(nx,ny,ux*vy-uy*vx)||1;
@@ -240,7 +252,9 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
   // ends at the belt's width; the wheel in its own frame at radius r; the driver's seat with its hip point on the seat number and
   // its mirror opposite; the bench at zq, stretched across only; a plinth where a seat's base stops above the floor, and nothing
   // under the floor (the W123's seat bases reached 3 cm off the ground and showed under the doors)
-  g.cl='';const W=N.wheel,Y=v=>Math.max(fl,v),xm=v=>{const a=Math.abs(v);return Math.sign(v)*(a<=1?a*W.x:W.x+(a-1)*(wb-W.x));};
+  // kept inside the shell across and under its top only (as the downloads' interiors were): along z the walk under the top pushed the
+  // Zafira's dash back over the driver's seat
+  g.cl='xY';const W=N.wheel,Y=v=>Math.max(fl,v),xm=v=>{const a=Math.abs(v);return Math.sign(v)*(a<=1?a*W.x:W.x+(a-1)*(wb-W.x));};
   g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);g.part(C1.dash,(x,y,z)=>[xm(x),Y(W.y+y),W.z+z],undefined,(u,v)=>u<.12&&v>.74?.9:0);
   w=cabGeo();w.part(C1.wheel,(x,y,z)=>[x*W.r,y*W.r,z*W.r]);
   for(const s of[1,-1]){g.part(C1.seat,(x,y,z)=>[s*(xs+x),Y(yc+y),N.seat.z+z],(x,y,z)=>[s*x,y,z]);if(yc-.35>fl+.03)g.box(s*xs-.2,s*xs+.2,fl,yc-.33,N.seat.z-.3,N.seat.z+.2,pal.pla);}
@@ -250,25 +264,29 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
   g.cl='xz';g.box(-wb,wb,yb+.01,yb+.03,zq-.6,zq-.28,pal.pla,[10,1,4]);
   return{cabin:g.done(F),wheel:w.done(null),zd,zq,num:N};
 }
-// door cards: a plate over the door below the belt, 1.5 cm inside its skin (the skin's outward faces under each point of a 14 x 7
+// door cards: a plate over the door below the belt, 1.5 cm inside its skin (the skin's outward faces under each point of a 24 x 12
 // grid between the door's edges, 1 cm in from them), with the shared cabin's front door card stretched over it. A copy of the skin's
 // own triangles had holes wherever the skin did not face out (handle and trim recesses, the E34's gaps), and the door's dark inner
 // side showed through them as grey blocks
-function cabCards(S){const{yb,zF,y0,y1,zB,zBt,wb}=S.box,U=cab1().UC,P=S.P,n=14,m=7,cards={};
+function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=24,m=12,cards={};
   for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],T=[];
     for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,c=D[t+2]*3,nx=(P[b+1]-P[a+1])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c+1]-P[a+1]);
       if(nx*s>.3*Math.hypot(nx,(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]),(P[b]-P[a])*(P[c+1]-P[a+1])-(P[b+1]-P[a+1])*(P[c]-P[a])))T.push(a,b,c);}
-    // the skin's |x| at (z, y): the outermost outward face over that point
+    // the skin's |x| at (z, y): the innermost outward face over that point (the outermost took the handles and stood out of the skin)
     const skin=(z,y)=>{let x=null;for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2],d=(P[b+1]-P[c+1])*(P[a+2]-P[c+2])+(P[c+2]-P[b+2])*(P[a+1]-P[c+1]);if(Math.abs(d)<1e-12)continue;
       const l1=((P[b+1]-P[c+1])*(z-P[c+2])+(P[c+2]-P[b+2])*(y-P[c+1]))/d,l2=((P[c+1]-P[a+1])*(z-P[c+2])+(P[a+2]-P[c+2])*(y-P[c+1]))/d;
-      if(l1>=0&&l2>=0&&l1+l2<=1){const v=s*(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]);if(x===null||v>x)x=v;}}return x;};
-    const pos=[],uv=[],idx=[];
-    for(let j=0;j<=m;j++){const y=y0+.01+(yb-.02-y0)*j/m,zr=zB+(zBt-zB)*(y-y0)/(y1-y0)+.01,row=[];
-      for(let i=0;i<=n;i++){const z=zF-.01+(zr-zF+.01)*i/n;row.push([z,skin(z,y)]);}
-      // a point over a gap in the skin takes its row's nearest found value
-      for(let i=0;i<=n;i++){let x=row[i][1];for(let d=1;x===null&&d<=n;d++)x=(row[i-d]&&row[i-d][1])??(row[i+d]&&row[i+d][1]);
-        pos.push(s*((x??wb)-.015),y,row[i][0]);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}}
-    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(...(s>0?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
+      if(l1>=0&&l2>=0&&l1+l2<=1){const v=s*(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]);if(x===null||v<x)x=v;}}return x;};
+    const pos=[],uv=[],idx=[],ok=[];
+    const R=[];for(let j=0;j<=m;j++){const y=y0+.01+(yb-.02-y0)*j/m,zr=zB+(zBt-zB)*(y-y0)/(y1-y0)+.01,row=[];
+      for(let i=0;i<=n;i++){const z=zF-.01+(zr-zF+.01)*i/n;row.push([z,y,skin(z,y)]);}R.push(row);}
+    // each point at the least depth of itself and the points round it: a handle's face over a hole in the skin put the plate
+    // outside the skin round the handle (the V70's, Megane's and Ibiza's handles showed it from outside)
+    for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const[z,y,x0]=R[j][i];let x=x0;for(const q of[R[j-1],R[j],R[j+1]])if(q)for(const w of[q[i-1],q[i],q[i+1]])if(x!==null&&w&&w[2]!==null)x=Math.min(x,w[2]);
+      ok.push(x!==null&&x>(S.field.hx(z,y,s)||0)-.06);pos.push(s*((x??.315)-.015),y,z);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}
+    // no quad over a gap in the skin (a stand-in depth there stood out of the door: the E34's, 16 cm), nor where the outward face found
+    // is 6 cm or more inside the shell's side (the E34's left door: its outer panels face in and the plate stood behind them), nor one
+    // whose corners differ by 3 cm in depth (it stepped down behind the V70's open handle recess and showed through it)
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;if(ok[a]&&ok[b]&&ok[c]&&ok[d]&&Math.max(...[a,b,c,d].map(q=>pos[q*3]*s))-Math.min(...[a,b,c,d].map(q=>pos[q*3]*s))<.03)idx.push(...(s>0?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
     const g=new THREE.BufferGeometry(),N=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:N*3},(_,k)=>k%3?0:-s),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(N*3).fill(1),3));g.setAttribute('glow',new THREE.Float32BufferAttribute(new Array(N).fill(0),1));
