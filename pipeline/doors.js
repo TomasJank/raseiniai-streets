@@ -95,6 +95,15 @@ function doorSplit(g,M){
   for(let t=0;t<tri.length;t+=3){if(fn(t)>-.3)continue;const v=[0,1,2].map(k=>tri[t+k]);if(v.some(i=>P[i*3+1]>yb||Math.abs(P[i*3])<.4||outer(P[i*3],P[i*3+1],P[i*3+2])>Math.abs(P[i*3])+.02))continue;
     const w=v.map(i=>{for(let c=0;c<3;c++){P.push(P[i*3+c]);A.N.push(-A.N[i*3+c]);A.C.push(A.C[i*3+c]);}A.U.push(A.U[i*2],A.U[i*2+1]);return P.length/3-1;});tri[t]=w[0];tri[t+1]=w[2];tri[t+2]=w[1];}
   const mir=(s,x,y,z)=>y>yb-.02&&y<y1+.1&&z>zB&&z<zF&&x*s>wb+(wt-wb)*(y-yb)/(y1-yb)+.03;
+  // the downloads' own interiors, where they were seen through the glass at conversion, are part of the body: with opaque glass
+  // they only showed through an open door, round the shared cabin (bodyJunk: 6 cm inside the shell's sides, top and ends, between
+  // the rear seat and the dash, not in a wheel house; or below the belt, facing in, 1.5 cm or more inside the side); likewise the
+  // door's own trim below the belt, 3 cm or more inside its skin, or not facing out (its edge faces: the cap is its thickness) (doorJunk: it stood out of the door card as blocks and sheets)
+  const zR=M.axles[1]-.6,bodyJunk=(x,y,z,nx)=>{if(z<zR||z>zF+.7||y<y0-.1)return false;const s=x<0?-1:1,h=field.hx(z,y,s);if(h===undefined)return false;
+    for(const[a,R,w]of field.arch)if(Math.hypot(y-r,z-a)<R+.05&&Math.abs(x)>w-.1)return false;
+    if(y<yb&&nx*s<-.3&&Math.abs(x)<h-.015)return true;const t=field.yt(x,z),f=field.zf(x,y),b=field.zr(x,y);
+    return Math.abs(x)<h-.06&&t!==undefined&&y<t-.06&&f!==undefined&&z<f-.06&&b!==undefined&&z>b+.06;},
+    doorJunk=(x,y,z,o)=>{if(y>=yb-.02)return false;const d=outer(x,y,z)-Math.abs(x);return d>.03||o<.3&&d>.005;};
   for(let t=0;t<tri.length;t+=3){const i=tri[t],j=tri[t+1],k=tri[t+2];
     const ux=P[j*3]-P[i*3],uy=P[j*3+1]-P[i*3+1],uz=P[j*3+2]-P[i*3+2],vx=P[k*3]-P[i*3],vy=P[k*3+1]-P[i*3+1],vz=P[k*3+2]-P[i*3+2],
       nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nl=Math.hypot(nx,ny,ux*vy-uy*vx)||1;
@@ -106,15 +115,15 @@ function doorSplit(g,M){
     // trim more than 10 cm inside the skin (12 cm above the belt: the mirror is wider than the sail) is left out: it hung off the open
     // door. Not if it faces out (the E34's door skin sits 15 cm in, its outer panels face inwards) or up (windscreen corners)
     const deep=isDeep(cx,cy,cz,nx*Math.sign(cx)/nl,ny/nl);
-    if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){(deep?inner:door[s]).push(i,j,k);done=true;break;}
+    if(!done)for(const s of[1,-1])if(PL[s].every(q=>[i,j,k].every(v=>q[0]*P[v*3]+q[1]*P[v*3+1]+q[2]*P[v*3+2]+q[3]<=1e-4))){(deep||doorJunk(cx,cy,cz,nx*s/nl)?inner:door[s]).push(i,j,k);done=true;break;}
     if(!done&&!deep)for(const s of[1,-1]){if(nx*s/nl<.25&&(cx*s<=0||isDeep(cx,cy,cz,0,0)))continue;const[poly,rest]=doorClip(A,[i,j,k],PL[s]);if(poly.length<3)continue;
-      const f=[];doorFan(poly,f);for(let q=0;q<f.length;q+=3){const c=k=>(P[f[q]*3+k]+P[f[q+1]*3+k]+P[f[q+2]*3+k])/3;(isDeep(c(0),c(1),c(2),nx*s/nl,ny/nl)?inner:door[s]).push(f[q],f[q+1],f[q+2]);}
+      const f=[];doorFan(poly,f);for(let q=0;q<f.length;q+=3){const c=k=>(P[f[q]*3+k]+P[f[q+1]*3+k]+P[f[q+2]*3+k])/3;(isDeep(c(0),c(1),c(2),nx*s/nl,ny/nl)||doorJunk(c(0),c(1),c(2),nx*s/nl)?inner:door[s]).push(f[q],f[q+1],f[q+2]);}
       for(const q of rest){const f=[],m=k=>q.reduce((a,v)=>a+P[v*3+k],0)/q.length;doorFan(q,f);(mir(s,m(0),m(1),m(2))?door[s]:body).push(...f);}done=true;break;}
     // shell bits lying wholly inside the cabin (a shelf, a pane) are left out: they showed through the glass and the open door; not
     // glass facing up 20 cm over the belt (a windscreen reaching back over the dash left a hole); a shelf sits at the belt
     if(!done&&[i,j,k].every(v=>Math.abs(P[v*3])<ci[0]&&P[v*3+1]>ci[1]&&P[v*3+1]<ci[2]&&P[v*3+2]>ci[3]&&P[v*3+2]<ci[4])&&
       !(ny/nl>.3&&cy>yb+.2)){inner.push(i,j,k);done=true;}
-    if(!done)body.push(i,j,k);}
+    if(!done)(bodyJunk(cx,cy,cz,nx/nl)?inner:body).push(i,j,k);}
   // the door's edge: its outline turned 7 cm into the car, in the body's material, so an open door shows its thickness
   // (outline edges found by position: the clip makes its own vertices on each side of a shared edge); only along the cut: the
   // downloads' unwelded seams inside the door are open edges too, and their edges stood off it as shards
@@ -125,7 +134,8 @@ function doorSplit(g,M){
     for(const v of E.values()){if(!v)continue;const[i,j,t]=v;if(s*P[i*3]<.5||s*P[j*3]<.5||!onCut(s,i,j))continue;
       const g=k=>[0,1,2].map(c=>P[L[t+k]*3+c]),[a,b,c]=[g(0),g(1),g(2)],n=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2])),
         o=new THREE.Vector3(P[j*3]-P[i*3],P[j*3+1]-P[i*3+1],P[j*3+2]-P[i*3+2]).cross(n).normalize().toArray(),i0=cp(i,0,o),j0=cp(j,0,o),i1=cp(i,-s*.07,o),j1=cp(j,-s*.07,o);
-      L.push(i0,i1,j1,i0,j1,j0);}}
+      // (only along the door's skin: strips along its trim's cut edges stood into the car as grey blocks and pale sheets)
+      if(n.x*s>.3*n.length())L.push(i0,i1,j1,i0,j1,j0);}}
   const n=P.length/3,I=a=>n>65535?Uint32Array.from(a):Uint16Array.from(a);
   // the hinge: the door's outermost point near its front edge, below the belt
   const hinge={};for(const s of[1,-1]){let x=.5;for(const v of door[s])if(P[v*3+2]>zF-.15&&P[v*3+1]<yb)x=Math.max(x,s*P[v*3]);hinge[s]=[s*(x-.01),zF];}
@@ -237,17 +247,29 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
   g.cl='xz';g.box(-wb,wb,yb+.01,yb+.03,zq-.6,zq-.28,pal.pla,[10,1,4]);
   return{cabin:g.done(F),wheel:w.done(null),zd,zq,num:N};
 }
-// door cards: the door's skin below the belt, 1.5 cm in, reversed; armrest, pull handle, map pocket, handle, belt strip, no further
-// out than the card itself (the shell's field is narrower at the belt and by the windscreen, wider at the mirror)
-function cabCards(S){const{yb,zF,y0}=S.box,C1=cab1(),pal=C1.pal,z0=Math.min(S.box.zB,S.box.zBt);
-  const cards={};for(const s of[1,-1]){const c=cabGeo(),D=S.door[s],e=S.edgeAt[s],P=S.P,col=new THREE.Color(pal.card);
-    for(let t=0;t<e;t+=3){const q=k=>D[t+k]*3,u=[0,1,2].map(c=>P[q(1)+c]-P[q(0)+c]),v=[0,1,2].map(c=>P[q(2)+c]-P[q(0)+c]),nx=u[1]*v[2]-u[2]*v[1];
-      // only skin facing out (a door's rear edge face, copied in, showed beside the E34's recessed rear door)
-      if(nx*s<.3*Math.hypot(nx,u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]))continue;const A={P:[],N:[],U:null,C:[]};for(const k of[0,2,1]){const v=D[t+k];A.P.push(P[v*3]-s*.015,P[v*3+1],P[v*3+2]);A.N.push(-S.N[v*3],-S.N[v*3+1],-S.N[v*3+2]);A.C.push(col.r,col.g,col.b);}
-      const[poly]=doorClip(A,[0,1,2],[[0,1,0,-yb],[-s,0,0,.3]]);for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){c.P.push(A.P[q*3],A.P[q*3+1],A.P[q*3+2]);c.N.push(A.N[q*3],A.N[q*3+1],A.N[q*3+2]);c.C.push(A.C[q*3],A.C[q*3+1],A.C[q*3+2]);c.G.push(0);c.L.push('');
-        // the shared cabin's front door card stretched over the plate: front edge to back, door bottom to belt
-        {const U=C1.UC;c.U.push(U[0]+(zF-A.P[q*3+2])/(zF-z0)*(U[1]-U[0]),U[2]+(A.P[q*3+1]-y0)/(yb-y0)*(U[3]-U[2]));}}}
-    cards[s]=c.done(null);}
+// door cards: a plate over the door below the belt, 1.5 cm inside its skin (the skin's outward faces under each point of a 14 x 7
+// grid between the door's edges, 1 cm in from them), with the shared cabin's front door card stretched over it. A copy of the skin's
+// own triangles had holes wherever the skin did not face out (handle and trim recesses, the E34's gaps), and the door's dark inner
+// side showed through them as grey blocks
+function cabCards(S){const{yb,zF,y0,y1,zB,zBt,wb}=S.box,U=cab1().UC,P=S.P,n=14,m=7,cards={};
+  for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],T=[];
+    for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,c=D[t+2]*3,nx=(P[b+1]-P[a+1])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c+1]-P[a+1]);
+      if(nx*s>.3*Math.hypot(nx,(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]),(P[b]-P[a])*(P[c+1]-P[a+1])-(P[b+1]-P[a+1])*(P[c]-P[a])))T.push(a,b,c);}
+    // the skin's |x| at (z, y): the outermost outward face over that point
+    const skin=(z,y)=>{let x=null;for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2],d=(P[b+1]-P[c+1])*(P[a+2]-P[c+2])+(P[c+2]-P[b+2])*(P[a+1]-P[c+1]);if(Math.abs(d)<1e-12)continue;
+      const l1=((P[b+1]-P[c+1])*(z-P[c+2])+(P[c+2]-P[b+2])*(y-P[c+1]))/d,l2=((P[c+1]-P[a+1])*(z-P[c+2])+(P[a+2]-P[c+2])*(y-P[c+1]))/d;
+      if(l1>=0&&l2>=0&&l1+l2<=1){const v=s*(l1*P[a]+l2*P[b]+(1-l1-l2)*P[c]);if(x===null||v>x)x=v;}}return x;};
+    const pos=[],uv=[],idx=[];
+    for(let j=0;j<=m;j++){const y=y0+.01+(yb-.02-y0)*j/m,zr=zB+(zBt-zB)*(y-y0)/(y1-y0)+.01,row=[];
+      for(let i=0;i<=n;i++){const z=zF-.01+(zr-zF+.01)*i/n;row.push([z,skin(z,y)]);}
+      // a point over a gap in the skin takes its row's nearest found value
+      for(let i=0;i<=n;i++){let x=row[i][1];for(let d=1;x===null&&d<=n;d++)x=(row[i-d]&&row[i-d][1])??(row[i+d]&&row[i+d][1]);
+        pos.push(s*((x??wb)-.015),y,row[i][0]);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}}
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;idx.push(...(s>0?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
+    const g=new THREE.BufferGeometry(),N=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:N*3},(_,k)=>k%3?0:-s),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(N*3).fill(1),3));g.setAttribute('glow',new THREE.Float32BufferAttribute(new Array(N).fill(0),1));
+    g.setIndex(idx);g.userData.keep=true;cards[s]=g;}
   return cards;
 }
 // the car's own cut body and doors (once per car; the cut once per model version)
