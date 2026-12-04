@@ -11,7 +11,7 @@
 // colour of the lawn behind them. natCl (nature's clumps) makes them shorter and sparser in places, taller elsewhere; the same
 // clump tint goes on the ground's grass, which is also the tufts' palette colour, so the far ground and the near tufts are one
 // lawn. Phones and levels 4-5 get no 3D grass (the blades are gone) and no grass map.
-const G2={T:[[40,57600],[60,21600],[100,20000]],mesh:null};
+const G2={T:[[40,57600],[60,21600],[100,20000]],mesh:null,lo:[.3,2.4]};
 const g2Lo=()=>PHONE||PERF.level>=4;
 const G2C=GMAP_TOWN.match(/vec3\([^)]*\)/)[0];
 function g2Tex(){
@@ -33,12 +33,17 @@ function g2Build(){
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aUv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);
   const n=G2.T.reduce((s,t)=>s+t[1],0),a=new Float32Array(n*4);let i=0;
   for(const [R,N] of G2.T)for(let j=0;j<N;j++,i++)a.set([(Math.random()*2-1)*R,(Math.random()*2-1)*R,Math.random(),R],i*4);
-  g.setAttribute('aI',new THREE.InstancedBufferAttribute(a,4));g.instanceCount=n;
-  const U=Object.assign({uG2T:{value:g2Tex()}},grass.U),S=GR_S.toFixed(1);
-  const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.userData.keep=true;
+  g.setAttribute('aI',new THREE.InstancedBufferAttribute(a,4));g.instanceCount=G2.n=n;
+  // levels 2-3 draw the first G2.lo[0] of the same tufts listed in a fixed shuffled order: an even share of every square
+  const q=mulberry(23),ord=Array.from({length:n},(_,j)=>j),b=new Float32Array(n*4);
+  for(let j=n-1;j>0;j--){const k=Math.floor(q()*(j+1)),t=ord[j];ord[j]=ord[k];ord[k]=t;}
+  ord.forEach((o,j)=>b.set(a.subarray(o*4,o*4+4),j*4));G2.aI=[g.attributes.aI,new THREE.InstancedBufferAttribute(b,4)];
+  const U=Object.assign({uG2T:{value:g2Tex()},uG2W:G2.w={value:1}},grass.U),S=GR_S.toFixed(1);
+  // two programs: levels 0-1 keep the shader as it was (any change to it moved pixels), levels 2-3 add the wider tufts
+  const mk=wide=>{const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.userData.keep=true;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
-attribute vec4 aI;attribute vec2 aUv;uniform sampler2D uHM;uniform vec2 uC,uCam;uniform float uT,uSnow,uWind;uniform sampler2D uTrk;uniform vec2 uTrC;varying vec2 vU2;varying vec3 vC2;varying float vF;
+attribute vec4 aI;attribute vec2 aUv;uniform sampler2D uHM;uniform vec2 uC,uCam;uniform float uT,uSnow,uWind;${wide?'uniform float uG2W;':''}uniform sampler2D uTrk;uniform vec2 uTrC;varying vec2 vU2;varying vec3 vC2;varying float vF;
 ${NAT_GLSL}`)
     .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
     .replace('#include <begin_vertex>',`float R=aI.w,r=aI.z,r2=fract(r*31.7),r3=fract(r*57.3);vec2 rel=mod(aI.xy-uCam+R,2.*R)-R,wp=uCam+rel;float d=length(rel);
@@ -48,7 +53,7 @@ float fe=smoothstep(65.,95.,d),h=(.2+.2*r3)*(.5+cl*cl)*mix(1.,.35,fe)*(1.-.55*te
 {vec2 tq=abs(wp-uTrC);if(max(tq.x,tq.y)<63.)h*=1.-.8*texture2D(uTrk,wp/128.).r;}
 float e=${(.4/GR_S).toFixed(5)},ge=min(min(texture2D(uHM,hu+vec2(e,0.)).g,texture2D(uHM,hu-vec2(e,0.)).g),min(texture2D(uHM,hu+vec2(0.,e)).g,texture2D(uHM,hu-vec2(0.,e)).g));
 float w=(.55+.3*r)*sqrt(k)*mix(.35,1.,smoothstep(.5,.95,hm.g))*mix(.6,1.,smoothstep(.2,.9,ge)),ya=r*44.;vec2 cs=vec2(cos(ya),sin(ya));
-float y=position.y;vec2 o=mat2(cs.x,cs.y,-cs.y,cs.x)*position.xz*w*mix(1.,2.,smoothstep(25.,60.,d)*y);float gu=.5+.5*sin(uT*1.1-dot(wp,vec2(.23,.14)));
+${wide?'vec2 eW=vec2(e*uG2W,0.);w*=1.+(uG2W-1.)*smoothstep(.5,.95,min(min(texture2D(uHM,hu+eW).g,texture2D(uHM,hu-eW).g),min(texture2D(uHM,hu+eW.yx).g,texture2D(uHM,hu-eW.yx).g)));':''}float y=position.y;vec2 o=mat2(cs.x,cs.y,-cs.y,cs.x)*position.xz*w*mix(1.,2.,smoothstep(25.,60.,d)*y);float gu=.5+.5*sin(uT*1.1-dot(wp,vec2(.23,.14)));
 o+=(vec2(.8,.6)*(.25+.75*gu)*.45+.2*vec2(sin(uT*2.3+r*40.),cos(uT*1.9+r*30.)))*uWind*h*y*y;
 vU2=aUv;vF=fe;vC2=${G2C}*mix(vec3(.88,.92,.94),vec3(1.12,1.08,1.06),cl)*mix(vec3(.8,.88,.92),vec3(1.06,1.03,.94),r3);
 vec3 transformed=vec3(wp.x+o.x,hm.r+h*y*(1.-.15*y*uWind),wp.y+o.y);
@@ -59,7 +64,7 @@ if(h<.01)transformed=vec3(wp.x,hm.r-50.,wp.y);`);
 vec4 t2=texture2D(uG2T,vU2);if(t2.a*(1.+.3*max(0.,log2(max(length(dFdx(vU2)),length(dFdy(vU2)))*256.)))<.5)discard;`)
       .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;')
       .replace('#include <color_fragment>','diffuseColor.rgb=vC2*mix((.7+.4*t2.r)*mix(.55,1.,smoothstep(0.,.8,vU2.y)),.87,vF);');};
-  stpHMPatch(m,'stpgrass2');
+  stpHMPatch(m,wide?'stpgrass2w':'stpgrass2');return m;},m=mk(false);G2.m=[m,mk(true)];
   // the map's blue is 1 on the OSM cemetery and pitch sheets (their vertex colours): mown, so tufts there are about half as tall
   const hm=grass.hm,fs=hm.fragmentShader,j=fs.lastIndexOf(',0.,1.);}');if(j<0)throw new Error('grass2: grass map anchor missing');
   hm.vertexColors=true;hm.vertexShader=hm.vertexShader.replace('void main(){','varying float vM;void main(){vM=step(distance(color,vec3(.33,.42,.28)),.005)+step(distance(color,vec3(.35,.52,.3)),.005);');
@@ -67,8 +72,14 @@ vec4 t2=texture2D(uG2T,vU2);if(t2.a*(1.+.3*max(0.,log2(max(length(dFdx(vU2)),len
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;
   // a child, so whatever hides the blades (first person, water reflections, grassOn) hides the tufts
   grass.mesh.add(mesh);grass.mesh.material.visible=false;G2.mesh=mesh;
+  // never drawn: keeps the levels 2-3 program in every compile of the scene (fixshader), so a level change does not wait on it
+  const h=new THREE.Mesh(g,G2.m[1]);h.visible=false;h.frustumCulled=false;h.receiveShadow=true;mesh.add(h);
 }
 {const b=buildGrass;buildGrass=function(){b();if(!PHONE)g2Build();};}
+// levels 2-3 (a level can change while playing): G2.lo[0] of the tufts, each G2.lo[1] times as wide where the lawn reaches that
+// far round it, so a lawn stays covered and no wider tuft reaches over a path or a wall. Levels 0-1 draw as before
+{const u=updateGrass;updateGrass=function(dt){u.apply(this,arguments);const m=G2.mesh;if(!m)return;const lo=PERF.level>=2,g=m.geometry;
+  if(g.attributes.aI!==G2.aI[+lo])g.setAttribute('aI',G2.aI[+lo]);m.material=G2.m[+lo];g.instanceCount=lo?Math.round(G2.n*G2.lo[0]):G2.n;G2.w.value=lo?G2.lo[1]:1;};}
 // grassMap hides every InstancedMesh (a tree's crown would clear the grass under it), so tufts stood through grave slabs, bales,
 // doghouses and yard props. The ones standing on the ground (sampled instances' bases within 60 cm of GY) and under 3 m tall are
 // drawn in after it as non-grass, whatever layer perf2's cull left them on. InstancedMesh2 (parked cars) draws through its own

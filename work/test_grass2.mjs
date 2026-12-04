@@ -99,6 +99,8 @@ checks(){const T=this,r={},G=T.G2;
     // levels 4-5: nothing drawn and the grass map not rendered either
     const L=PERF.level,gm=grassMap;let maps=0;grassMap=function(){maps++;return gm.apply(this,arguments);};PERF.level=4;grass.cx=1e9;
     try{updateGrass(0);r.lvl4={grass:grass.mesh.visible,maps};}finally{grassMap=gm;PERF.level=L;}grass.cx=1e9;updateGrass(0);
+    // levels 2-3 draw a thinned share of the tufts, level 1 all of them
+    r.lvls={};try{for(const l of [1,2,3]){PERF.level=l;updateGrass(0);r.lvls[l]=[G.mesh.geometry.instanceCount,G.w?G.w.value:1];}}finally{PERF.level=L;updateGrass(0);}
     const S=T.spots();r.spots={};
     for(const [k,c] of [['lawn',S.lawn[0]],['verge',S.verge[1]],['chase',S.chase[1]],['yard',S.yard[1]],['gvhouse',[54.33,0,572.54]],['pond',[877.19,0,1823.82]],['cemeteryA',[873,0,-231]],['cemeteryB',[644,0,544]],['yardProps',T.ypSpot()]])r.spots[k]=T.probe(c[0],c[2]);
     // a 4 x 4 m test rectangle on the lawn
@@ -146,6 +148,8 @@ const P=res.after.probe;
 console.log('tufts',P.count,'triangles',P.tris,'(blades',P.bladeTris+')','grass map refresh ms',P.mapMs.toFixed(1));
 chk('desktopLevel0TuftsOnly',P.lvl0.tufts&&!P.lvl0.bladesDrawn,JSON.stringify(P.lvl0));
 chk('level4NoGrass',!P.lvl4.grass&&P.lvl4.maps===0,JSON.stringify(P.lvl4));
+// software renderer, level 2: tufts 26-35% of the frame at 99200 (v93-int), the budget is about 12% (2026-12-04)
+chk('level2TuftBudget',P.lvls[1][0]===P.count&&P.lvls[2][0]<=40000&&P.lvls[3][0]<=P.lvls[2][0]&&P.lvls[2][1]>1,JSON.stringify(P.lvls));
 chk('phoneNoGrass',res.phone.phone&&!res.phone.tufts&&!res.phone.grass&&!res.phone.mapped,JSON.stringify(res.phone));
 // at most 1 covered pixel in 5000 off the rules (a blade tip blown past the 60 cm allowance)
 // footprints and water outlines only approximate the drawn walls and water the grass map follows (a tuft by a wall drawn inside
