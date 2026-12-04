@@ -1,11 +1,12 @@
 // evaluated inside the game's closure through the __x.e hook (lib.mjs); everything the runner needs hangs off window.QA
-window.QA=(()=>{
+(async()=>{window.QA=await(async()=>{
 const T=THREE,TS=256,TN=1024,REGION=2200;
 const C0=CENTRE,inRegion=(x,z)=>Math.hypot(x-C0[0],z-C0[1])<REGION;
 let vt=performance.now();
 window.requestAnimationFrame=()=>0;
-// steps bakes model platforms a few per frame; the loop above stops before it is done, so finish it here
-if(typeof STP!=='undefined'&&typeof stpTick==='function')while(STP.job||worldGroup.children.some(o=>o.isGroup&&o.name&&!STP.baked.has(o))){STP.t=14;stpTick();}
+// steps bakes model platforms a few per frame; the loop above stops before it is done, so finish it here. Its tiles are read
+// back asynchronously (cf2ca83): a tile in flight only lands once the loop yields
+if(typeof STP!=='undefined'&&typeof stpTick==='function')while(STP.job||worldGroup.children.some(o=>o.isGroup&&o.name&&!STP.baked.has(o))){STP.t=14;stpTick();if(STP.job&&STP.job.wait)await new Promise(r=>setTimeout(r));}
 document.querySelectorAll('#tl,#tr,#bl,#br,#prompt,#toast,#credit,#touch').forEach(e=>e.style.visibility='hidden');
 
 // ---------- scene sets ----------
@@ -602,4 +603,4 @@ function hitSpot(h,det){
   return Object.assign({cat:'det-'+det,label:det+' '+h.v+(h.tag?' '+h.tag:'')+(h.kind?' '+h.kind:'')+(h.by?' '+h.by:'')+(h.with?' '+h.with:'')+(h.on?' on '+h.on:''),tx:h.x,ty:r2(ty),tz:h.z},s);
 }
 return{D,shade,shBuf,env,probeBlade,replay,nearCover,chaseCam,genSpots,rotSpots,shoot,hitSpot,env,foot,step,nearCover,chaseCam,sample,req,boundary,info:()=>({RD:!!RD,RDv:RD&&RD.geometry.attributes.position.count,BLD:BLD.length,water:waterSet.size,trees:treeSet.size})};
-})();
+})();})();
