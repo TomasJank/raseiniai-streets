@@ -325,21 +325,24 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
       mhTurn(B.spine_01,_tq.setFromAxisAngle(ax,d),rw);mhTurn(B.neck_01,_tq.setFromAxisAngle(ax,-d*.6),rw);}
     if(B.Head||B.head){
       // duck under the roof while the head is over it (from 15 cm outside its edge, in full from 5 cm): in the seat sit lower first (2.5 cm
-      // at most), then bend the spine and neck forward until the top of the head clears it; in the seat 3 cm under the headliner (its
-      // underside is 5 cm under the shell's top). Kept on the body and eased (slower out of the duck than into it), so no change of
-      // phase or zone snaps the head
-      let dy=0;const G=F.G||CE.k.G,wt=G.wt,hd=B.Head||B.head,ax=_ca.set(Math.cos(F.h),0,-Math.sin(F.h)),over=()=>{
+      // at most), then bend the spine and neck until the top of the head clears it; in the seat 3 cm under the headliner (its
+      // underside is 5 cm under the shell's top). He bends towards the car's side, out from under the roof, whichever way he faces, and
+      // less as his legs swing in, not at all at the wheel: bent forward as he turned to the front, his head went under the lower roof
+      // towards the windscreen, the bend reached its limit and the hips sank up to 13 cm into the seat in the leg swing (and 4 cm more at
+      // the wheel than with no bend). Kept on the body and eased (slower out of the duck than into it), so no change of phase or zone
+      // snaps the head
+      let dy=0;const G=F.G||CE.k.G,wt=G.wt,hd=B.Head||B.head,ax=_ca.set(Math.sin(c.h),0,Math.cos(c.h)).multiplyScalar(F.p[0]<0?1:-1),over=()=>{
         hd.getWorldPosition(_cb);_cb.y-=dy;const dx=_cb.x-c.x,dz=_cb.z-c.z,sh=Math.sin(c.h),ch=Math.cos(c.h),a=dx*ch-dz*sh,bb=dx*sh+dz*ch;
         return(_cb.y+(U.ceHt??.18)-c.g.position.y-ceCeil(c,a,bb,G)+.05+.04*rw)*clamp((wt+.15-Math.abs(a))/.1,0,1);};
       let ex=over(),tot=0;
       if(ex>0&&rw>0){dy=Math.min(ex,.025*rw);ex=over();}
       // the bend that just clears the roof, to 1 mm: stepped on until past it, then false position between too little and too much.
       // The steps alone overshot by up to 5 cm and took one more or one fewer from frame to frame, so sitting facing out the bend
-      // jumped up to 9 degrees a frame and the head shook
-      const mx=1.6-1.3*rw,bend=th=>{for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,(th-tot)*f),1);tot=th;ex=over();};
+      // jumped up to 9 degrees a frame and the head shook. Steps of .25 rad at most, so the first root is the one found
+      const mx=1.6*(1-rw),bend=th=>{for(const[n,f]of CE_DUCK)if(B[n])mhTurn(B[n],_tq.setFromAxisAngle(ax,(th-tot)*f),1);tot=th;ex=over();};
       let lo=0,el=ex,hi=-1,eh=0,sd=0;
       for(let k=0;k<16&&(ex>.001||hi>=0&&ex<-.001);k++){
-        if(hi<0){if(tot>=mx)break;lo=tot;el=ex;bend(Math.min(tot+Math.acos(clamp(1-ex/.85,-1,1)),mx));if(ex<0){hi=tot;eh=ex;}continue;}
+        if(hi<0){if(tot>=mx)break;lo=tot;el=ex;bend(Math.min(tot+Math.acos(clamp(1-ex/.85,-1,1)),tot+.25,mx));if(ex<0){hi=tot;eh=ex;}continue;}
         bend(lo+(hi-lo)*el/(el-eh));
         if(ex>0){lo=tot;el=ex;if(sd>0)eh/=2;sd=1;}else{hi=tot;eh=ex;if(sd<0)el/=2;sd=-1;}}
       // in the seat, what the roof still lacks he sinks into the cushion (a built seat too high for him; bent further he lay on the wheel)
@@ -365,7 +368,8 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
             e=(.15+.25*Math.max(0,ds*fs*Math.cos(a)+fc*ux)+qx*Math.cos(a)+qz*ux)*clamp((qx+.3)/.3,0,1)*clamp((dd.L+.1-q)/.15,0,1);
           if(e>0){T.x-=ds*e*Math.cos(a);T.z-=e*ux;}
           // and 10 cm inside the shell's side at the heel and the toes (the wheel arch narrows the footwell)
-          const fh=dd.S.field.hx,w=Math.min(fh(T.z,T.y)??9,fh(T.z+fc*.15,T.y)??9);if(w<9&&Math.abs(T.x)<w&&Math.abs(T.x)>w-.1)T.x=Math.sign(T.x)*(w-.1);}
+          // (from 30 cm outside the side, so the foot is drawn in over the sill and not snapped 10 cm in the frame it crosses it)
+          const fh=dd.S.field.hx,w=Math.min(fh(T.z,T.y)??9,fh(T.z+fc*.15,T.y)??9),p=Math.abs(T.x)-w+.1;if(w<9&&p>0&&p<.4)T.x-=Math.sign(T.x)*Math.min(p,.4-p);}
         ik(t,k,f,T.applyMatrix4(M),pole,F.tuck);if(g)mhAim(f,g,sole,F.tuck);}}
     // at the wheel: palms on the rim at ten to two, turning with it (the hands stop following at 1.1 rad rather than cross the
     // forearms), elbows down and out, fingers round the rim; the head turns a little with the steering. Taken up over .2 s once he
