@@ -1,4 +1,4 @@
-"""Lithuanian wall clutter (plates, canopies, lamps, meters, pipes, dishes, flat entrances, balcony contents) and wall weathering (bldg2.js).
+"""Lithuanian wall clutter (canopies, lamps, meters, pipes, dishes, flat entrances, balcony contents) and wall weathering (bldg2.js).
 Runs after steps, before perf3 and fixshader.
 
 usage: add_bldg2.py page.html   (edits in place)
