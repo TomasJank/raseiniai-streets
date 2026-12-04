@@ -222,29 +222,6 @@ async function page([glb,m]){
       const out=new T.BufferGeometry();for(const k of['position','normal','uv']){if(!g.attributes[k])continue;const x=new Float32Array(a.attributes[k].array.length+bq.attributes[k].array.length);x.set(a.attributes[k].array);x.set(bq.attributes[k].array,a.attributes[k].array.length);out.setAttribute(k,new T.BufferAttribute(x,g.attributes[k].itemSize));}
       q.geo=out;q.geo.computeBoundingBox();kept+=out.attributes.position.count/3;}
     return[n,kept];};
-  // ---- interior (INT=1): what is hidden from outside (glass counts as opaque) inside the cabin, coloured per vertex from its texture, reduced ----
-  if(m.int){
-    const views=[];for(let az=0;az<360;az+=15)for(const el of[3,12,25,45,70])views.push([az,el]);views.push([90,89]);
-    const bc=box.getCenter(new T.Vector3()),half=Math.hypot(box.max.z-box.min.z,box.max.x-box.min.x,box.max.y)*.36,{F,Bk}=hits(body,views,half,bc);
-    const H=box.max.y,hw=(box.max.x-box.min.x)/2,[zf,zr]=axles,yb=.62*H,pix=new Map(),P=[],N=[],C=[];
-    const rgb=(tx,u,v)=>{let e=pix.get(tx.image);if(!e){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.drawImage(tx.image,0,0,256,256);pix.set(tx.image,e=x.getImageData(0,0,256,256).data);}
-      u=u*tx.repeat.x+tx.offset.x;v=v*tx.repeat.y+tx.offset.y;u-=Math.floor(u);v-=Math.floor(v);const o=(Math.min(255,v*256|0)*256+Math.min(255,u*256|0))*4;return[e[o]/255,e[o+1]/255,e[o+2]/255];};
-    let t=0;for(const q of body){const g=q.geo,a=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,tx=q.mat.map&&q.mat.map.image?q.mat.map:null,k=q.mat.color.getRGB({r:0,g:0,b:0},T.SRGBColorSpace);
-      for(let i=0;i<a.count;i+=3,t++){if(F[t]+Bk[t]||q.glass||q.lamp)continue;
-        const cx=(a.getX(i)+a.getX(i+1)+a.getX(i+2))/3,cy=(a.getY(i)+a.getY(i+1)+a.getY(i+2))/3,cz=(a.getZ(i)+a.getZ(i+1)+a.getZ(i+2))/3;
-        if(Math.abs(cx)>hw-.02||cy<.2||cy>H-.04||cz>zf+.15||cz<zr-.8||(cz>zf-.3&&cy<yb-.2))continue;
-        // every corner in the cabin's box: spikes of other cars (a crop) and long shell panels stay out
-        if([0,1,2].some(v=>Math.abs(a.getX(i+v))>hw||a.getZ(i+v)>zf+.3||a.getZ(i+v)<zr-.9))continue;
-        for(let v=0;v<3;v++){P.push(a.getX(i+v),a.getY(i+v),a.getZ(i+v));N.push(na.getX(i+v),na.getY(i+v),na.getZ(i+v));const c=tx&&ua?rgb(tx,ua.getX(i+v),ua.getY(i+v)):[1,1,1];C.push(c[0]*k.r,c[1]*k.g,c[2]*k.b);}}}
-    const key=new Map(),pos=[],att=[],idx=[];
-    for(let i=0;i<P.length/3;i++){const id=[P[i*3]*500,P[i*3+1]*500,P[i*3+2]*500,N[i*3]*4,N[i*3+1]*4,N[i*3+2]*4,C[i*3]*24,C[i*3+1]*24,C[i*3+2]*24].map(Math.round).join();
-      let j=key.get(id);if(j===undefined){j=pos.length/3;key.set(id,j);pos.push(P[i*3],P[i*3+1],P[i*3+2]);att.push(N[i*3],N[i*3+1],N[i*3+2],C[i*3],C[i*3+1],C[i*3+2]);}idx.push(j);}
-    let I=new Uint32Array(idx).filter((_,i)=>{const s=i-i%3;return idx[s]!==idx[s+1]&&idx[s+1]!==idx[s+2]&&idx[s]!==idx[s+2];});
-    const before=I.length/3,target=m.int;
-    for(const e of[.02,.05,.15])if(I.length/3>target*1.05)I=Simp.simplifyWithAttributes(I,new Float32Array(pos),3,new Float32Array(att),6,[.3,.3,.3,1,1,1],null,target*3,e,['Prune'])[0];
-    const map=new Map(),o={P:[],N:[],C:[],I:[]};for(const i of I){let j=map.get(i);if(j===undefined){j=map.size;map.set(i,j);o.P.push(...pos.slice(i*3,i*3+3).map(v=>Math.round(v*1000)));
-      o.N.push(...att.slice(i*6,i*6+3).map(v=>Math.round(v*127)));o.C.push(...att.slice(i*6+3,i*6+6).map(v=>Math.round(Math.min(1,v)*255)));}o.I.push(j);}
-    console.log('interior '+before+' -> '+o.I.length/3+' triangles, '+map.size+' vertices');rnd.dispose();return{int:o};}
   let cullInfo=null;
   if(m.lod||m.cull){
     const views=[];for(let az=0;az<360;az+=15)for(const el of[3,12,25,45,70])views.push([az,el]);views.push([90,89]);
@@ -412,12 +389,8 @@ for(const m of cfg){if(only.length?!only.includes(m.key):m.dropped)continue;
   const src=[here+'src/',here+'../../sketchfab/glb/'].map(d=>d+m.i+'.glb').find(f=>fs.existsSync(f));if(!src){console.log(m.key+': no download '+m.i+'.glb yet');continue;}
   console.log(m.key+' <- '+src.split('/').slice(-2).join('/'));
   const glb=fs.readFileSync(src).toString('base64');
-  if(process.env.DEBUG)m.debug=1;if(process.env.INT)m.int=+process.env.INT>1?+process.env.INT:3000;
+  if(process.env.DEBUG)m.debug=1;
   let r;try{r=await p.evaluate(page,[glb,m]);}catch(e){console.log(m.key+' FAILED: '+e.message.split('\n')[0]);continue;}
-  // {key}_int.bin, deflated: u32 vertex count, u32 index count, i16 xyz mm, i8 normal xyz, u8 rgb (display), u16 index; nothing else is written
-  if(r.int){const q=r.int,n=q.P.length/3,buf=Buffer.alloc(8+n*12+q.I.length*2);let o=0;buf.writeUInt32LE(n,o);o+=4;buf.writeUInt32LE(q.I.length,o);o+=4;
-    for(const v of q.P){buf.writeInt16LE(v,o);o+=2;}for(const v of q.N){buf.writeInt8(v,o);o++;}for(const v of q.C){buf.writeUInt8(v,o);o++;}for(const v of q.I){buf.writeUInt16LE(v,o);o+=2;}
-    const z=zlib.deflateSync(buf,{level:9});fs.writeFileSync(out+m.key+'_int.bin',z);console.log(m.key+'_int.bin '+z.length+' B');continue;}
   // bin: per part u32 vertex count, u32 index count, i16 xyz mm, i8 normal xyz, u16 uv, u16 index
   // borrowed wheel: another converted model's wheel, scaled to this car's tyre radius; its texture goes under this car's
   // atlas (512x1024), so the body's v is halved and the wheel's v moved into the lower half
