@@ -301,7 +301,8 @@ function cabSrc(u,S,M){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength)
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
   g.setAttribute('glow',new THREE.BufferAttribute(new Float32Array(n),1));g.setIndex(I);g.userData.keep=true;
   // the door cards take the colour of the download's own door panels
-  if(mc[3]>10)g.userData.card=new THREE.Color(mc[0]/mc[3],mc[1]/mc[3],mc[2]/mc[3]).getHex();g.userData.num=num;g.userData.wheel=W&&W.geo;return g;
+  // a saturated mean is a material's placeholder colour (the V70's door panels are pure green): the palette's card then
+  if(mc[3]>10){const k=new THREE.Color(mc[0]/mc[3],mc[1]/mc[3],mc[2]/mc[3]);if(k.getHSL({}).s<.5)g.userData.card=k.getHex();}g.userData.num=num;g.userData.wheel=W&&W.geo;return g;
 }
 // a download's steering wheel round where the built one would sit: the largest welded group of triangles 26-50 cm across, flat on a
 // plane tilted 9-46 degrees (spokes and hub dish make up to 7 cm), a third of its points on the rim. What lies in that disc is split
