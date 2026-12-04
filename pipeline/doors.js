@@ -266,7 +266,7 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
   g.cl='xz';g.box(-wb,wb,yb+.01,yb+.03,zq-.6,zq-.28,pal.pla,[10,1,4]);
   return{cabin:g.done(F),wheel:w.done(null),zd,zq,num:N};
 }
-// door cards: one whole plate over the door below the belt (a 24 x 12 grid between the door's edges, 1 cm in from them), 1.5 cm inside
+// door cards: one whole plate over the door below the belt (an 18 x 9 grid between the door's edges, 1 cm in from them), 1.5 cm inside
 // the door, with the shared cabin's front door card stretched over it. Its depth at each point: the innermost of the door's faces
 // over it, whichever way they face (on the outward ones alone, the door's other faces stood in front of the card as dark blocks
 // and stripes: the Zafira, E34, Accord), eased to the least depth round it (a handle's face over a hole in the skin put the plate
@@ -276,7 +276,7 @@ function cabBuild(S,M){const C1=cab1(),pal=C1.pal;
 // holes (the Zafira's card nearly gone, the E34's in strips). A dark backing the card's shape (rec), facing out, sits 6 mm outside it:
 // from inside it is not drawn, from outside it hides the card wherever the door does not (the V70's open handle recesses, the E34's
 // inward-facing panels)
-function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=24,m=12,cards={},recs={};
+function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=18,m=9,cards={},recs={};
   for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],A=[],O=[];for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,c=D[t+2]*3;A.push(a,b,c);
       if(s*((P[b+1]-P[a+1])*(P[c+2]-P[a+2])-(P[b+2]-P[a+2])*(P[c+1]-P[a+1]))>0)O.push(a,b,c);}
     // |x| of the faces in list L over (z, y): the innermost (lo) or outermost
@@ -296,8 +296,9 @@ function cabCards(S){const{yb,zF,y0,y1,zB,zBt}=S.box,U=cab1().UC,P=S.P,n=24,m=12
     for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const p=R[j][i];let x=p.e??c[0]+c[1]*p.z+c[2]*p.y;
       let t=p.top;for(const r of[R[j-1],R[j],R[j+1]])if(r)for(const w of[r[i-1],r[i],r[i+1]])if(w&&w.top!==null)t=t===null?w.top:Math.min(t,w.top);
       const o=p.out??t;if(o!==null)x=Math.max(x,o-.05);if(t!==null)x=Math.min(x,t);p.f=x-.015;pos.push(s*p.f,p.y,p.z);uv.push(U[0]+(U[1]-U[0])*i/n,U[2]+(U[3]-U[2])*j/m);}
-    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,cc=a+n+1,d=cc+1;idx.push(...(s>0?[a,cc,b,b,cc,d]:[a,b,cc,b,d,cc]));bi.push(...(s>0?[a,b,cc,b,d,cc]:[a,cc,b,b,cc,d]));}
-    for(let k=0;k<pos.length;k+=3)bp.push(pos[k]+s*.006,pos[k+1],pos[k+2]);
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,cc=a+n+1,d=cc+1;idx.push(...(s>0?[a,cc,b,b,cc,d]:[a,b,cc,b,d,cc]));}
+    // the backing: the card's own grid 6 mm further out (a coarser one let the E34's card show past it from outside)
+    for(const p of R.flat())bp.push(s*(p.f+.006),p.y,p.z);bi.push(...idx.map((v,k)=>idx[k-k%3+[0,2,1][k%3]]));
     const g=new THREE.BufferGeometry(),N=pos.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:N*3},(_,k)=>k%3?0:-s),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
     g.setAttribute('color',new THREE.Float32BufferAttribute(new Array(N*3).fill(1),3));g.setAttribute('glow',new THREE.Float32BufferAttribute(new Array(N).fill(0),1));
@@ -344,7 +345,11 @@ function doorsFit(c){
     if(D.glass)d.add(...glassOf(d.geometry));p.add(d,card,rec);b.add(p);D[s]={p,d,card,rec,a:0,w:0,to:0,tw:null,sw:false,by:null};}
   // the shell is one-sided: its inside (doors too) in a dark trim grey, else an open door and the cabin showed the street
   // through frames, glass and roof (offset back: some downloads carry an inward twin of the glass)
-  D.back=[b,D[1].d,D[-1].d].map(o=>{const m=new THREE.Mesh(o.geometry,DOORS.back);m.visible=false;o.add(m);return m;});
+  // a door's inside only above the belt: below it the card covers the door, and the dark inside of a deeper outward layer (the E34's
+  // and Zafira's doors carry one 5-15 cm in) was drawn over the card as stripes and blotches
+  const above=s=>{const I=S.door[s],k=[];for(let t=0;t<I.length;t+=3)if(S.P[I[t]*3+1]+S.P[I[t+1]*3+1]+S.P[I[t+2]*3+1]>3*(S.box.yb-.02))k.push(I[t],I[t+1],I[t+2]);
+    const g=new THREE.BufferGeometry(),d=D[s].d.geometry;for(const n in d.attributes)g.setAttribute(n,d.attributes[n]);g.setIndex(k);return g;};
+  D.back=[[b,b.geometry],[D[1].d,above(1)],[D[-1].d,above(-1)]].map(([o,g])=>{const m=new THREE.Mesh(g,DOORS.back);m.visible=false;o.add(m);return m;});
   D.hx=S.hinge[1][0];D.L=S.box.zF-Math.min(S.box.zB,S.box.zBt);DOORS.cars.add(c);return b.userData.doors=D;
 }
 // see-through glass: variant A of a body material draws without the glass and, above the belt round the cabin, the paint's inner side
