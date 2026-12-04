@@ -256,8 +256,9 @@ if(CARS4.on&&!PHONE){const fl=[...(CARS4.police?[CARS4.police]:[]),...Object.val
     swap=(t,id,type)=>new Promise(res=>{const im=new Image();im.onload=()=>{t.dispose();t.userData.hi=1;t.image=im;t.needsUpdate=true;res();};im.onerror=res;im.src=ASSETS.src(id,type);});
   (async()=>{await new Promise(r=>setTimeout(r,4000));
     for(const F of fl){await swap(F.tex,'asset_cars4_'+F.key+'_texhi','image/webp');if(F.mask)await swap(F.mask,'asset_cars4_'+F.key+'_maskhi','image/png');await new Promise(r=>setTimeout(r,300));}})();}
-// interiors converted from the downloads (M.int): unpacked a few seconds after boot into F.int (bytes; doors.js builds the cabin); phones go without
-if(CARS4.on&&!PHONE)setTimeout(()=>{for(const F of[...(CARS4.police?[CARS4.police]:[]),...Object.values(CARS4.models)])if(F.M.int)
+// interiors converted from the downloads (M.int): unpacked a few seconds after boot into F.int (bytes; doors.js builds the cabin); phones go without,
+// and every car while the shared cabin (cars4/cabin.bin, doors.js cab1) is in the page
+if(CARS4.on&&!PHONE&&!document.getElementById('asset_cars4_cabin'))setTimeout(()=>{for(const F of[...(CARS4.police?[CARS4.police]:[]),...Object.values(CARS4.models)])if(F.M.int)
   ASSETS.bytes('agz_cars4_'+F.key+'_int').then(b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()).then(a=>{F.int=new Uint8Array(a);});},4500);
 // the flashing red and blue lamps of a cop (spawnCop/makeCop) go to the middle of this roof too
 {const bar=cars2Bar;cars2Bar=function(c){bar(c);const F=c&&c.bar&&c.g.userData.car2;if(F&&F.roofZ!=null)for(const l of c.bar)l.position.z=F.roofZ;};}

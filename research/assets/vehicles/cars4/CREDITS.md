@@ -65,3 +65,10 @@ by petroanton78 (https://sketchfab.com/3d-models/92d618a8f17c4b3290710e1aa64649f
 Also not converted: 5007 Opel Astra G by SomeKevin (https://sketchfab.com/3d-models/f3eed38d0b2143889cbc465769e146cc) and 5003
 Volkswagen Passat 3D Scan by grafi (https://sketchfab.com/3d-models/c839fbd24faa4477b9fb7b3fc6f68fa4), both CC BY 4.0; see `why`
 in models.json (keys `astra_g3`, `passat_b6v`).
+
+## The shared car cabin
+
+Every car's interior (seats, rear bench, dash and steering wheel, and the door-card texture) comes from "Mercedes 300 CD W123 +
+Interior - PS1 Low-Poly" by valtiel (https://sketchfab.com/3d-models/3cb5f0a7780343be950a365108cd4e40, CC BY 4.0), downloaded
+2026-12-04. Modified for the game: only the interior parts are used, moved and stretched to fit each car (`cabin.py`, doors.js
+`cab1`), its interior texture re-encoded as JPEG. The GLB itself is not in the repository.

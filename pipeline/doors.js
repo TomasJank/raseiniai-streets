@@ -41,6 +41,20 @@ DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=DOORS
       .replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance = .55 * dotNL * directLight.color;'))
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uDash*(vGl*vec3(1.,.55,.2)+diffuseColor.rgb*.12*smoothstep(-1.6,0.,vCbP.z-uZd));')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))),reflectedLight.indirectDiffuse,.35);\n#include <aomap_fragment>');};}
+// the shared cabin (owner 2026-12-04, trial): seat, bench, dash and steering wheel of one Sketchfab interior (cars4/cabin.bin, made
+// by research/assets/vehicles/cars4/cabin.py), placed by each car's own numbers in cabBuild; its atlas also textures the lining
+// (one flat texel, LT, shaded by the palette's greys) and the door cards (the model's front door card, UC). Every car takes it:
+// the downloads' interiors are not unpacked while it is in the page
+// (read on first use: the asset blocks follow the script)
+function cab1(){if(cab1.v===undefined){cab1.v=document.getElementById('asset_cars4_cabin')?(()=>{const b=cars4Bytes('asset_cars4_cabin'),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);let o=0;
+  const part=()=>{const n=dv.getUint32(o,true),m=dv.getUint32(o+4,true);o+=8;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),I=new Uint16Array(m);
+    for(let i=0;i<n*3;i++,o+=2)P[i]=dv.getInt16(o,true)/1000;for(let i=0;i<n*3;i++,o++)N[i]=dv.getInt8(o)/127;for(let i=0;i<n*2;i++,o+=2)U[i]=dv.getUint16(o,true)/65535;
+    for(let i=0;i<m;i++,o+=2)I[i]=dv.getUint16(o,true);return{P,N,U,I};};
+  const t=new THREE.Texture();t.flipY=false;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;};im.src=ASSETS.src('asset_cars4_cabin_tex','image/jpeg');
+  return{seat:part(),bench:part(),dash:part(),wheel:part(),tex:t,LT:[.8125,.8125],UC:[.502,.764,.749,.52],
+    pal:{ins:0xffffff,bol:0xffffff,pla:0x5a5a5a,car:0x6e6e6e,top:0xffffff,card:0xffffff}};})():null;if(cab1.v)DOORS.cabin.map=cab1.v.tex;}return cab1.v;}
+// read once the page is parsed, so the texture has loaded before the first door opens (an unloaded map drew the cabin black)
+if(document.readyState==='loading')addEventListener('DOMContentLoaded',cab1);else cab1();
 // polygon clipping against a convex set of planes (inside where a*x+b*y+c*z+d<=0): [inside polygon, outside pieces];
 // new vertices are appended to the arrays of A (U may be null)
 function doorClip(A,poly,planes){
@@ -157,14 +171,18 @@ function cabField(P,I,inn){const c=.05,K=(a,b)=>Math.round(a/c)*4096+Math.round(
 }
 // geometry with per-vertex colour and dash glow: parts are three geometries placed by a matrix; the linings' vertices (cl: the axes) are
 // then moved m inside the shell, everything else 1 cm
-function cabGeo(){const P=[],N=[],C=[],G=[],L=[],col=new THREE.Color(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
-  return{P,N,C,G,L,cl:'',
+function cabGeo(){const P=[],N=[],C=[],G=[],L=[],U=[],col=new THREE.Color(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  return{P,N,C,G,L,U,cl:'',
     add(geo,pos,rot,c,gl=0){geo=geo.index?geo.toNonIndexed():geo;m.compose(new THREE.Vector3(...pos),q.setFromEuler(e.set(...(rot||[0,0,0]))),new THREE.Vector3(1,1,1));geo.applyMatrix4(m);
-      col.setHex(c);const a=geo.attributes.position.array,n=geo.attributes.normal.array;for(let i=0;i<a.length;i++){P.push(a[i]);N.push(n[i]);}for(let i=0;i<a.length/3;i++){C.push(col.r,col.g,col.b);G.push(gl);L.push(this.cl);}},
+      col.setHex(c);const a=geo.attributes.position.array,n=geo.attributes.normal.array;for(let i=0;i<a.length;i++){P.push(a[i]);N.push(n[i]);}for(let i=0;i<a.length/3;i++){C.push(col.r,col.g,col.b);G.push(gl);L.push(this.cl);if(cab1())U.push(...cab1().LT);}},
+    // a part of the shared cabin through f (position) and fn (normal), in white under its texture; gl(u,v) its dash glow
+    part(q,f,fn=(x,y,z)=>[x,y,z],gl=()=>0){for(const i of q.I){P.push(...f(q.P[i*3],q.P[i*3+1],q.P[i*3+2]));N.push(...fn(q.N[i*3],q.N[i*3+1],q.N[i*3+2]));
+      C.push(1,1,1);U.push(q.U[i*2],q.U[i*2+1]);G.push(gl(q.U[i*2],q.U[i*2+1]));L.push(this.cl);}},
     box(x0,x1,y0,y1,z0,z1,c,seg=[1,1,1],gl=0,rot){this.add(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0,...seg),[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],rot,c,gl);},
     done(F,m=.03){if(F)for(let i=0;i<P.length;i+=3){const l=L[i/3],v=F.clamp(P[i],P[i+1],P[i+2],l||'xyz',l?m:.01);P[i]=v[0];P[i+1]=v[1];P[i+2]=v[2];}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
-      g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(G,1));g.userData.keep=true;return g;}};
+      g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(G,1));
+      if(cab1())g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.userData.keep=true;return g;}};
 }
 // a seat in its own frame (hip point at the origin, facing +z): cushion and backrest with raised bolsters, velour inserts, headrest on posts
 function cabSeat(g,x,y,z,w,pal,head,floor,rec=.26){const{ins,bol}=pal,h=w/2,b=h-.08,cb=Math.min(.13,y-floor-.01),T=(px,py,pz,a)=>[x+px,y+py*Math.cos(a)-pz*Math.sin(a),z+py*Math.sin(a)+pz*Math.cos(a)];
@@ -204,7 +222,7 @@ function cabReach(w,s){const ok=w=>{for(let a=-1.1;a<1.2;a+=.55)for(const[th,d]o
 const cabWheelAt=(o,w)=>{o.position.set(w.x,w.y,w.z);o.rotation.set(w.tilt,0,0);return o;};
 // the interior built from the cut's numbers, kept inside the shell by the field; the driver sits on the +x side at carentry's seat
 // (zB + .4); the door cards are in the car frame, placed on the doors' pivots
-function cabBuild(S,M,pal){
+function cabBuild(S,M,pal){const C1=cab1();if(C1)pal=C1.pal;
   const{y0,y1,yb,zF}=S.box,zB=Math.max(S.box.zB,S.box.zBt),F=S.field,zr=M.axles[1],N=cabNums(S,M),xs=N.seat.x,fl=N.floor,yc=N.seat.y,zh=zB+.32;
   const g=cabGeo(),yR=F.yt(0,zB)||y1+.05,{wb,wt}=S.box;
   // floor and footwells (carpet), kick panels and rear side trim below the belt (not in the front doors' openings)
@@ -217,37 +235,53 @@ function cabBuild(S,M,pal){
   // headliner: from over the rear seat to the windscreen's top (behind the A-pillar, and where the roof turns down: the Sprinter's
   // reached down inside its windscreen), following the roof
   const zq=Math.max(zr-.05,Math.min(zr+.3,zh-1.05));g.cl='xy';g.box(-wt,wt,yR-.02,yR,zq-.15,Math.min(S.box.zT,F.under(0,yR-.08,1))-.03,pal.top,[12,1,10]);
-  // dash: top at the belt from the knees to the windscreen, binnacle over two gauges, centre stack with a radio, glovebox
-  const zd=zF-.12,yd=yb+.03;g.cl='xyz';g.box(-wb,wb,yb-.2,yd,zd,zF+.7,pal.pla,[12,2,4]);g.box(-wb,wb,yd,yd+.012,zd+.12,zF+.7,0x26272a,[12,1,3]);g.cl='';
-  g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);
-  g.box(xs-.19,xs+.19,yd,yd+.07,zd-.02,zd+.22,0x252629,[2,1,2]);g.box(xs-.17,xs+.17,yb-.1,yd,zd-.005,zd+.01,0x1c1d20);
-  for(const dx of[-.085,.085])g.add(new THREE.CylinderGeometry(.052,.052,.006,16),[xs+dx,yb-.035,zd-.008],[Math.PI/2,0,0],0x101113,.9);
-  g.box(-.15,.15,fl+.15,yb-.03,zd+.02,zd+.25,pal.pla,[1,2,1]);g.box(-.09,.09,yb-.12,yb-.08,zd+.012,zd+.02,0x121314,[1,1,1],.6);
-  g.box(-.09,.09,yb-.2,yb-.16,zd+.012,zd+.02,0x6f7378);g.box(-xs-.16,-xs+.16,yb-.17,yb-.05,zd-.012,zd,pal.card);
-  // steering wheel: rim, hub, three spokes in the wheel's frame (a mesh of its own, doorStep turns it), the column into the dash;
-  // 26 degrees off upright, the top toward the windscreen
-  const w=cabGeo(),at=(q,geo,x,y,z,rx,rz,c)=>q.add(geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)).setPosition(x,y,z)),[0,0,0],null,c);
-  at(w,new THREE.TorusGeometry(.19,.017,6,24),0,0,0,0,0,0x1b1c1e);at(w,new THREE.CylinderGeometry(.06,.065,.05,12),0,0,-.02,Math.PI/2,0,0x232427);
-  for(const a of[0,Math.PI,-Math.PI/2])at(w,new THREE.BoxGeometry(.15,.032,.016),Math.cos(a)*.11,Math.sin(a)*.11,-.01,0,a,0x1b1c1e);
-  const H=N.wheel;g.add(new THREE.CylinderGeometry(.03,.035,.3,8).applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI/2).setPosition(0,0,.16)),[H.x,H.y,H.z],[H.tilt,0,0],0x1b1c1e);
-  // gear lever and handbrake on the tunnel
-  const zg=zh+.62;g.add(new THREE.CylinderGeometry(.011,.013,.2,6),[0,fl+.27,zg],[-.15,0,0],0x1b1c1e);g.add(new THREE.SphereGeometry(.03,8,6),[0,fl+.37,zg-.015],null,0x232427);
-  g.box(-.06,.06,fl+.17,fl+.2,zg-.07,zg+.07,0x1b1c1e);g.box(-.025,.025,fl+.17,fl+.22,zh-.05,zh+.2,0x2a2b2e,[1,1,1],0,[.12,0,0]);
-  // seats: two fronts, a rear bench (over the rear axle at the latest), headrests; a parcel shelf behind it
-  for(const x of[xs,-xs])cabSeat(g,x,yc,N.seat.z-.14,.5,pal,[0],fl);
-  const wq=Math.min(1.4,2*((F.hx(zq+.2,yc)||.8)-.1));
-  cabSeat(g,0,Math.min(y0+.22,yb-.35),zq,wq,pal,[-wq/2+.27,wq/2-.27],fl,.3);
+  const zd=zF-.12;let w;
+  // the shared cabin: the dash placed by the wheel's hub (as in the model), x stretched so its binnacle is over the wheel and its
+  // ends at the belt's width; the wheel in its own frame at radius r; the driver's seat with its hip point on the seat number and
+  // its mirror opposite; the bench at zq, stretched across only; a plinth where a seat's base stops above the floor
+  if(C1){g.cl='';const W=N.wheel,xm=v=>{const a=Math.abs(v);return Math.sign(v)*(a<=1?a*W.x:W.x+(a-1)*(wb-W.x));};
+    g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);g.part(C1.dash,(x,y,z)=>[xm(x),W.y+y,W.z+z],undefined,(u,v)=>u<.12&&v>.74?.9:0);
+    w=cabGeo();w.part(C1.wheel,(x,y,z)=>[x*W.r,y*W.r,z*W.r]);
+    for(const s of[1,-1]){g.part(C1.seat,(x,y,z)=>[s*(xs+x),yc+y,N.seat.z+z],(x,y,z)=>[s*x,y,z]);if(yc-.35>fl+.03)g.box(s*xs-.2,s*xs+.2,fl,yc-.33,N.seat.z-.3,N.seat.z+.2,pal.pla);}
+    let b0=9,b1=-9;for(let i=0;i<C1.bench.P.length;i+=3){b0=Math.min(b0,C1.bench.P[i]);b1=Math.max(b1,C1.bench.P[i]);}
+    const wq=Math.min(1.4,2*((F.hx(zq+.2,yc)||.8)-.1)),yq=Math.min(y0+.22,yb-.35),k=wq/(b1-b0);
+    g.part(C1.bench,(x,y,z)=>[x*k,yq+y,zq+z]);if(yq-.34>fl+.03)g.box(-wq/2,wq/2,fl,yq-.32,zq-.1,zq+.35,pal.pla);
+  }else{
+    // dash: top at the belt from the knees to the windscreen, binnacle over two gauges, centre stack with a radio, glovebox
+    const yd=yb+.03;g.cl='xyz';g.box(-wb,wb,yb-.2,yd,zd,zF+.7,pal.pla,[12,2,4]);g.box(-wb,wb,yd,yd+.012,zd+.12,zF+.7,0x26272a,[12,1,3]);g.cl='';
+    g.box(-.12,.12,fl,fl+.17,zr+.4,zF+.3,pal.car,[1,1,6]);
+    g.box(xs-.19,xs+.19,yd,yd+.07,zd-.02,zd+.22,0x252629,[2,1,2]);g.box(xs-.17,xs+.17,yb-.1,yd,zd-.005,zd+.01,0x1c1d20);
+    for(const dx of[-.085,.085])g.add(new THREE.CylinderGeometry(.052,.052,.006,16),[xs+dx,yb-.035,zd-.008],[Math.PI/2,0,0],0x101113,.9);
+    g.box(-.15,.15,fl+.15,yb-.03,zd+.02,zd+.25,pal.pla,[1,2,1]);g.box(-.09,.09,yb-.12,yb-.08,zd+.012,zd+.02,0x121314,[1,1,1],.6);
+    g.box(-.09,.09,yb-.2,yb-.16,zd+.012,zd+.02,0x6f7378);g.box(-xs-.16,-xs+.16,yb-.17,yb-.05,zd-.012,zd,pal.card);
+    // steering wheel: rim, hub, three spokes in the wheel's frame (a mesh of its own, doorStep turns it), the column into the dash;
+    // 26 degrees off upright, the top toward the windscreen
+    w=cabGeo();const at=(q,geo,x,y,z,rx,rz,c)=>q.add(geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)).setPosition(x,y,z)),[0,0,0],null,c);
+    at(w,new THREE.TorusGeometry(.19,.017,6,24),0,0,0,0,0,0x1b1c1e);at(w,new THREE.CylinderGeometry(.06,.065,.05,12),0,0,-.02,Math.PI/2,0,0x232427);
+    for(const a of[0,Math.PI,-Math.PI/2])at(w,new THREE.BoxGeometry(.15,.032,.016),Math.cos(a)*.11,Math.sin(a)*.11,-.01,0,a,0x1b1c1e);
+    const H=N.wheel;g.add(new THREE.CylinderGeometry(.03,.035,.3,8).applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI/2).setPosition(0,0,.16)),[H.x,H.y,H.z],[H.tilt,0,0],0x1b1c1e);
+    // gear lever and handbrake on the tunnel
+    const zg=zh+.62;g.add(new THREE.CylinderGeometry(.011,.013,.2,6),[0,fl+.27,zg],[-.15,0,0],0x1b1c1e);g.add(new THREE.SphereGeometry(.03,8,6),[0,fl+.37,zg-.015],null,0x232427);
+    g.box(-.06,.06,fl+.17,fl+.2,zg-.07,zg+.07,0x1b1c1e);g.box(-.025,.025,fl+.17,fl+.22,zh-.05,zh+.2,0x2a2b2e,[1,1,1],0,[.12,0,0]);
+    // seats: two fronts, a rear bench (over the rear axle at the latest), headrests; a parcel shelf behind it
+    for(const x of[xs,-xs])cabSeat(g,x,yc,N.seat.z-.14,.5,pal,[0],fl);
+    const wq=Math.min(1.4,2*((F.hx(zq+.2,yc)||.8)-.1));
+    cabSeat(g,0,Math.min(y0+.22,yb-.35),zq,wq,pal,[-wq/2+.27,wq/2-.27],fl,.3);
+  }
   g.cl='xz';g.box(-wb,wb,yb+.01,yb+.03,zq-.6,zq-.28,pal.pla,[10,1,4]);
   return{cabin:g.done(F),wheel:w.done(null),zd,zq,num:N};
 }
 // door cards: the door's skin below the belt, 1.5 cm in, reversed; armrest, pull handle, map pocket, handle, belt strip, no further
 // out than the card itself (the shell's field is narrower at the belt and by the windscreen, wider at the mirror)
-function cabCards(S,pal){const{yb,zF,y0}=S.box,zB=Math.max(S.box.zB,S.box.zBt),fl=y0-.02;
+function cabCards(S,pal){const{yb,zF,y0}=S.box,zB=Math.max(S.box.zB,S.box.zBt),fl=y0-.02,C1=cab1(),z0=Math.min(S.box.zB,S.box.zBt);if(C1)pal=C1.pal;
   const cards={};for(const s of[1,-1]){const c=cabGeo(),D=S.door[s],e=S.edgeAt[s],P=S.P,col=new THREE.Color(pal.card);
     for(let t=0;t<e;t+=3){const q=k=>D[t+k]*3,u=[0,1,2].map(c=>P[q(1)+c]-P[q(0)+c]),v=[0,1,2].map(c=>P[q(2)+c]-P[q(0)+c]),nx=u[1]*v[2]-u[2]*v[1];
       // only skin facing out (a door's rear edge face, copied in, showed beside the E34's recessed rear door)
       if(nx*s<.3*Math.hypot(nx,u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]))continue;const A={P:[],N:[],U:null,C:[]};for(const k of[0,2,1]){const v=D[t+k];A.P.push(P[v*3]-s*.015,P[v*3+1],P[v*3+2]);A.N.push(-S.N[v*3],-S.N[v*3+1],-S.N[v*3+2]);A.C.push(col.r,col.g,col.b);}
-      const[poly]=doorClip(A,[0,1,2],[[0,1,0,-yb],[-s,0,0,.3]]);for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){c.P.push(A.P[q*3],A.P[q*3+1],A.P[q*3+2]);c.N.push(A.N[q*3],A.N[q*3+1],A.N[q*3+2]);c.C.push(A.C[q*3],A.C[q*3+1],A.C[q*3+2]);c.G.push(0);c.L.push('');}}
+      const[poly]=doorClip(A,[0,1,2],[[0,1,0,-yb],[-s,0,0,.3]]);for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){c.P.push(A.P[q*3],A.P[q*3+1],A.P[q*3+2]);c.N.push(A.N[q*3],A.N[q*3+1],A.N[q*3+2]);c.C.push(A.C[q*3],A.C[q*3+1],A.C[q*3+2]);c.G.push(0);c.L.push('');
+        // the shared cabin's front door card stretched over the plate: front edge to back, door bottom to belt
+        if(C1){const U=C1.UC;c.U.push(U[0]+(zF-A.P[q*3+2])/(zF-z0)*(U[1]-U[0]),U[2]+(A.P[q*3+1]-y0)/(yb-y0)*(U[3]-U[2]));}}}
+    if(C1){cards[s]=c.done(null);continue;}
     const F=cabField(c.P,c.P.map((v,i)=>i).slice(0,c.P.length/3),1),zm=(zF+zB)/2,xi=z=>s*((F.hx(z,yb-.2)||S.box.wb)-.015);c.cl='x';
     c.box(xi(zm)-s*.07,xi(zm),yb-.24,yb-.18,zm-.28,zm+.12,pal.bol,[1,1,8]);c.box(xi(zF-.22)-s*.05,xi(zF-.22),yb-.12,yb-.06,zF-.3,zF-.18,0x9a9ea3,[1,1,3]);
     c.box(xi(zm)-s*.045,xi(zm),fl+.12,fl+.24,zm-.3,zm+.25,pal.pla,[1,3,11]);c.box(xi(zm)-s*.015,xi(zm)+s*.005,yb-.03,yb+.005,zB+.05,zF-.05,0x1b1c1e,[1,1,Math.ceil((zF-zB)/.05)]);

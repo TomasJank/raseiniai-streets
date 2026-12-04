@@ -14,7 +14,9 @@ for k in list(cfg['mix']) + ([cfg['bus']] if cfg.get('bus') else []) + list(cfg.
 # the Audi 80 runs on the Toyota Corolla's (#84) wheels
 wheels = any(fleet[k].get('wheelFrom') == 'corolla_e100' for k in cfg['mix'])
 line = ('Cars from Sketchfab, CC BY 4.0: ' + '; '.join(', '.join(v) + ' by ' + a for a, v in by.items())
-        + ('; Toyota Corolla wheels by ImperialBlue3D' if wheels else '') + ' (modified)')
+        + ('; Toyota Corolla wheels by ImperialBlue3D' if wheels else '')
+        # the shared cabin (cabin.py)
+        + ('; car interior from Mercedes 300 CD W123 + Interior by valtiel' if os.path.exists(os.path.join(d, 'cabin.bin')) else '') + ' (modified)')
 print(line)
 if '--write' in sys.argv:
     cfg['credit'] = line

@@ -54,5 +54,9 @@ rep('// ---------- boot ----------', js + '\n// ---------- boot ----------')
 rep('</body>', blocks + '</body>')
 a = 'GRPK © Lietuvos Respublikos aplinkos ministerija (CC BY 4.0)</div>'
 rep(a, a[:-6] + ' · ' + cfg['credit'] + '</div>')
+# the shared cabin (doors.js cab1; research/assets/vehicles/cars4/cabin.py)
+if os.path.exists(os.path.join(d, 'cars4', 'cabin.bin')):
+    for tag, f in (('asset_cars4_cabin', 'cabin.bin'), ('asset_cars4_cabin_tex', 'cabin.jpg')):
+        rep('</body>', '<script type="application/octet-stream" id="%s">%s</script>\n</body>' % (tag, base64.b64encode(open(os.path.join(d, 'cars4', f), 'rb').read()).decode()))
 open(path, 'w', encoding='utf-8').write(h)
 print('cars4 ok: %d models, %d B data, %d B js' % (len(keys), len(blocks), len(js)))
