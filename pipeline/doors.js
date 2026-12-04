@@ -29,8 +29,9 @@ const CAB_PAL=[{ins:0x84868c,bol:0x56585e,pla:0x404246,car:0x333437,top:0xb8b5ad
 // (the E34's driver's-side lower panels face inwards and the cabin showed through them)
 const CAB_MASKGLASS={audi80:1,primera:1},CAB_GLASSL={ibiza2:[0,.45],primera:[0,.45],audi80:[0,.42]},CAB_NOGLASS={e34:1};
 const DOORS={cache:new WeakMap(),cars:new Set(),ms:{},wheelTurn:1.3,
-  cabin:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),none:new THREE.MeshBasicMaterial({visible:false})};
-DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=true;
+  cabin:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),none:new THREE.MeshBasicMaterial({visible:false}),
+  back:new THREE.MeshLambertMaterial({color:0x34363a,side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})};
+DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=DOORS.back.userData.keep=DOORS.back.userData.cab=true;
 // the cabin is in the shell's shade: the sun counts .55, sky light in full but mostly grey (not the sky's blue); at night with the
 // engine on, the dash glows (gauges, radio) and lights the front of the cabin faintly (at .6 a pale headliner by the windscreen glared)
 {const U=DOORS.cu={uDash:{value:0},uZd:{value:0}};DOORS.cabin.customProgramCacheKey=()=>'cabin';
@@ -350,6 +351,9 @@ function doorsFit(c){
     const card=new THREE.Mesh(K.cards[s],DOORS.cabin);card.visible=false;card.onBeforeRender=D.cabin.onBeforeRender;
     p.position.set(hx,0,hz);d.position.set(-hx,0,-hz);card.position.copy(d.position);d.castShadow=b.castShadow;d.receiveShadow=b.receiveShadow;
     if(D.glass)d.add(...glassOf(d.geometry));p.add(d,card);b.add(p);D[s]={p,d,card,a:0,w:0,to:0,tw:null,sw:false,by:null};}
+  // the shell is one-sided: its inside (doors too) in a dark trim grey, else an open door and the cabin showed the street
+  // through frames, glass and roof (offset back: some downloads carry an inward twin of the glass)
+  D.back=[b,D[1].d,D[-1].d].map(o=>{const m=new THREE.Mesh(o.geometry,DOORS.back);m.visible=false;o.add(m);return m;});
   D.hx=S.hinge[1][0];D.L=S.box.zF-Math.min(S.box.zB,S.box.zBt);DOORS.cars.add(c);return b.userData.doors=D;
 }
 // see-through glass: variant A of a body material draws without the glass and, above the belt round the cabin, the paint's inner side
@@ -434,6 +438,8 @@ function doorStep(c,dt){
   // c.steer is already eased (the front wheels take it as it is)
   D.wa=player.mode==='car'&&player.car===c&&!D.wheel.fixed?-clamp(c.steer,-1,1)*DOORS.wheelTurn:0;D.wheel.m.rotation.z=D.wa;
   D.cabin.visible=D[1].card.visible=D[-1].card.visible=open||D.near;
+  // and the shell's inside while the cabin shows, and in the player's car off phones (the camera can end up in it)
+  const bv=open||D.near||!PHONE&&player.mode==='car'&&player.car===c;for(const m of D.back)m.visible=bv;
 }
 {const ut=updateTraffic;updateTraffic=function(dt){ut(dt);if(!(dt>0))return;for(const c of DOORS.cars){if(!world.cars.includes(c)){DOORS.cars.delete(c);continue;}doorStep(c,dt);}};}
 // carentry's sequences: the car is cut when the walk to it starts (ceGeom) and the door spots come from the cut

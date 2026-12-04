@@ -92,7 +92,7 @@ await check('sameMaterialDentsShadows',()=>{const T=__t,c=T.spawn('w124'),D=T.do
     dented:+dented.toFixed(2),same1,same2,shared,untouched,livery,shadow:D[1].d.castShadow};T.drop(oth);T.drop(c);T.drop(P);T.home();return r;});
 
 await check('fixCarKeepsDoors',()=>{const T=__t,c=T.spawn('e90'),D=T.doorsFit(c),n=D[1].d.geometry.index.count;T.dent(c,1,0,.1);T.fixCar(c);
-  const E=T.D(c),b=c.g.userData.body.children[0];const r={ok:!!E&&E!==D&&E[1].d.geometry.index.count===n&&b.children.length===3+(E.glass?2:0),n};
+  const E=T.D(c),b=c.g.userData.body.children[0];const r={ok:!!E&&E!==D&&E[1].d.geometry.index.count===n&&b.children.length===4+(E.glass?2:0),n};
   T.drop(c);T.home();return r;});
 
 // bail-out at 15 m/s: the door flies open, the air swings it back while fast, it hangs open as the car slows and shuts when it stops
