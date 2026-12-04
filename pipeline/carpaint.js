@@ -51,7 +51,10 @@ ${inst?'':'#ifdef USE_INSTANCING\n  y=.35;\n#endif\n'}  cpK=${mask?'smoothstep(.
   ${inst?'':`float e=step(uCpLen-.75,abs(vCpP.z))*step(.25,abs(vCpP.x))*step(.25,y)*step(y,1.1)*o;
   totalEmissiveRadiance+=e*smoothstep(.2,.5,uCpNight)*(step(vCpP.z,0.)*smoothstep(.2,.4,a.r-max(a.g,a.b))*a*1.2+step(0.,vCpP.z)*smoothstep(.55,.75,l)*(1.-smoothstep(.08,.16,s))*vec3(.6,.57,.5));`}}`)
       .replace('#include <envmap_fragment>',`if(vMapUv.x<1.5){float c=saturate(dot(normal,geometryViewDir)),f=pow(1.-c,5.),g=pow(1.-c,3.);
-  vec3 e=cpEnv(inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix));
+  vec3 rw=inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix),e=cpEnv(rw);
+  // glass: two soft light streaks across the reflection, fixed to the reflected direction so they slide over the glass as the
+  // car or the camera moves (a uniform sky read as a flat pane)
+  e+=cpG*vec3(.85,.9,1.)*(.35*pow(max(0.,1.-abs(fract(rw.y*1.7+rw.x*.55+rw.z*.35)-.5)*7.),3.)+.15*pow(max(0.,1.-abs(fract(rw.y*3.1-rw.x*.4+.3)-.5)*9.),3.));
   float F=(cpK*(.08+.75*g)+cpG*(.14+.8*g)+cpM*(.35+.45*f)+max(0.,1.-cpK-cpG-cpM-cpR)*(.02+.3*f)+cpR*.03*f)*(1.-.85*cpD)*(1.+.25*uCpWet);
   outgoingLight=outgoingLight*(1.-.45*F)+e*F*mix(vec3(1.),sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*2.,cpM)+reflectedLight.directSpecular;}
 #include <envmap_fragment>`);
