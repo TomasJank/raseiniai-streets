@@ -80,6 +80,9 @@ vec4 t2=texture2D(uG2T,vU2);if(t2.a*(1.+.3*max(0.,log2(max(length(dFdx(vU2)),len
 // far round it, so a lawn stays covered and no wider tuft reaches over a path or a wall. Levels 0-1 draw as before
 {const u=updateGrass;updateGrass=function(dt){u.apply(this,arguments);const m=G2.mesh;if(!m)return;const lo=PERF.level>=2,g=m.geometry;
   if(g.attributes.aI!==G2.aI[+lo])g.setAttribute('aI',G2.aI[+lo]);m.material=G2.m[+lo];g.instanceCount=lo?Math.round(G2.n*G2.lo[0]):G2.n;G2.w.value=lo?G2.lo[1]:1;};}
+// GTAO's normal pass draws with one override material, without the tufts' vertex shader: all their cards stood stacked at the
+// world origin (Vilniaus g. at Bažnyčios g.) in its depth, and the AO drew them there as a flat black shape
+{const f=perfAOVis;perfAOVis=function(){f.call(this);const m=G2.mesh;if(m&&m.visible){m.visible=false;this._visibilityCache.push(m);}};}
 // grassMap hides every InstancedMesh (a tree's crown would clear the grass under it), so tufts stood through grave slabs, bales,
 // doghouses and yard props. The ones standing on the ground (sampled instances' bases within 60 cm of GY) and under 3 m tall are
 // drawn in after it as non-grass, whatever layer perf2's cull left them on. InstancedMesh2 (parked cars) draws through its own
