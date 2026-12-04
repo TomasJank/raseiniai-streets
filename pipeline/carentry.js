@@ -1,11 +1,13 @@
 // ---------- carentry: walk round to a front door, open it, sit in, swing the legs in; get out the same way; brake and get out; bail out at speed; walking springs and lean; gear-change torque cut ----------
 // Only E/F through press (keys, the phone button) runs the sequences: enterExit() called directly (missions, tests) stays instant.
-// ph: walk (round the car to the door), in (reach for the handle, step into the opening, sit, swing the legs in, across from the
-// passenger seat), stop (braking in the car), out (the same backwards), bail (rolling on the road)
-const CE={ph:null,c:null,t:0,side:1,v:0,vv:0,w:0,wv:0,roll:0,coast:null,one:null,oneT:.4,k:null,fig:null,arm:0,dc:null,ds:1,dopen:false,dhold:false};
-// in: reach (longer when he starts away from the door), step (turning through facing the rear, away from the open door), sit (the
-// only sit clip sits backwards, so he sits facing out), swing the legs in; X: across to the wheel; out: swing, stand, step
-const CE_IN=[.2,.26,.38,.18],CE_X=.28,CE_OUT=[.18,.36,.24];
+// ph: walk (round the car to the door), in (pull the door open, step into the opening, sit, swing the legs in, across from the
+// passenger seat), stop (braking in the car), out (the same backwards, then push the door shut), bail (rolling on the road)
+const CE={ph:null,c:null,t:0,side:1,v:0,vv:0,w:0,wv:0,roll:0,coast:null,one:null,oneT:.4,k:null,fig:null,arm:0,dc:null,ds:1,dopen:false,dh:null};
+// in: reach (longer when he starts away from the door), pull the door to CE_PULL with his hand on its rear edge and let it swing on,
+// step into the opening, sit (the only sit clip sits backwards, so he sits facing out), swing the legs in; X: across to the wheel;
+// out: swing, stand, step out round the door's edge, push it from open to CE_PUSH and let it swing shut. With no room beside the
+// door (a car, a wall) the door opens and shuts by itself and he steps straight in and out
+const CE_IN=[.3,.3,.3,.78,.28],CE_X=.35,CE_OUT=[.22,.6,.5,.22],CE_PULL=.3,CE_PUSH=1;
 // sitting down and standing up he faces this far past straight out, towards the rear: the clips lean the head out over the knees,
 // which put it through the open door's window frame
 const CE_BACK=.3;
@@ -23,15 +25,24 @@ function ceGeom(c){const M=c.g.userData.car2&&c.g.userData.car2.M,w=M?M.dims[1]:
 // seat, floor, footZ and wheel in the car frame (doors.js cabNums): its numbers when it gives them, else its built cabin's
 function ceSeat(c,G){const D=c.g.userData.body.children[0].userData.doors,xs=clamp(.2*G.w,.36,.5),zh=G.zB+.32,fl=G.floor??(D?D.box.y0:G.yb-.6)-.02;
   return{seat:G.seat||{x:xs,y:Math.min(fl+.26,G.yb-.33),z:zh+.14},floor:fl,footZ:G.footZ??G.zF+.37,wheel:G.wheel||{x:xs,y:G.yb-.04,z:zh+.5,tilt:.45,r:.19}};}
-// Q: where he stands to open the door, behind its rear edge and clear of its swing; H: the handle; O: in the opening; S: the seat
-// on that side; D: the driver's seat; E: where he steps out to, behind the open door 35 cm past the reach of its edge: still in its
-// swing as doors.js counts it (it holds the door open for him up to 2 s), clear of it when it shuts
+// Q: where he walks to, behind the door's rear edge and clear of its swing (hq: facing T from there); T, ty: where his hand goes on
+// the shut door, on its skin 6 cm ahead of the rear edge, 30 cm over the belt or 10 cm under the frame's top; O: in the opening; S: the seat on that side; D: the
+// driver's seat; E: where he steps out to with no room to shut the door, behind the open door 35 cm past the reach of its edge.
+// With a cut door (doors.js) and room beside it, P: where he pulls it from, U: where he pushes it shut from, both 14 cm beyond the reach
+// of its edge facing the hinge, C: the way round its edge, 60 cm past it
 function ceSpots(c,s){const G=ceGeom(c),Z=ceSeat(c,G),zs=Z.seat.z,st=Z.seat.x,ex=Math.max(1.42,G.hx+.55);
   // O no further forward than halfway between the B-pillar and the open door 60 cm out (his chest and the arm on the door's side)
-  return{s,G,Z,Q:[s*Math.max(1.35,G.hx+.5),G.zB-.3],H:[s*G.hx,G.zB+.12],O:[s*(G.hx+.22),Math.min(zs,(G.zB+G.zF-.3)/2)],S:[s*st,zs],D:[st,zs],
-    E:[s*ex,G.zF-Math.sqrt(Math.max(0,(G.zF-G.zB+.35)**2-(ex-G.hx)**2))],lift:clamp(G.H*.32-.45,0,.45)};}
-function ceBlocked(c,s){const[x,z]=ceAt(c,...ceSpots(c,s).Q);
-  return!!(world.inBuilding(x,z)||world.inBuilding(...ceAt(c,s*2.2,0))||[...world.cars,...parkedNear(x,z)].some(o=>{if(o===c)return false;const[a,b]=ceLoc(o,x,z);return Math.hypot(a,b-clamp(b,-1.35,1.35))<1.1;}));}
+  const D=c.g.userData.body.children[0].userData.doors,zw=G.zB+.06,ty=D?Math.min(D.box.y1-.1,G.yb+.3):G.yb+.15,T=[s*(((D&&D.S.field.hx(zw,ty,s))??G.hx)+.015),zw],
+    Q=[s*Math.max(1.35,G.hx+.5),G.zB-.3],K={s,G,Z,Q,T,ty,hq:Math.atan2(T[0]-Q[0],T[1]-Q[1]),O:[s*(G.hx+.22),Math.min(zs,(G.zB+G.zF-.3)/2)],S:[s*st,zs],D:[st,zs],
+    E:[s*ex,G.zF-Math.sqrt(Math.max(0,(G.zF-G.zB+.35)**2-(ex-G.hx)**2))],lift:clamp(G.H*.32-.45,0,.45)};
+  if(D){const at=(n,u,a)=>({p:ceRot(K,[s*(G.hx+n),G.zF-D.L-u],a),h:-s*a});Object.assign(K,{P:at(-.03,.14,CE_PULL/2),U:at(0,.14,DOOR_OPEN),C:at(-.35,.6,DOOR_OPEN).p});}
+  return K;}
+function ceHit(c,p){const[x,z]=ceAt(c,...p);
+  return!!(world.inBuilding(x,z)||[...world.cars,...parkedNear(x,z)].some(o=>{if(o===c)return false;const[a,b]=ceLoc(o,x,z);return Math.hypot(a,b-clamp(b,-1.35,1.35))<1.1;}));}
+function ceBlocked(c,s){return ceHit(c,ceSpots(c,s).Q)||world.inBuilding(...ceAt(c,s*2.2,0));}
+// p (car frame) turned with side K.s's door opened a, about its hinge
+function ceRot(K,p,a){const s=K.s,x=s*p[0]-K.G.hx,z=p[1]-K.G.zF,c=Math.cos(a),n=Math.sin(a);return[s*(K.G.hx+x*c-z*n),K.G.zF+x*n+z*c];}
+function ceRoom(c,K){K.hand=!!K.P&&![K.P.p,K.U.p,K.C].some(p=>ceHit(c,p));return K;}
 // the walk to the door: straight, or round one or two of the car's corners, whichever is shortest and misses the body
 function ceRoute(c,K){const P=ceLoc(c,player.x,player.z),a=K.G.w/2+.2,b=K.G.L/2+.2,A=a+.4,B=b+.4,C=[[A,B],[A,-B],[-A,-B],[-A,B]];
   const hit=(p,q)=>{for(let i=1;i<24;i++){const u=i/24;if(Math.abs(p[0]+(q[0]-p[0])*u)<a&&Math.abs(p[1]+(q[1]-p[1])*u)<b)return true;}return false;};
@@ -62,13 +73,13 @@ function ceCeil(c,a,b,G){const wt=G.wt;
   return(at(i,j)*(1-u)+at(i+1,j)*u)*(1-v)+(at(i,j+1)*(1-u)+at(i+1,j+1)*u)*v;
 }
 function ceSit(c){
-  CE.ph=null;CE.fig=null;CE.dopen=false;if(CE.coast===c)CE.coast=null;
+  CE.ph=null;CE.fig=null;CE.dopen=false;CE.dh=null;if(CE.coast===c)CE.coast=null;
   player.x=c.x;player.z=c.z;player.h=c.h;enterExit();
 }
 function ceInStart(){const P=player,c=CE.c,K=CE.k,a=ceLoc(c,P.x,P.z),d=Math.hypot(a[0]-K.Q[0],a[1]-K.Q[1]),r=CE_IN[0]+(d>.35&&d<1.5?.3*d:0);
   // stuck far from the door (a hedge, a car parked tight): he is put at it
-  Object.assign(CE,{ph:'in',t:0,hold:0,r,a0:d<1.5?a:K.Q,h0:wrapA(P.h-c.h),cam:[P.x,P.z,P.h],oneT:CE_IN[2],fig:null,
-    tot:r+CE_IN[1]+CE_IN[2]+CE_IN[3]+(K.s<0?CE_X:0),dc:c,ds:K.s});ceStep(0);
+  Object.assign(CE,{ph:'in',t:0,hold:0,r,a0:d<1.5?a:K.Q,h0:wrapA(P.h-c.h),cam:[P.x,P.z,P.h],oneT:CE_IN[3],fig:null,
+    tot:r+(K.hand?CE_IN[1]:0)+CE_IN[2]+CE_IN[3]+CE_IN[4]+(K.s<0?CE_X:0),dc:c,ds:K.s});ceStep(0);
 }
 // the chain picks the car (takepark makes one from a parked car, a driver runs off) with its sounds held back; then back on foot.
 // He goes to the door on his side of the car (the passenger door, then across, when he stands on the right), the other one if his is blocked
@@ -78,7 +89,7 @@ function ceEnter(){
   const c=player.car;player.mode='foot';player.car=null;personMesh.visible=true;
   if(Math.abs(c.speed)>.5)CE.coast=c;
   let s=ceLoc(c,player.x,player.z)[0]>=0?1:-1;if(ceBlocked(c,s)&&!ceBlocked(c,-s))s=-s;
-  Object.assign(CE,{c,side:s,k:ceSpots(c,s),t:0,bt:0,best:1e9,dopen:false,dhold:false});CE.path=ceRoute(c,CE.k);
+  Object.assign(CE,{c,side:s,k:ceRoom(c,ceSpots(c,s)),t:0,bt:0,best:1e9,dopen:false,dh:null});CE.path=ceRoute(c,CE.k);
   const[qx,qz]=ceAt(c,...CE.k.Q);if(Math.hypot(qx-player.x,qz-player.z)<1.5&&CE.path.length<2)ceInStart();else CE.ph='walk';
 }
 // out by the driver's door, the passenger's if a building or a car is in the way; carsound's door sounds are left to the door itself
@@ -86,38 +97,51 @@ function ceOut(c){
   c.speed=0;const ok=CS.ok;CS.ok=false;try{enterExit();}finally{CS.ok=ok;}if(player.mode!=='foot')return;
   if(CS.ok&&snd)csShot('stop_p',snd.master,.5);
   const s=ceBlocked(c,1)&&!ceBlocked(c,-1)?-1:1;
-  Object.assign(CE,{ph:'out',c,side:s,k:ceSpots(c,s),t:0,hold:0,stood:0,oneT:CE_OUT[1],dc:c,ds:s,dopen:false,dhold:false,fig:null,tot:(s<0?CE_X:0)+CE_OUT[0]+CE_OUT[1]+CE_OUT[2]});
+  const K=ceRoom(c,ceSpots(c,s));
+  Object.assign(CE,{ph:'out',c,side:s,k:K,t:0,hold:0,stood:0,oneT:CE_OUT[1],dc:c,ds:s,dopen:false,dh:null,fig:null,tot:(s<0?CE_X:0)+CE_OUT[0]+CE_OUT[1]+CE_OUT[2]+(K.hand?CE_OUT[3]:0)});
   player.x=c.x;player.z=c.z;player.h=c.h;player.speed=0;ceStep(0);
 }
 // one frame of a sequence: the figure's place (car frame), facing (relative to the car), lift, gait, seated (2: already sitting); null at the end
-function ceInAt(t){const K=CE.k,s=K.s,r=CE.r,[,st,si,sw]=CE_IN,T1=r+st,T2=T1+si,T3=T2+sw,out=s*(Math.PI/2+CE_BACK),hh=Math.atan2(K.H[0]-K.Q[0],K.H[1]-K.Q[1]);
-  CE.dopen=t>.08&&t<CE.tot;CE.arm=t<r?ceE(t/r):t<T1?1-ceE((t-r)/st*1.6):0;
-  if(t<r)return{p:ceL(CE.a0,K.Q,ceE(t/r)),h:lerpAngle(CE.h0,hh,ceE(t/r*1.3)),g:r>.3?.4:0};
-  if(t<T1){const u=ceE((t-r)/st),v=1-u,cx=K.Q[0],cz=K.O[1];return{p:[v*v*K.Q[0]+2*u*v*cx+u*u*K.O[0],v*v*K.Q[1]+2*u*v*cz+u*u*K.O[1]],h:hh+(out-s*TAU-hh)*ceE((t-r)/st*1.5),g:.45};}
-  if(t<T2){const u=ceE((t-T1)/si);return{p:ceL(K.O,K.S,u),h:out,sit:1,lift:K.lift*u,tuck:u};}
+// (turning his back to the seat the short way, through facing the open door)
+function ceInAt(t){const K=CE.k,s=K.s,r=CE.r,[,pl,st,si,sw]=CE_IN,T0=r+(K.hand?pl:0),T1=T0+st,T2=T1+si,T3=T2+sw,out=s*(Math.PI/2+CE_BACK),
+    P=K.hand?K.P:{p:K.Q,h:K.hq},turn=t=>P.h+wrapA(out-P.h)*ceE((t-T0)/(st+.4*si));
+  CE.dopen=(K.hand?t>=r:t>.08)&&t<CE.tot;CE.dh=K.hand&&t>=r&&t<T0?CE_PULL*ceE((t-r)/pl):null;CE.arm=K.hand?t<r?ceE(t/r):1-ceE((t-T0)/.15):0;
+  if(t<r)return{p:ceL(CE.a0,P.p,ceE(t/r)),h:lerpAngle(CE.h0,P.h,ceE(t/r*1.3)),g:r>.3?.4:0};
+  if(t<T0)return{p:P.p,h:P.h};
+  if(t<T1)return{p:ceL(P.p,K.O,ceE((t-T0)/st)),h:turn(t),g:.45};
+  if(t<T2){const u=ceE((t-T1)/si);return{p:ceL(K.O,K.S,u),h:turn(t),sit:1,lift:K.lift*u,tuck:u};}
   if(t<T3)return{p:K.S,h:lerpAngle(out,0,ceE((t-T2)/sw)),sit:1,lift:K.lift,tuck:1};
   if(t<CE.tot)return{p:ceL(K.S,K.D,ceE((t-T3)/CE_X)),h:0,sit:1,lift:K.lift,tuck:1};
   return null;}
-function ceOutAt(t){const K=CE.k,s=K.s,x=s<0?CE_X:0,[sw,sd,st]=CE_OUT,T1=x+sw,T2=T1+sd,out=s*(Math.PI/2+CE_BACK);
-  CE.dopen=t>=x;CE.arm=0;
+function ceOutAt(t){const K=CE.k,s=K.s,x=s<0?CE_X:0,[sw,sd,st,pu]=CE_OUT,T1=x+sw,T2=T1+sd,T3=T2+st,T4=T3+(K.hand?pu:0),out=s*(Math.PI/2+CE_BACK),
+    D=CE.c.g.userData.body.children[0].userData.doors,U=K.hand?K.U:{p:K.E,h:Math.atan2(K.E[0]-K.O[0],K.E[1]-K.O[1])};
+  CE.dopen=t>=x&&t<T3;CE.dh=K.hand&&t>=T3&&t<T4?DOOR_OPEN-(DOOR_OPEN-CE_PUSH)*ceE((t-T3)/pu):null;CE.arm=K.hand?t<T4?ceE((t-T3+.15)/.15):1-ceE((t-T4)/.15):0;
   if(t<x)return{p:ceL(K.D,K.S,ceE(t/x)),h:0,sit:2,lift:K.lift,tuck:1};
   if(t<T1)return{p:K.S,h:lerpAngle(0,out,ceE((t-x)/sw)),sit:2,lift:K.lift,tuck:1};
   if(t<T2){const u=ceE((t-T1)/sd);if(!CE.stood){CE.stood=1;CE.one='sit_out';}return{p:ceL(K.S,K.O,u),h:out,lift:K.lift*(1-u),tuck:1-u};}
-  if(t<CE.tot){const u=ceE((t-T2)/st);return{p:ceL(K.O,K.E,u),h:lerpAngle(out,Math.atan2(K.E[0]-K.O[0],K.E[1]-K.O[1]),Math.min(1,u*2)),g:.4};}
+  // (round the door's edge: turning out of facing the seat through facing the car's front)
+  if(t<T3){const u=ceE((t-T2)/st),v=1-u,C=K.hand?K.C:ceL(K.O,U.p,.5);
+    return{p:[v*v*K.O[0]+2*u*v*C[0]+u*u*U.p[0],v*v*K.O[1]+2*u*v*C[1]+u*u*U.p[1]],h:out+(U.h-out)*Math.min(1,u*(K.hand?1:2)),g:.4};}
+  // (pushing, then standing until the door has (nearly) shut, half a second at most)
+  if(t<T4||K.hand&&t<T4+.5&&D&&D[s].a>.12)return{p:U.p,h:U.h};
   return null;}
 // the figure follows the sequence; player.x/z/h (what the camera follows) glide from where he was to the car (in) or the car to
 // where he ends (out), so the camera swings round once and smoothly instead of with every turn of the body
 function ceStep(dt){
   const P=player,c=CE.c,inn=CE.ph==='in',Dd=c.g.userData.body.children[0].userData.doors;
-  // he steps into the opening, or swings his legs out, only once the door is 85% open
-  const t0=inn?CE.r:CE.k.s<0?CE_X:0,w=Dd&&CE.t>=t0&&CE.t<t0+.05&&(CE.hold+=dt)<.5&&Dd[CE.k.s].a<.85*DOOR_OPEN,T=CE.t+=w?0:dt,f=inn?ceInAt(T):ceOutAt(T);
-  if(!f){if(inn)return ceSit(c);const F=CE.fig;CE.ph=null;CE.fig=null;CE.dopen=false;CE.dhold=true;
+  // he steps into the opening once the door is 85% open (opening by itself), or swings his legs out once it is half open
+  const t0=inn?CE.k.hand?-1:CE.r:CE.k.s<0?CE_X:0,w=Dd&&CE.t>=t0&&CE.t<t0+.05&&(CE.hold+=dt)<.5&&Dd[CE.k.s].a<(inn?.85:.5)*DOOR_OPEN,T=CE.t+=w?0:dt,f=inn?ceInAt(T):ceOutAt(T);
+  if(!f){if(inn)return ceSit(c);const F=CE.fig;CE.ph=null;CE.fig=null;CE.dopen=false;CE.dh=null;
     // (standing, with the gait he stepped out with dying away: walk0_)
     if(F){P.x=F.x;P.z=F.z;P.h=F.h;P.walk=F.ph;}P.speed=0;P.gait=CE.gt=F?F.g:0;return;}
-  const[x,z]=ceAt(c,...f.p),h=c.h+f.h,F=CE.fig,u=ceE(T/CE.tot),v=F&&dt>0?Math.hypot(x-F.x,z-F.z)/dt:0;
-  // the gait as on foot for the speed he moves at: no stride frozen as he slows to a stop, none walking in place
-  CE.fig={x,z,h,a:f.h,p:f.p,lift:f.lift||0,g:Math.min(f.g||0,F?.5*v/3.3:P.gait||0),sit:f.sit||0,tuck:f.tuck||0,ph:F?F.ph+Math.hypot(x-F.x,z-F.z)*2.2:P.walk};
-  const[ex,ez]=inn?[c.x,c.z]:ceAt(c,...CE.k.E),K=CE.k,eh=inn?c.h:c.h+Math.atan2(K.E[0]-K.O[0],K.E[1]-K.O[1]),[sx,sz,sh]=inn?CE.cam:[c.x,c.z,c.h];
+  // with no room for his hand on the door, kept 30 cm clear of an open door's panel (doors.js doorOut)
+  let[x,z]=ceAt(c,...f.p);if(!f.sit&&!CE.k.hand&&typeof doorOut==='function')[x,z]=doorOut(x,z,.3);
+  const h=c.h+f.h,F=CE.fig,u=ceE(T/CE.tot),v=F&&dt>0?Math.hypot(x-F.x,z-F.z)/dt:0;
+  // the gait as on foot for the speed he moves at: no stride frozen as he slows to a stop, none walking in place; the stride runs
+  // backwards when he steps back
+  CE.fig={x,z,h,a:f.h,p:f.p,lift:f.lift||0,g:Math.min(f.g||0,F?.5*v/3.3:P.gait||0),sit:f.sit||0,tuck:f.tuck||0,ph:F?F.ph+Math.hypot(x-F.x,z-F.z)*2.2*((x-F.x)*Math.sin(h)+(z-F.z)*Math.cos(h)<0?-1:1):P.walk};
+  const K=CE.k,[ex,ez]=inn?[c.x,c.z]:ceAt(c,...K.hand?K.U.p:K.E),eh=inn?c.h:c.h+(K.hand?K.U.h:Math.atan2(K.E[0]-K.O[0],K.E[1]-K.O[1])),
+    [sx,sz,sh]=inn?CE.cam:[c.x,c.z,c.h];
   P.x=sx+(ex-sx)*u;P.z=sz+(ez-sz)*u;P.h=lerpAngle(sh,eh,u);
   // (the walk's bob and lean die away)
   CE.bob=(CE.bob||0)*Math.exp(-10*dt);
@@ -180,7 +204,7 @@ function ceCollide(){
 {const w0=walk0_;
   walk0_=function(dt){
     const P=player,r0=CE.roll;CE.roll=0;
-    if(CE.ph==='stop'||CE.ph&&CE.ph!=='bail'&&(P.mode!=='foot'||!world.cars.includes(CE.c)||fight.pDown>0||fight.pStag>0)){CE.ph=null;CE.fig=null;CE.dopen=false;}
+    if(CE.ph==='stop'||CE.ph&&CE.ph!=='bail'&&(P.mode!=='foot'||!world.cars.includes(CE.c)||fight.pDown>0||fight.pStag>0)){CE.ph=null;CE.fig=null;CE.dopen=false;CE.dh=null;}
     if(CE.ph==='bail'){
       if(fight.pDown>0){w0(dt);const k=Math.exp(-2.5*dt);if(!nudge(P,CE.vx*dt,CE.vz*dt))CE.vx=CE.vz=0;CE.vx*=k;CE.vz*=k;ceCollide();return;}
       P.hp=CE.hp;fight.hurtT=pedClock;CE.ph=null;}
@@ -246,8 +270,8 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
 // the far instanced figure: he gets it as he is posed
 {const p0=posePlayer;posePlayer=function(){if(CHAR.ready&&pedMesh[1].visible)CHAR.use[PLAYER_I]=1;
   CE.drv=null;const f=ceFig();if(!f)return p0();poseAt(PLAYER_I,PLAYER_LOOK,f.x,f.z,f.h,0,f.lift,f.ph,f.g,false,0,null);};}
-// lean about the feet; seated: hips on the cushion, feet on the footwell floor, hands round the wheel's rim; the near hand reaches
-// for the door handle. The MakeHuman body when it has the player, else the mannequin itself
+// lean about the feet; seated: hips on the cushion, feet on the footwell floor, hands round the wheel's rim; the near hand on the
+// door's rear edge. The MakeHuman body when it has the player, else the mannequin itself
 {const t0=charTick,V=()=>new THREE.Vector3(),_ca=V(),_cb=V(),_cc=V(),_cd=V(),_ce=V(),_cf=V(),_cg=V(),_ch=V(),_ci=V(),_cj=V(),_ck=V(),_cl=V(),
   _hp=[V(),V()],_hr=[V(),V()],_ha=[V(),V()],_tq=new THREE.Quaternion(),_tq2=new THREE.Quaternion(),_tq3=new THREE.Quaternion(),_ci0=new THREE.Matrix4(),_cw=new THREE.Matrix4(),
   CE_FING=['index','middle','ring','pinky'],CE_FB5=['index','middle','ring','pinky','thumb'],CE_SIDE=[['_l',1,0],['_r',-1,1]],CE_CURL=[['01',1],['02',1.1],['03',.7]],CE_THUMB=[['01',.2],['02',.5],['03',.5]],
@@ -293,7 +317,7 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
       o.position.addScaledVector(_cc.set(F.p[0],(R&&R.cy||Z.seat.y)+(U.ceHp??.1),F.p[1]).applyMatrix4(M).sub(H),w);o.updateMatrixWorld(true);}
     // in the seat with the legs in (at the wheel, and swinging in or out) the trunk leans back 17 degrees from upright (the seated
     // clip leans forward), the neck brings the face back level: rw, in as the legs swing in and out as they swing out
-    const rw=F.sit?clamp(1-Math.abs(F.a)/(Math.PI/2+CE_BACK),0,1):0;
+    const rw=F.sit?clamp(1-Math.abs(F.a)/(Math.PI/2+CE_BACK),0,1)*F.tuck:0;
     if(rw>0&&B.spine_01&&B.neck_01){const v=_ca.setFromMatrixPosition(B.neck_01.matrixWorld).sub(_cb.setFromMatrixPosition(B.spine_01.matrixWorld)),
         d=-.3-Math.atan2(v.x*Math.sin(F.h)+v.z*Math.cos(F.h),v.y),ax=_cc.set(Math.cos(F.h),0,-Math.sin(F.h));
       mhTurn(B.spine_01,_tq.setFromAxisAngle(ax,d),rw);mhTurn(B.neck_01,_tq.setFromAxisAngle(ax,-d*.6),rw);}
@@ -379,8 +403,14 @@ function ceBodyM(c){const b=c.g.userData.body.children[0];c.g.updateWorldMatrix(
       // (again when the download's interior replaces the built cabin)
       if((U.ceK!==F||F.dd&&F.cg!==F.dd.cabin.geometry)&&B.thigh_l)solve(o,B,b,F,m?null:o.getObjectByProperty('isSkinnedMesh',true));
       return;}
-    if(!(CE.arm>0&&CE.ph==='in'))return;
-    const r=CE.k.s>0?'_r':'_l',u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r];if(!u||!l||!hd)return;
-    const[hx,hz]=ceAt(CE.c,...CE.k.H);_ca.set(hx,GY(CE.c.x,CE.c.z)+CE.k.G.yb-.06,hz).sub(u.getWorldPosition(_cb)).normalize();
-    mhAim(u,l,_ca,CE.arm);mhAim(l,hd,_ca,CE.arm);
+    // the near hand on the door's rear edge where the door stands now (K.T turned with it), the elbow bent; out of reach, the trunk
+    // leans towards it, 6 degrees at most
+    if(!(CE.arm>0&&(CE.ph==='in'||CE.ph==='out')))return;
+    const r=K.s>0?'_r':'_l',u=B['upperarm'+r],l=B['lowerarm'+r],hd=B['hand'+r],mi=B['middle_01'+r];if(!u||!l||!hd)return;
+    const q=ceRot(K,K.T,b.userData.doors[K.s].a),T=_cl.set(q[0],K.ty,q[1]).applyMatrix4(M),hl=mi?hd.getWorldPosition(_ca).distanceTo(mi.getWorldPosition(_cb)):.08,
+      ln=_ci.setFromMatrixPosition(l.matrixWorld).distanceTo(_ca.setFromMatrixPosition(u.matrixWorld))+_ci.distanceTo(_cb.setFromMatrixPosition(hd.matrixWorld)),
+      d=_ch.copy(T).sub(_ca.setFromMatrixPosition(u.matrixWorld)),far=d.length()-hl-.03-ln+.03;
+    if(far>0&&B.spine_01)mhTurn(B.spine_01,_tq.setFromAxisAngle(_ci.set(d.z,0,-d.x).normalize(),Math.min(.1,far/.45)*CE.arm),1);
+    T.addScaledVector(_ch.copy(T).sub(_ca.setFromMatrixPosition(u.matrixWorld)).normalize(),-hl-.03);
+    ik(u,l,hd,T,_cj.set(0,-1,0),CE.arm);if(mi)mhAim(hd,mi,_ch,CE.arm);
   };}

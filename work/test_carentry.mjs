@@ -49,7 +49,7 @@ const check=async(name,fn,arg)=>{let r;try{r=await p.evaluate(fn,arg);}catch(e){
 
 await check('clips',()=>{const C=__t.CHAR.clips;return{ok:!!(C.sit_in&&C.sit_out&&C.death&&C.getup),sit_in:C.sit_in.duration,sit_out:C.sit_out.duration,death:C.death.duration};});
 
-// E 3.8 m off the front wing: walk to the door (shut on the way, the figure never in the body), reach, step in, sit facing out,
+// E 3.8 m off the front wing: walk to the door (shut on the way, the figure never in the body), reach, pull it open, step in, sit facing out,
 // swing the legs in; the camera's anchor glides from the door point on (no step over 6 cm or 4 degrees in a 16 ms frame, none at the switch)
 await check('walkUpSitSlide',()=>{const T=__t,P=T.player,c=T.foot(2.6,2.8),seen=[],clips=new Set();let t=0,inT=null,sh=0,inside=0,jump=0,turn=0,px=P.x,pz=P.z,ph=P.h;
   T.tap('KeyE');
@@ -57,14 +57,14 @@ await check('walkUpSitSlide',()=>{const T=__t,P=T.player,c=T.foot(2.6,2.8),seen=
     const k=T.clip();if(k)clips.add(k);if(ph_==='walk'&&T.fig(c)[2])inside++;
     const cx=P.mode==='car'?c.x:P.x,cz=P.mode==='car'?c.z:P.z,chh=P.mode==='car'?c.h:P.h;if(ph_!=='walk'&&inT!=null){jump=Math.max(jump,Math.hypot(cx-px,cz-pz));turn=Math.max(turn,Math.abs(Math.atan2(Math.sin(chh-ph),Math.cos(chh-ph))));}px=cx;pz=cz;ph=chh;
     if(ph_==='walk'&&i%12===0||ph_==='in'&&i%5===0)T.shot('enter_'+String(sh++).padStart(2,'0'),...T.side(c));return P.mode==='car';});
-  const ok=P.mode==='car'&&P.car===c&&seen.filter(Boolean).join()==='walk,in'&&inT>.4&&inT<1.5&&t-inT>.95&&t-inT<1.12&&clips.has('sit_in')&&!inside&&jump<.06&&turn<.07;
+  const ok=P.mode==='car'&&P.car===c&&seen.filter(Boolean).join()==='walk,in'&&inT>.4&&inT<1.5&&t-inT>1.9&&t-inT<2.4&&clips.has('sit_in')&&!inside&&jump<.06&&turn<.07;
   return{ok,seen,walk:+(inT||0).toFixed(2),seq:+(t-inT).toFixed(2),total:+t.toFixed(2),inside,camStep:+jump.toFixed(3),camTurn:+turn.toFixed(3),clips:[...clips]};});
 
 await check('exitSlidesOut',()=>{const T=__t,P=T.player,c=P.car,clips=new Set();c.speed=0;let sh=0,t=0,inside=0;T.tap('KeyE');
   const mid=P.mode;
-  T.steps(90,.016,i=>{t+=.016;const k=T.clip();if(k)clips.add(k);if(i%5===0&&i<60)T.shot('exit_'+String(sh++).padStart(2,'0'),...T.side(c));return!T.CE.ph;});
+  T.steps(150,.016,i=>{t+=.016;const k=T.clip();if(k)clips.add(k);if(i%5===0&&i<100)T.shot('exit_'+String(sh++).padStart(2,'0'),...T.side(c));return!T.CE.ph;});
   const lat=T.ceLoc(c,P.x,P.z)[0];
-  return{ok:mid==='foot'&&Math.abs(Math.abs(lat)-1.42)<.15&&!T.CE.ph&&clips.has('sit_out')&&t>.75&&t<1,lat:+lat.toFixed(2),t:+t.toFixed(2),clips:[...clips]};});
+  return{ok:mid==='foot'&&Math.abs(lat)>1.3&&!T.CE.ph&&clips.has('sit_out')&&t>1.4&&t<2,lat:+lat.toFixed(2),t:+t.toFixed(2),clips:[...clips]};});
 
 // seated, the feet come off the road (thighs and shins tucked into the footwell) and are back down once he stands
 await check('legsTuckedWhileSeated',()=>{const T=__t,P=T.player,c=T.foot(2.6,.3),e=T.MH.on&&T.MH.on[T.PLAYER_I];if(!e)return{ok:false,err:'no MakeHuman body'};
@@ -76,16 +76,16 @@ await check('legsTuckedWhileSeated',()=>{const T=__t,P=T.player,c=T.foot(2.6,.3)
 // on the car's right: the passenger door, then across to the wheel; never through the body
 await check('passengerSideEntry',()=>{const T=__t,P=T.player,c=T.foot(-2.6,.3);let side=null,inside=0,last=null,t=0;T.tap('KeyE');
   T.steps(400,.016,()=>{t+=.016;if(T.CE.ph==='in'){side=T.CE.side;last=T.fig(c);}if(T.CE.ph==='walk'&&T.fig(c)[2])inside++;return P.mode==='car';});
-  return{ok:P.mode==='car'&&P.car===c&&side===-1&&!inside&&last&&last[0]>.3&&t<2.6,side,inside,seatLat:last&&+last[0].toFixed(2),t:+t.toFixed(2)};});
+  return{ok:P.mode==='car'&&P.car===c&&side===-1&&!inside&&last&&last[0]>.3&&t<3.6,side,inside,seatLat:last&&+last[0].toFixed(2),t:+t.toFixed(2)};});
 
 // in front of the bonnet: round the front corner to the driver's door
 await check('walkRoundTheFront',()=>{const T=__t,P=T.player,c=T.foot(.2,3.4);let inside=0,wp=0,t=0;T.tap('KeyE');wp=T.CE.path&&T.CE.path.length;
   T.steps(500,.016,()=>{t+=.016;if(T.CE.ph==='walk'&&T.fig(c)[2])inside++;return P.mode==='car';});
   return{ok:P.mode==='car'&&wp>=2&&!inside,waypoints:wp,inside,t:+t.toFixed(2)};});
 
-// standing at the door: E to driving in about a second
+// standing at the door: E to driving in about two seconds
 await check('fromTheDoor',()=>{const T=__t,P=T.player,c=T.foot(1.4,-.75);let t=0;T.tap('KeyE');const ph=T.CE.ph;T.steps(200,.016,()=>{t+=.016;return P.mode==='car';});
-  return{ok:ph==='in'&&P.mode==='car'&&t>.9&&t<1.08,t:+t.toFixed(2)};});
+  return{ok:ph==='in'&&P.mode==='car'&&t>1.8&&t<2.3,t:+t.toFixed(2)};});
 
 await check('moveKeyCancels',()=>{const T=__t,P=T.player;T.foot(2.6,2.8);T.tap('KeyE');T.steps(10);const was=T.CE.ph;
   T.key('keydown','KeyA');T.steps(20);T.key('keyup','KeyA');T.steps(5);return{ok:was==='walk'&&!T.CE.ph&&P.mode==='foot',was};});
@@ -94,7 +94,7 @@ await check('moveKeyCancels',()=>{const T=__t,P=T.player;T.foot(2.6,2.8);T.tap('
 await check('blockedStillOpensTheDoor',()=>{const T=__t,P=T.player,c=T.foot(2.6,2.8),B=T.world.box,b0={...B};
   Object.assign(B,{minX:P.x,maxX:P.x,minZ:P.z,maxZ:P.z});let t=0;
   let seen=null;try{T.tap('KeyE');T.steps(300,.016,()=>{t+=.016;if(T.CE.ph==='in')seen='in';return P.mode==='car';});}finally{Object.assign(B,b0);}
-  return{ok:P.mode==='car'&&P.car===c&&seen==='in'&&t>1.6&&t<2.4,t:+t.toFixed(2)};});
+  return{ok:P.mode==='car'&&P.car===c&&seen==='in'&&t>2.6&&t<3.4,t:+t.toFixed(2)};});
 
 await check('directCallStaysInstant',()=>{const T=__t,P=T.player,c=T.foot(1.6,0);T.enterExit();const a=P.mode;c.speed=0;T.enterExit();return{ok:a==='car'&&P.mode==='foot'&&!T.CE.ph};});
 
@@ -221,14 +221,14 @@ const poseAll=body=>{const T=__t,P=T.player,TH=T.THREE,V=TH.Vector3,rows={},bad=
 await check('driverPoseEveryModelMH',poseAll,'mh');
 await check('driverPoseMannequinReport',poseAll,'ual');
 
-// B4: in and out on both sides (the passenger door when the driver's side is blocked): never more than 20 body vertices (hands apart,
-// they hold the handle) within 3.5 cm of the door's line between its bottom and top, never a head vertex
+// B4: in and out on both sides (the passenger door when the driver's side is blocked): never more than 20 body vertices (the hands
+// apart, and the arm while its hand is on the door) within 3.5 cm of the door's line between its bottom and top, never a head vertex
 await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
-  const slab=(c,s,S)=>{const D=c.g.userData.body.children[0].userData.doors,o=D[s],B=D.box,hx=s*D.hx,ux=s*Math.sin(o.a),uz=-Math.cos(o.a);let n=0,h=0;
-    for(const[x,y,z,k]of S){if(y<B.y0||y>B.y1||/hand|index|middle|ring|pinky|thumb/.test(k))continue;const t=Math.min(D.L,Math.max(0,(x-hx)*ux+(z-B.zF)*uz));if(Math.hypot(x-hx-ux*t,z-B.zF-uz*t)<.035){n++;if(/head|neck/.test(k))h++;}}return[n,h];};
+  const slab=(c,s,S,arm)=>{const D=c.g.userData.body.children[0].userData.doors,o=D[s],B=D.box,hx=s*D.hx,ux=s*Math.sin(o.a),uz=-Math.cos(o.a);let n=0,h=0;
+    for(const[x,y,z,k]of S){if(y<B.y0||y>B.y1||/hand|index|middle|ring|pinky|thumb/.test(k)||arm&&k.endsWith(arm)&&/arm/.test(k))continue;const t=Math.min(D.L,Math.max(0,(x-hx)*ux+(z-B.zF)*uz));if(Math.hypot(x-hx-ux*t,z-B.zF-uz*t)<.035){n++;if(/head|neck/.test(k))h++;}}return[n,h];};
   for(const k of['audi80','sprinter','octavia2_pol','p406','zafira_a','accord7','w124','ibiza2']){const F=k==='octavia2_pol'?T.CARS4.police:T.CARS4.models[k],r=rows[k]={};
     for(const s of[1,-1]){const n=T.seatIn(F),W=T.world,ib=W.inBuilding;T.enterExit();const[x,z]=T.ceAt(n,s*2.6,.3);P.x=x;P.z=z;P.h=n.h;T.steps(2);
-      let m=[0,0];const run=()=>T.steps(260,.016,i=>{if(i%2===0&&T.CE.ph){const q=slab(n,s,T.skin(n));m=[Math.max(m[0],q[0]),Math.max(m[1],q[1])];}return i>20&&!T.CE.ph;});
+      let m=[0,0];const run=()=>T.steps(260,.016,i=>{if(i%2===0&&T.CE.ph){const q=slab(n,s,T.skin(n),T.CE.arm>0&&T.CE.k?(T.CE.k.s>0?'_r':'_l'):null);m=[Math.max(m[0],q[0]),Math.max(m[1],q[1])];}return i>20&&!T.CE.ph;});
       T.tap('KeyE');run();const seated=P.mode==='car';r[(s>0?'drv':'pas')+'In']=m;m=[0,0];
       if(s<0)W.inBuilding=(x,z)=>T.ceLoc(n,x,z)[0]>.5&&Math.hypot(x-n.x,z-n.z)<5||ib(x,z);
       try{n.speed=0;T.tap('KeyE');run();}finally{W.inBuilding=ib;}r[(s>0?'drv':'pas')+'Out']=m;
@@ -238,20 +238,25 @@ await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
 
 // in and out stepped frame by frame on a spread of models with both bodies (the driver's door, the passenger's on the Audi): no
 // one-frame move in the car's frame of the hips, head, a hand or a foot over its limit (the step's spin and the leg swing are the
-// fastest real moves); and E at speed: the driver stays drawn while the car brakes
-const CE_JUMP={hips:.16,head:.15,hand:.27,foot:.37};
+// fastest real moves); while his hand moves the door, its fingers within 5 cm of the door's rear edge at window height (the shell's
+// side 6 cm ahead of the edge, 30 cm over the belt or 10 cm under the frame's top, turned with the door about its hinge); and E at
+// speed: the driver stays drawn while the car brakes
+const CE_JUMP={hips:.16,head:.15,hand:.27,foot:.37,onEdge:.05};
 await check('noJumpInOut',lim=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
   const pts=()=>{const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],B=e&&e.st===st?e.bone:st.bone;return B;};
   try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
     for(const[k,side]of[['audi80',1],['audi80',-1],['w124',1],['sprinter',1],['punto1',1],['zafira_a',1],['sedan79',1],['v70',1]]){
       const n=T.seatIn(T.CARS4.models[k]);T.enterExit();const[x,z]=T.ceAt(n,side*1.6,-.9);P.x=x;P.z=z;P.h=Math.atan2(n.x-x,n.z-z);T.steps(3);
-      const m={hips:0,head:0,hand:0,foot:0},at={};let last=null;
+      const m={hips:0,head:0,hand:0,foot:0},at={},D=n.g.userData.body.children[0].userData.doors;let last=null,hold=0,onE=0;
+      const edge=s=>{const B=D.box,z=Math.max(B.zB,B.zBt)+.06,y=Math.min(B.y1-.1,B.yb+.3),o=(D.S.field.hx(z,y,s)??D.hx)-D.hx,l=B.zF-z,a=D[s].a;
+        return new T.THREE.Vector3(s*(D.hx+o*Math.cos(a)+l*Math.sin(a)),y,B.zF+o*Math.sin(a)-l*Math.cos(a));};
       const rec=tag=>{const B=pts(),g=b=>T.loc(n,b),cur={hips:g(B.thigh_l).add(g(B.thigh_r)).multiplyScalar(.5),head:g(B.Head||B.head),hand:[g(B.hand_l),g(B.hand_r)],foot:[g(B.foot_l),g(B.foot_r)]};
         if(last)for(const q in m){const d=Array.isArray(cur[q])?Math.max(cur[q][0].distanceTo(last[q][0]),cur[q][1].distanceTo(last[q][1])):cur[q].distanceTo(last[q]);if(d>m[q]){m[q]=d;at[q]=tag+(T.CE.ph||P.mode)+':'+(T.CE.t||0).toFixed(2);}}
-        last=cur;};
+        last=cur;
+        if(T.CE.dh!=null&&(T.CE.ph==='in'||T.CE.ph==='out')){const s=T.CE.k.s,r=s>0?'_r':'_l';hold++;const d=g(B['middle_02'+r]||B['hand'+r]).distanceTo(edge(s));if(d>onE){onE=d;at.onEdge=tag+T.CE.ph+':'+T.CE.t.toFixed(2);}}};
       T.tap('KeyE');T.steps(300,.016,()=>{rec('in ');return P.mode==='car'&&!T.CE.ph;});T.steps(15,.016,()=>{rec('in ');});
       n.speed=0;T.tap('KeyE');T.steps(300,.016,()=>{rec('out ');return!T.CE.ph;});T.steps(15,.016,()=>{rec('out ');});
-      const r=rows[sex+' '+k+(side<0?' pass':'')]={};for(const q in m){r[q]=+(m[q]*100).toFixed(1);if(m[q]>lim[q]){r[q]+=' '+at[q];bad.push(sex+' '+k+side+' '+q);}}
+      m.onEdge=onE;const r=rows[sex+' '+k+(side<0?' pass':'')]={held:hold};if(hold<10)bad.push(sex+' '+k+side+' hand never on the door');for(const q in m){r[q]=+(m[q]*100).toFixed(1);if(m[q]>lim[q]){r[q]+=' '+at[q];bad.push(sex+' '+k+side+' '+q);}}
       T.drop(n);}
     // E while rolling: braking, then out
     const n=T.seatIn(T.CARS4.models.audi80);n.speed=8;T.tap('KeyE');let stop=0,hid=0;

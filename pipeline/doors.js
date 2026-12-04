@@ -408,13 +408,9 @@ function doorTo(c,o,open,by){
   o.tw={a0:o.a,t:0,dur:Math.max(.05,(open?DOOR_IN:DOOR_SHUT)*Math.abs(to-o.a)/DOOR_OPEN),open};
 }
 function doorShutSound(c){if(CS.ok&&snd)csShot('door_close',soundAt(c.x,c.z,60,1),.5);}
-// the player in the door's swing on that side (local to the car)
-function doorInArc(c,D,s){const[a,b]=ceLoc(c,player.x,player.z);return a*s>D.hx-.2&&Math.hypot(a-s*D.hx,b-D.box.zF)<D.L+.45;}
-// what holds a door open: carentry's sequences (CE.dopen), the player still standing in the way after getting out (CE.dhold),
-// a driver who just jumped out of it (and while the player walks up to that door)
+// what holds a door open: carentry's sequences (CE.dopen), a driver who just jumped out of it (and while the player walks up to that door)
 function doorWant(c,D,s){
-  if(CE.dc===c&&CE.ds===s){if(CE.dopen)return'ce';
-    if(CE.dhold){if(player.mode==='foot'&&!CE.ph&&doorInArc(c,D,s))return'ce';CE.dhold=false;}}
+  if(CE.dc===c&&CE.ds===s&&CE.dopen)return'ce';
   // walking back to a door that is still open keeps it open
   if(CE.ph==='walk'&&CE.c===c&&CE.side===s&&D[s].a>.05)return D[s].by||'ce';
   const q=D.npc;if(q&&q.s===s&&q.t>0)return'npc';
@@ -423,8 +419,6 @@ function doorWant(c,D,s){
 function doorStep(c,dt){
   const D=c.g.userData.body.children[0].userData.doors;if(!D)return;
   const A=(c.speed-D.sp)/dt;D.sp=c.speed;D.acc+=(A-D.acc)*Math.min(1,dt*12);if(D.npc)D.npc.t-=dt;
-  // standing in the swing after getting out holds the door open for 2 s at most
-  if(CE.dhold&&CE.dc===c){D.ht=(D.ht||0)+dt;if(D.ht>2)CE.dhold=false;}else D.ht=0;
   const cp=camera.position,b=c.g.userData.body.children[0];D.near=D.glass&&!PHONE&&Math.hypot(c.x-cp.x,c.z-cp.z)<(D.near?34:30);
   D.on=D.near&&!!cabGlass(b.material,D.F,D.box.yb,D.z0,D.z1);const L=D.on?31:0;b.layers.set(L);D[1].d.layers.set(L);D[-1].d.layers.set(L);
   if(!D.src&&D.F.int&&!D.cabin.userData.own){D.src=true;const S=D.S,g=S.cab.src||(S.cab.src=cabSrc(D.F.int,S,D.F.M));D.cabin.geometry=g;
@@ -433,7 +427,9 @@ function doorStep(c,dt){
     if(g.userData.card!=null){const k=S.cab.srcCards||(S.cab.srcCards=cabCards(S,{...CAB_PAL[0],card:g.userData.card,bol:g.userData.card,pla:g.userData.card}));D[1].card.geometry=k[1];D[-1].card.geometry=k[-1];}}
   let open=false;
   for(const s of[1,-1]){const o=D[s],want=doorWant(c,D,s);
-    if(want)doorTo(c,o,true,want);else if(!o.sw&&o.to)doorTo(c,o,false);
+    // the player's hand on the door moves it (carentry's CE.dh); let go, it goes on from there
+    if(CE.dh!=null&&(CE.ph==='in'||CE.ph==='out')&&CE.dc===c&&CE.ds===s){if(!o.a&&o.to!==-1&&CS.ok&&snd)csShot('door_open',soundAt(c.x,c.z,60,1),.45);o.a=CE.dh;o.tw=null;o.sw=false;o.to=-1;o.by='ce';}
+    else if(want)doorTo(c,o,true,want);else if(!o.sw&&o.to)doorTo(c,o,false);
     if(o.tw){const w=o.tw;w.t+=dt;const u=Math.min(1,w.t/w.dur),e=w.open?1-(1-u)**3:u*u;o.a=w.a0+(o.to-w.a0)*e;
       if(u>=1){o.tw=null;if(!w.open&&!(player.mode==='car'&&player.car===c))doorShutSound(c);if(!w.open)o.by=null;}}
     else if(o.sw){
@@ -479,7 +475,7 @@ function doorOut(x,z,r){
         L.gap=al-hl-.2;L.v=0;L.who=c;}}}
   return L;};}
 // bail-out: the door flies open; carsound's timed door-close would play while it swings, so its exit sounds are left out here
-{const f=ceBail;ceBail=function(c){const ok=CS.ok;CS.ok=false;try{f(c);}finally{CS.ok=ok;}CE.dopen=CE.dhold=false;if(CE.ph!=='bail'||CE.c!==c)return;
+{const f=ceBail;ceBail=function(c){const ok=CS.ok;CS.ok=false;try{f(c);}finally{CS.ok=ok;}CE.dopen=false;CE.dh=null;if(CE.ph!=='bail'||CE.c!==c)return;
   if(CS.ok&&snd)csShot('door_open',snd.master,.45);
   const D=doorsFit(c);if(!D)return;const o=D[(player.x-c.x)*Math.cos(c.h)-(player.z-c.z)*Math.sin(c.h)>0?1:-1];
   Object.assign(o,{tw:null,sw:true,to:DOOR_OPEN,w:9,by:'bail'});D.sp=c.speed;D.acc=0;};}
