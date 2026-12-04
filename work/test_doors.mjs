@@ -8,7 +8,7 @@ let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get fight(){return fight},get CE(){return CE},get CARS4(){return CARS4},get DOORS(){return DOORS},
 get KEY(){return KEY},set tod(v){tod=v},THREE,enterExit,resetToRoad,renderer,scene,camera,ceAt,ceLoc,newCar,syncCar,get dent(){return dent},get fixCar(){return fixCar},get doorsFit(){return doorsFit},get doorSplit(){return doorSplit},
-get driverRunsOff(){return driverRunsOff},get cabField(){return cabField},get CAB_GLASSL(){return typeof CAB_GLASSL!=='undefined'?CAB_GLASSL:{}},get CAB_MASKGLASS(){return CAB_MASKGLASS},get ENV(){return ENV},get GY(){return GY},get gfxRender(){return gfxRender},get doorStep(){return doorStep},get cabBuild(){return cabBuild},get cabCards(){return cabCards},get CAB_PAL(){return CAB_PAL},get camera(){return camera},get PERF(){return PERF},walk,get pedPush(){return pedPush},get idmLead(){return idmLead},peds,grassMap,updateTraffic,
+get driverRunsOff(){return driverRunsOff},get cabField(){return cabField},get CAB_GLASSL(){return typeof CAB_GLASSL!=='undefined'?CAB_GLASSL:{}},get CAB_MASKGLASS(){return CAB_MASKGLASS},get ENV(){return ENV},get GY(){return GY},get gfxRender(){return gfxRender},get doorStep(){return doorStep},get cabBuild(){return cabBuild},get cabCards(){return cabCards},get cab1(){return cab1},get camera(){return camera},get PERF(){return PERF},walk,get pedPush(){return pedPush},get idmLead(){return idmLead},peds,grassMap,updateTraffic,
 steps(n,dt=.016,each){for(let i=0;i<n;i++){if(player.mode==='car')driveCar(player.car,dt);else walk(dt);updateTraffic(dt);updatePeople(dt);if(each&&each(i))return i+1;}return n;},
 hideAll(){for(const q of peds){q.mode='hide';q.lead=null;}},
 key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},
@@ -130,13 +130,13 @@ await check('openDoorBlocksPedsAndTraffic',()=>{const T=__t,c=T.spawn('passat_b3
   T.drop(c);T.home();
   return{ok:d>.38&&L1.who===c&&L1.gap<8&&L0.who!==c,pedFromPanel:+d.toFixed(3),gapOpen:+L1.gap.toFixed(2),who:L1.who===c,shut:L0.who===c};});
 
-// the cabin of every model and palette stays inside the car's box, and the cards inside the doors' region
+// the cabin of every model stays inside the car's box, and the cards inside the doors' region
 await check('cabinEveryModel',()=>{const T=__t,bad=[],rows={};
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const g=F.hi?F.hi.paint:F.paint,S=T.doorSplit(g,F.M),[L,W,H]=F.M.dims;
-    for(let p=0;p<T.CAB_PAL.length;p++){const K=T.cabBuild(S,F.M,T.CAB_PAL[p]),C=T.cabCards(S,T.CAB_PAL[p]);let out=0;
+    {const K=T.cabBuild(S,F.M),C=T.cabCards(S);let out=0;
       const chk=(geo,f)=>{const a=geo.attributes.position.array;for(let i=0;i<a.length;i+=3)if(!isFinite(a[i]+a[i+1]+a[i+2])||!f(a[i],a[i+1],a[i+2]))out++;};
       chk(K.cabin,(x,y,z)=>Math.abs(x)<W/2&&y>0&&y<H&&Math.abs(z)<L/2);for(const s of[1,-1])chk(C[s],(x,y,z)=>x*s>.25&&x*s<W/2&&y<S.box.yb+.02);
-      if(!p)rows[F.key]=K.cabin.attributes.position.count/3;if(out)bad.push(F.key+'/'+p+' '+out);}}
+      rows[F.key]=K.cabin.attributes.position.count/3;if(out)bad.push(F.key+' '+out);}}
   return{ok:!bad.length,bad,tris:rows};});
 
 // the player's car near the camera: glass-less body and a glass pass over a lit cabin; the cabin shows through the rear window
@@ -149,12 +149,16 @@ await check(SEE?'cabinThroughTheGlass':'glassOpaque',see=>{const T=__t,P=T.playe
   if(!see)return{ok:!D.near&&!D.on&&!cv&&b.layers.isEnabled(0)&&!overlays.length&&d<20,near:D.near,on:D.on,cabinShown:cv,overlays,cabinPx:d};
   return{ok:D.near&&D.cabin.visible&&glassless&&overlays.length===3&&overlays.every(Boolean)&&d>150,near:D.near,glassless,overlays,cabinPx:d,sum};},SEE);
 
-// the download's own interior replaces the built one once unpacked (desktop), with door cards in its colour
-await check('sourceInterior',()=>{const T=__t,rows={};let ok=true;
-  for(const k of['a4_b55','w210','octavia2_pol']){const F=k==='octavia2_pol'?T.CARS4.police:T.CARS4.models[k],c=T.spawn(k),D=T.doorsFit(c);T.steps(1);
-    rows[k]={int:!!F.int,src:D.src,tris:D.cabin.geometry.index&&D.cabin.geometry.index.count/3,card:D.cabin.geometry.userData.card};ok=ok&&F.int&&D.src&&rows[k].tris>1000;T.drop(c);}
-  T.home();return{ok,rows};});
-
+// every car shows the shared cabin (doors.js cab1), textured: its cushion top under the driver's seat number (a ray down from
+// 30 cm above it, within 1 cm), its steering wheel's rim at the wheel number's radius (1 cm), the atlas loaded
+await check('sharedCabin',()=>{const T=__t,TH=T.THREE,bad=[],rows={},C1=T.cab1(),img=!!(T.DOORS.cabin.map&&T.DOORS.cabin.map===C1.tex&&C1.tex.image&&C1.tex.image.complete);
+  for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const c=T.spawn(F.key),D=T.doorsFit(c);T.steps(1);const G=T.DOORS.geom(c),st=G.seat,w=D.wheel.m.geometry.attributes.position.array;
+    let rx=0;for(let i=0;i<w.length;i+=3)rx=Math.max(rx,Math.abs(w[i]));
+    const m=new TH.Mesh(D.cabin.geometry,new TH.MeshBasicMaterial({side:2})),h=new TH.Raycaster(new TH.Vector3(st.x,st.y+.3,st.z),new TH.Vector3(0,-1,0),0,.6).intersectObject(m)[0];
+    const cy=h?h.point.y:null,uv=!!D.cabin.geometry.attributes.uv&&!!D[1].card.geometry.attributes.uv;
+    rows[F.key]={cushionVsSeatCm:cy==null?null:+((cy-st.y)*100).toFixed(1),rimCm:+(rx*100).toFixed(1),r:G.wheel.r,uv};
+    if(cy==null||Math.abs(cy-st.y)>.01||Math.abs(rx-G.wheel.r)>.01||!uv||D.cabin.material!==T.DOORS.cabin)bad.push(F.key);T.drop(c);}
+  T.home();return{ok:img&&!bad.length,atlas:img,bad,rows};});
 // getting out he pushes the door shut with his hand: (nearly) shut when he is on foot, shut .5 s later, the whole exit under 2 s
 await check('doorShutAsHeLeaves',()=>{const T=__t,P=T.player,c=T.spawn('audi80');P.mode='car';P.car=c;T.CE.ph=null;T.steps(2);T.tap('KeyE');let t=0,end=null,push=0;
   const D=T.doorsFit(c),hold=[];T.steps(400,.016,()=>{t+=.016;if(T.CE.dh!=null)push++;if(!T.CE.ph&&end==null)end=t;if(end!=null)hold.push([+(t-end).toFixed(2),+D[T.CE.ds].a.toFixed(2)]);return end!=null&&t>end+1;});
@@ -232,11 +236,11 @@ await check('lampsNotPainted',()=>{const T=__t,cv=document.createElement('canvas
     rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80','primera','e46_roh'].includes(F.key)?.05:.6))bad.push(F.key);}
   return{ok:!bad.length,bad,paintedShare:rows};});
 
-// A1: no door card vertex further out than the door's own skin at its z and y (5 mm), every model and palette (the belt strip stood
+// A1: no door card vertex further out than the door's own skin at its z and y (5 mm), every model (the belt strip stood
 // proud of the skin: a black bar along the outside of the front doors)
 await check('cardsInsideDoorSkin',()=>{const T=__t,bad=[],rows={},c=.025,K=(a,b)=>Math.round(a/c)*8192+Math.round(b/c);
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const S=T.doorSplit(F.hi?F.hi.paint:F.paint,F.M),P=S.P;let worst=0,n=0;
-    for(let p=0;p<T.CAB_PAL.length;p++){const C=T.cabCards(S,T.CAB_PAL[p]);for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],m=new Map();
+    {const C=T.cabCards(S);for(const s of[1,-1]){const D=S.door[s],e=S.edgeAt[s],m=new Map();
       for(let t=0;t<e;t+=3){const a=D[t]*3,b=D[t+1]*3,d=D[t+2]*3,L=Math.max(Math.hypot(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]),Math.hypot(P[d]-P[a],P[d+1]-P[a+1],P[d+2]-P[a+2]),Math.hypot(P[d]-P[b],P[d+1]-P[b+1],P[d+2]-P[b+2])),N=Math.max(1,Math.ceil(L/.012));
         for(let i=0;i<=N;i++)for(let j=0;i+j<=N;j++){const f=k=>P[a+k]+(P[b+k]-P[a+k])*i/N+(P[d+k]-P[a+k])*j/N,q=K(f(2),f(1));m.set(q,Math.max(m.get(q)||0,Math.abs(f(0))));}}
       const A=C[s].attributes.position.array;for(let i=0;i<A.length;i+=3){let h=0;const z=A[i+2],y=A[i+1];for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)h=Math.max(h,m.get(K(z+u*c,y+v*c))||0);
@@ -326,9 +330,9 @@ await check('dashGlowFaint',async()=>{const T=__t,TH=T.THREE,P=T.player,r=T.rend
   return{ok:dash>.5&&n>0&&hot/n<.005,dash:+dash.toFixed(2),cabinPx:n,litPct:+(100*hot/Math.max(1,n)).toFixed(2)};});
 
 // A7: the driver's numbers for every model (DOORS.geom), and the steering wheel: a mesh of its own inside the cabin that turns with the
-// steering on the player's car only (-steer x DOORS.wheelTurn), not at all where a download's wheel was not found (D.wheel.fixed, wa 0);
+// steering on the player's car only (-steer x DOORS.wheelTurn);
 // the downloads whose wheel was found are listed; every wheel within the arms' reach of the seat
-await check('driverNumbersAndWheel',()=>{const T=__t,P=T.player,bad=[],rows={},fitted=[],fixed=[];
+await check('driverNumbersAndWheel',()=>{const T=__t,P=T.player,bad=[],rows={};
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const c=T.spawn(F.key),D=T.doorsFit(c);T.steps(2);const G=T.DOORS.geom(c),fin=(...v)=>v.every(q=>typeof q==='number'&&isFinite(q));
     // reach: hands at ten to two, turned up to 1.1 rad, within 58 cm of the shoulders (seat.x +- .2, seat.y + .54, seat.z - .02)
     let far=0;if(G.wheel&&G.seat){const w=G.wheel,s2=G.seat;for(let a=-1.1;a<1.2;a+=.55)for(const[th,d]of[[Math.PI/6,.2],[5*Math.PI/6,-.2]]){const u=w.r*Math.cos(th+a),v=w.r*Math.sin(th+a);
@@ -336,10 +340,10 @@ await check('driverNumbersAndWheel',()=>{const T=__t,P=T.player,bad=[],rows={},f
     const ok1=far<=.58+1e-6&&G.seat&&G.wheel&&fin(G.seat.x,G.seat.y,G.seat.z,G.floor,G.footZ,G.wheel.x,G.wheel.y,G.wheel.z,G.wheel.tilt,G.wheel.r)&&G.seat.y>G.floor+.02&&G.footZ>G.seat.z+.3&&G.wheel.z>G.seat.z+.1&&G.wheel.y>G.seat.y;
     let inCab=false;if(D.wheel)for(let q=D.wheel.m;q;q=q.parent)if(q===D.cabin)inCab=true;
     P.mode='car';P.car=c;T.CE.ph=null;c.steer=1;T.doorStep(c,.016);const wa=D.wa,rz=D.wheel&&D.wheel.m.rotation.z;P.car=window.MYCAR;T.doorStep(c,.016);const rest=D.wa;c.steer=0;
-    if(D.src&&D.S.cab.src&&D.S.cab.src.userData.wheel)fitted.push(F.key);if(D.wheel.fixed)fixed.push(F.key);const want=D.wheel.fixed?0:-T.DOORS.wheelTurn;
-    rows[F.key]={reach:+far.toFixed(3),seat:G.seat&&[G.seat.x,G.seat.y,G.seat.z].map(v=>+v.toFixed(3)),floor:G.floor&&+G.floor.toFixed(3),footZ:G.footZ&&+G.footZ.toFixed(3),wheel:G.wheel&&[G.wheel.x,G.wheel.y,G.wheel.z,G.wheel.tilt,G.wheel.r].map(v=>+v.toFixed(3)),src:D.src};
-    if(!(ok1&&inCab&&Math.abs(wa-want)<1e-6&&rz===wa&&rest===0&&!!D.wheel.fixed===!!(D.src&&!D.S.cab.src.userData.wheel)))bad.push(F.key+(ok1?'':' nums')+(inCab?'':' mesh')+(Math.abs(wa-want)<1e-6?'':' wa'+wa));T.drop(c);}
-  P.mode='foot';T.home();return{ok:!bad.length&&T.DOORS.wheelTurn===1.3,bad,fittedDownloadWheels:fitted,fixedWheels:fixed,rows};});
+    const want=-T.DOORS.wheelTurn;
+    rows[F.key]={reach:+far.toFixed(3),seat:G.seat&&[G.seat.x,G.seat.y,G.seat.z].map(v=>+v.toFixed(3)),floor:G.floor&&+G.floor.toFixed(3),footZ:G.footZ&&+G.footZ.toFixed(3),wheel:G.wheel&&[G.wheel.x,G.wheel.y,G.wheel.z,G.wheel.tilt,G.wheel.r].map(v=>+v.toFixed(3))};
+    if(!(ok1&&inCab&&Math.abs(wa-want)<1e-6&&rz===wa&&rest===0))bad.push(F.key+(ok1?'':' nums')+(inCab?'':' mesh')+(Math.abs(wa-want)<1e-6?'':' wa'+wa));T.drop(c);}
+  P.mode='foot';T.home();return{ok:!bad.length&&T.DOORS.wheelTurn===1.3,bad,rows};});
 
 await check('frameCostMs',()=>{const T=__t,c=T.spawn('w210'),D=T.doorsFit(c);D[1].sw=true;D[1].w=5;const t0=performance.now();for(let i=0;i<1000;i++)T.updateTraffic(.016);const ms=(performance.now()-t0)/1000;
   D[1].sw=false;const t1=performance.now();for(let i=0;i<1000;i++)T.updateTraffic(.016);const base=(performance.now()-t1)/1000;T.drop(c);T.home();

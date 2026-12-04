@@ -200,9 +200,7 @@ const poseAll=body=>{const T=__t,P=T.player,TH=T.THREE,V=TH.Vector3,rows={},bad=
     let ft=9;for(const[x,y,z,k]of S)if(/foot|ball/.test(k))ft=Math.min(ft,y-G.floor);
     const W=G.wheel,C=new V(W.x,W.y,W.z),nn=new V(0,-Math.sin(W.tilt),Math.cos(W.tilt)),rim=p=>{const q=p.clone().sub(C),h=q.dot(nn);return Math.hypot(h,q.addScaledVector(nn,-h).length()-W.r)-.017;};
     let palm=0,back=9,fa=9;const hq=()=>(B.head||B.Head).getWorldQuaternion(new TH.Quaternion());let q0=null,turn=0;
-    // a wheel that does not turn (doors.js found none in the download) is held at rest only
-    const fixed=!!(D.wheel&&D.wheel.fixed);
-    for(const s of fixed?[-1,0,1]:[-1,-.5,0,.5,1]){n.steer=s;T.updatePeople(.016);if(s===-1)q0=hq();if(s===1)turn=hq().angleTo(q0);if(fixed&&s)continue;
+    for(const s of[-1,-.5,0,.5,1]){n.steer=s;T.updatePeople(.016);if(s===-1)q0=hq();if(s===1)turn=hq().angleTo(q0);
       for(const r of['_l','_r']){const h=bp('hand'+r),m=bp('middle_01'+r);if(!h)continue;palm=Math.max(palm,rim(m?h.clone().lerp(m,.6):h.clone().addScaledVector(h.clone().sub(bp('lowerarm'+r)).normalize(),.048)));
         if(B['index_01'+r]){const a=m.clone().sub(h).normalize(),pn=bp('index_01'+r).sub(bp('pinky_01'+r)).cross(a).multiplyScalar(r==='_r'?1:-1).normalize(),ax=a.clone().cross(pn);
           for(const f of['index','middle','ring','pinky']){const Q=[h,bp(f+'_01'+r),bp(f+'_02'+r),bp(f+'_03'+r)];if(Q.some(q=>!q))continue;
@@ -210,11 +208,11 @@ const poseAll=body=>{const T=__t,P=T.player,TH=T.THREE,V=TH.Vector3,rows={},bad=
       const la=bp('lowerarm_l'),lh=bp('hand_l'),ra=bp('lowerarm_r'),rh=bp('hand_r');for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)fa=Math.min(fa,la.clone().lerp(lh,i/8).distanceTo(ra.clone().lerp(rh,j/8)));}
     n.steer=0;
     // hips on the seat number (or on the cushion under it the pose lowered him to), less the headroom sink it reports; never more
-    // than 2 cm above the cabin's cushion; into a download's own cushion (the roof's seat number under it) up to 13.5 cm (the Quaternius body sits 3-4 cm taller than the 8 cm was set for), listed
+    // than 2 cm above the cabin's cushion, nor more than 8 cm into it (every car has the shared cabin, its cushion on the seat number); over 3 cm listed
     const R=T.CE.drv,sk=R.sink||0,sy=R.cy||G.seat.y,hy=lo-sy;if(R.cy)lowered[F.key]=+((G.seat.y-R.cy)*100).toFixed(1);
-    const dip=hips==null?0:-hips;if(D.src&&dip>.03)into[F.key]=+(dip*100).toFixed(1);
-    const r=rows[F.key]={src:!!D.src,fixed,sink:+(sk*100).toFixed(1),vsSeat:+(hy*100).toFixed(1),vsCushion:hips==null?null:+(hips*100).toFixed(1),foot:+(ft*100).toFixed(1),palm:+(palm*100).toFixed(1),fingerBack:+back.toFixed(2),forearms:+(fa*100).toFixed(1),headTurnRad:+turn.toFixed(2)};
-    if(Math.abs(hy+sk)>.03||hips!=null&&(hips>.02||D.src&&dip>.135)||ft<-.02||palm>.015||e&&(back<-.05||fa<.06||turn<.3))bad.push(F.key);T.drop(n);}}
+    const dip=hips==null?0:-hips;if(dip>.03)into[F.key]=+(dip*100).toFixed(1);
+    const r=rows[F.key]={sink:+(sk*100).toFixed(1),vsSeat:+(hy*100).toFixed(1),vsCushion:hips==null?null:+(hips*100).toFixed(1),foot:+(ft*100).toFixed(1),palm:+(palm*100).toFixed(1),fingerBack:+back.toFixed(2),forearms:+(fa*100).toFixed(1),headTurnRad:+turn.toFixed(2)};
+    if(Math.abs(hy+sk)>.03||hips!=null&&(hips>.02||dip>.08)||ft<-.02||palm>.015||e&&(back<-.05||fa<.06||turn<.3))bad.push(F.key);T.drop(n);}}
   // the mannequin is reported, not held to it: it is the player only until the MakeHuman bodies load, and once one has had him its
   // outfit is hidden and split, so its hip and head heights read here are not the ones it had
   finally{T.MH.player=mh0;}T.home();return{ok:body==='ual'||!bad.length,bad,intoCushion_cm:into,loweredOntoCushion_cm:lowered,rows};};
