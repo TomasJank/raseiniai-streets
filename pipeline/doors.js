@@ -29,13 +29,16 @@ const DOORS={cache:new WeakMap(),cars:new Set(),ms:{},wheelTurn:1.3,
   back:new THREE.MeshLambertMaterial({color:0x34363a,side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})};
 DOORS.cabin.userData.keep=DOORS.none.userData.keep=DOORS.none.userData.cab=DOORS.back.userData.keep=DOORS.back.userData.cab=true;
 // the cabin is in the shell's shade: the sun counts .55, sky light in full but mostly grey (not the sky's blue); at night with the
-// engine on, the dash glows (gauges, radio) and lights the front of the cabin faintly (at .6 a pale headliner by the windscreen glared)
-{const U=DOORS.cu={uDash:{value:0},uZd:{value:0}};DOORS.cabin.customProgramCacheKey=()=>'cabin';
+// engine on, the dash glows (gauges, radio) and lights the front of the cabin faintly (at .6 a pale headliner by the windscreen glared).
+// By day its brightness has a floor (uLift, .9 of the texture's own colour, none at night): in the shell's shade the tan hardly
+// showed from the entry camera
+{const U=DOORS.cu={uDash:{value:0},uZd:{value:0},uLift:{value:0}};DOORS.cabin.customProgramCacheKey=()=>'cabin';
   DOORS.cabin.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float glow;varying float vGl;varying vec3 vCbP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=glow;vCbP=position;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDash,uZd;varying float vGl;varying vec3 vCbP;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uDash,uZd,uLift;varying float vGl;varying vec3 vCbP;')
       .replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;','vec3 irradiance = .55 * dotNL * directLight.color;'))
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uDash*(vGl*vec3(1.,.55,.2)+diffuseColor.rgb*.12*smoothstep(-1.6,0.,vCbP.z-uZd));')
+      .replace('#include <opaque_fragment>','outgoingLight=max(outgoingLight,diffuseColor.rgb*uLift);\n#include <opaque_fragment>')
       .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse=mix(vec3(dot(reflectedLight.indirectDiffuse,vec3(.3,.59,.11))),reflectedLight.indirectDiffuse,.35);\n#include <aomap_fragment>');};}
 // the shared cabin (owner 2026-12-04): seat, bench, dash and steering wheel of one Sketchfab interior (cars4/cabin.bin, made
 // by research/assets/vehicles/cars4/cabin.py), placed by each car's own numbers in cabBuild; its atlas also textures the lining
@@ -286,7 +289,7 @@ function doorsFit(c){
   b.geometry=mk(S.body);b.userData.doorsCut=true;
   const K=S.cab.K||(S.cab.K={...cabBuild(S,F.M),cards:cabCards(S)});
   const D={c,S,F,sp:c.speed,acc:0,box:S.box,near:false,on:false,z0:K.zq-.5,z1:S.box.zF+.6,cabin:new THREE.Mesh(K.cabin,DOORS.cabin),wa:0};D.cabin.visible=false;b.add(D.cabin);
-  D.cabin.onBeforeRender=()=>{const u=DOORS.cu;u.uDash.value=player.mode==='car'&&player.car===c?clamp(ENV.night.value*1.4-.2,0,1):0;u.uZd.value=K.zd;DOORS.cabin.uniformsNeedUpdate=true;};
+  D.cabin.onBeforeRender=()=>{const u=DOORS.cu;u.uLift.value=.9*(1-ENV.night.value);u.uDash.value=player.mode==='car'&&player.car===c?clamp(ENV.night.value*1.4-.2,0,1):0;u.uZd.value=K.zd;DOORS.cabin.uniformsNeedUpdate=true;};
   // the steering wheel turns in a frame of its own inside the cabin (shown, dented and refitted with it); wa its angle (rad)
   D.wheel={p:cabWheelAt(new THREE.Object3D(),K.num.wheel),m:new THREE.Mesh(K.wheel,DOORS.cabin)};D.wheel.m.onBeforeRender=D.cabin.onBeforeRender;D.wheel.p.add(D.wheel.m);D.cabin.add(D.wheel.p);
   // near the camera the body and doors move to a layer nothing renders and two passes over the same geometry draw them: the glass-less
