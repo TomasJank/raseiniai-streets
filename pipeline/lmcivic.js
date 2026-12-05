@@ -3,6 +3,8 @@
 // The code-built boxes (with the views step's wing, gables and canopy on c2159) and the facades step's culture front (fx_culture)
 // are not drawn and facade details skip both; the footprints keep the collision walls, inBuilding and the minimap.
 // solid: extra wall segments in the model frame (steps, ramps, outside stairs); round: [x, y, r] posts (flagpoles).
+// stairs: [x, y, run x, run y, ground z]: the foot of an outside flight at the wall and its run along it, in the model frame
+// (build_kultura.py: 12 treads .32 deep every .3 m up 3.7 m, then a 1.6 x 1.2 m landing open at its far end) into the steps layer.
 const LMV=[
   {id:'c2159',asset:'savivaldybe',io:8,it:7,at:[-184.69,-474.94],h:14.2,
     poly:[[-152.43,-488.09],[-144.33,-481.13],[-154.52,-469.63],[-156.6,-467.2],[-139.84,-452.61],[-145.35,-446.31],[-151.86,-452.05],[-154.71,-448.85],[-184.69,-474.94],[-175.58,-485.22],[-171.97,-482.01],[-172.67,-481.24],[-164.7,-474.27]],
@@ -11,9 +13,9 @@ const LMV=[
     round:[[31,-3.4,.2],[33.4,-3.4,.2],[35.8,-3.4,.2]]},
   {id:'c171',asset:'kultura',io:12,it:11,at:[-66.03,-549],h:19.4,
     poly:[[-50.66,-586.8],[-47.88,-587.02],[-42.12,-581.39],[-42.12,-579.17],[-29.85,-568.78],[-29.6,-565.8],[-21.57,-558.17],[-20.24,-559.06],[-13.66,-551.65],[-23.72,-542.36],[-25.17,-543.58],[-42.82,-526.78],[-66.03,-549],[-72.17,-548.67],[-75.01,-551.54],[-74.89,-560.94],[-64.96,-570.33],[-65.9,-575.42],[-62.55,-577.63],[-58.82,-577.07]],
-    // the two outside steel stairs on the south-east face
-    solid:[[[33.03,19.35],[34.23,19.29]],[[34.23,19.29],[33.99,14.1]],[[33.99,14.1],[32.79,14.15]],
-      [[35.63,32.14],[36.83,32.07]],[[36.83,32.07],[36.5,26.88]],[[36.5,26.88],[35.3,26.95]]],round:[]}];
+    // the two outside steel stairs on the south-east face: their outer side (the handrail)
+    solid:[[[34.23,19.29],[33.99,14.1]],[[36.83,32.07],[36.5,26.88]]],round:[],
+    stairs:[[33.028,19.345,-.04638,-.99892,.618],[35.628,32.141,-.06206,-.99807,1.072]]}];
 const lmvNear=(p,q)=>!!p&&Math.hypot(p[0]-q[0],p[1]-q[1])<1;
 const lmvOn=b=>ASSETS.has(b.asset);
 function lmvEdge(x,z,P){let d=1e9;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);
@@ -43,6 +45,10 @@ function lmvBuild(){
     b.walls=[];const F=b.F=lmvFrame(b);if(!F)continue;const{o,R,N,y0,at}=F;
     for(const[a,c]of b.solid){const A=at(...a),C=at(...c);addWall(A[0],A[1],C[0],C[1]);b.walls.push([A[0],A[1],C[0],C[1]]);}
     for(const[x,y,r]of b.round){const[px,pz]=at(x,y),q={x:px,z:pz,r};addProp(q);W.solids.push(q);}
+    if(typeof stpAdd==='function')for(const[x,y,tx,ty,g]of b.stairs||[]){
+      const q=(u0,u1,d0,d1)=>[[u0,d0],[u1,d0],[u1,d1],[u0,d1]].map(([u,d])=>at(x+tx*u-ty*d,y+ty*u+tx*d));
+      for(let k=0;k<12;k++)stpAdd(q(k*.3,k*.3+.32,.05,1.1),y0+g+(k+1)*3.7/12,'model');
+      stpAdd(q(3.6,5.2,0,1.2),y0+g+3.7,'model');}
     const G=new THREE.Group();G.name=b.asset;G.matrixAutoUpdate=false;G.matrix.set(R[0],0,-N[0],o[0],0,1,0,y0,R[1],0,-N[1],o[1],0,0,0,1);
     G.matrixWorldNeedsUpdate=true;worldGroup.add(G);b.group=G;
     ASSETS.load(b.asset).then(g=>{if(b.group!==G)return;const mats={};
