@@ -155,6 +155,19 @@ await check('a 0.55 m block is a step up: no hang, no clip leap, up in one go',a
   for(const who in moves){const M=moves[who]&&moves[who].step;if(!M){ok=false;continue;}
     const hang=M.log.filter(q=>q.f==='hang').length,K=Math.max(...M.log.map(q=>q.K));out[who]={hang,keys:K,e:+M.e.toFixed(3)};if(hang||K!==2||Math.abs(M.e-.55)>.05)ok=false;}
   return{ok,...out};});
+// a garden well (props2's well_492: a stone ring under a little roof; collision a ring 1.9 m high) is walked round, never climbed:
+// as her, walking at it from 8 sides for 3 s with Space every half second, she never comes inside the collision ring, never starts
+// a climb and she never stands or hangs more than a step over the ground (CLB.e; Space's plain jump there is not counted) (v93: up
+// through the roof onto it, pushed off by the ring, and the fall's ledge grab climbs again)
+await check('a garden well is walked round: never inside it, never climbed',async()=>{
+  const r=JSON.parse(await run(`const P=player,q=P2.sites.filter(q=>q.r.key==='well_492').sort((a,b)=>Math.hypot(a.x-P.x,a.z-P.z)-Math.hypot(b.x-P.x,b.z-P.z))[0],R=q.col[0].r;
+    let inside=9,climbs=0,rise=0,n=0,was=null;
+    for(let k=0;k<8;k++){const a=k*Math.PI/4;P.x=q.x-Math.sin(a)*3;P.z=q.z-Math.cos(a)*3;P.h=camH=a;P.speed=0;clReset();Object.assign(JUMP,{air:false,y:0,vy:0,pre:0,land:0,feet:0});
+      CLB.lx=P.x;CLB.lz=P.z;snapCamera();J.step(k?10:40);
+      J.step(180,['KeyW'],()=>{if(++n%30===0)press('Space');if(CLB.mv&&CLB.mv!==was)climbs++;was=CLB.mv;
+        inside=Math.min(inside,Math.hypot(P.x-q.x,P.z-q.z)-R);rise=Math.max(rise,CLB.e);});}
+    return JSON.stringify({who:MH.pl.indexOf(MH.player),inside:+inside.toFixed(2),climbs,rise:+rise.toFixed(2)});`));
+  return{ok:r.who===1&&r.inside>0&&!r.climbs&&r.rise<.6,...r};});
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
 if(errs.length)fails++;
