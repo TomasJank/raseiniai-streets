@@ -7,7 +7,7 @@
 const T3={R:[60,60,55,45,35,0],band:10,core:.75,top:.18,n:[1,1,1,.7,.7,0],cap:4096,move:4,
   // display colours, multiplying each tree's own crown colour: side away from the sun, side facing it; light through leaves; snow.
   // core: the blob's scale inside a card crown seen from above, top: the cards' lift there
-  shade:[.88,.9,1],sun:[1.14,1.1,1.1],through:.55,snow:[.98,.96,.9],
+  shade:[.88,.9,1],sun:[1.14,1.1,1.1],through:.55,snow:[.92,.93,.95],
   // sky light through the leaves, seen from under a crown
   sky:.9,
   // set by trees4, which draws the far crowns: the blob is then only the top-down core, shaded as the inside of the crown
@@ -91,20 +91,21 @@ function t3Shared(){
 // instanceColor), {depth} its customDepthMaterial so shadows follow the leaves. look 'leaf' (broadleaf) or 'needle' (spruce
 // bough); fade: the cards dither out past T3.R by instance centre, handing over to a blob (off for a volume drawn only as cards).
 // The shading reads the card's unit-volume position (darker low and deep inside), so the geometry stays unit-sized and the
-// instance matrix sizes it.
+// instance matrix sizes it. Snow on a spruce bough lies on its top face inside its outline, not in the needle notches, so the
+// needles show through it and under it.
 function t3Mat(look,fade){
   const S=t3Shared(),key=look+fade;if(S.mats[key])return S.mats[key];
   const U=S.U,add=(sh,...k)=>{for(const n of k)sh.uniforms[n]=U[n];},C=x=>`vec3(${x.map(v=>v.toFixed(3))})`;
-  const def={T3A:look==='needle'?'g':'r',T3S:look==='needle'?'a':'b'};if(fade)def.T3FADE='';
-  const vert=(sh,wind)=>sh.vertexShader.replace('#include <common>','#include <common>\n'+T3GL.pars+'attribute float aPh;uniform float uT,uWind3;uniform vec3 uL3;varying vec2 vU3;varying vec3 vLp3;varying float vNy3,vTop3;')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\n'+T3GL.fade+'\n#ifdef T3FADE\ntransformed*=1.-'+(T3.imp?'smoothstep(.05+aPh*.55,.45+aPh*.55,vF3)':'smoothstep(aPh*.6,aPh*.6+.4,vF3)')+';\n#endif\nvLp3=position;'+(wind?'float a3=sin(uT*(1.1+aPh)+aPh*40.+c3.x*.21+c3.z*.17)*uWind3*.55;vU3=mat2(cos(a3),sin(a3),-sin(a3),cos(a3))*(uv-.5)+.5;':'vU3=uv;'));
+  const def={T3A:look==='needle'?'g':'r',T3S:look==='needle'?'a':'b'};if(look==='needle')def.T3N='';if(fade)def.T3FADE='';
+  const vert=(sh,wind)=>sh.vertexShader.replace('#include <common>','#include <common>\n'+T3GL.pars+'attribute float aPh;uniform float uT,uWind3;uniform vec3 uL3;varying vec2 vU3;varying vec3 vLp3;varying float vNy3,vTop3,vPh3;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvPh3=aPh;'+T3GL.fade+'\n#ifdef T3FADE\ntransformed*=1.-'+(T3.imp?'smoothstep(.05+aPh*.55,.45+aPh*.55,vF3)':'smoothstep(aPh*.6,aPh*.6+.4,vF3)')+';\n#endif\nvLp3=position;'+(wind?'float a3=sin(uT*(1.1+aPh)+aPh*40.+c3.x*.21+c3.z*.17)*uWind3*.55;vU3=mat2(cos(a3),sin(a3),-sin(a3),cos(a3))*(uv-.5)+.5;':'vU3=uv;'));
   const frag='vec4 l3=texture2D(uLeaf,vU3);if(l3.T3A<.3)discard;';
   const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.defines=def;
   m.onBeforeCompile=sh=>{add(sh,'uCam3','uF3','uL3','uLeaf','uWind3','uTr3','uT','uSnow');
     sh.vertexShader=vert(sh,true).replace('vLp3=position;','vLp3=position;vNy3=inverseTransformDirection(transformedNormal,viewMatrix).y;\n#ifdef T3FADE\nvTop3='+T3GL.top+';\n#else\nvTop3=0.;\n#endif\n').replace('#include <shadowmap_vertex>','#ifdef USE_SHADOWMAP\nvec4 wp3=worldPosition;worldPosition.xyz+=uL3*2.;\n#endif\n#include <shadowmap_vertex>\n#ifdef USE_SHADOWMAP\nworldPosition=wp3;\n#endif');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLeaf;uniform float uSnow,uTr3;varying vec2 vU3;varying vec3 vLp3;varying float vNy3,vTop3;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLeaf;uniform float uSnow,uTr3;varying vec2 vU3;varying vec3 vLp3;varying float vNy3,vTop3,vPh3;')
       .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+frag)
-      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=(.68+.32*smoothstep(-1.,.9,vLp3.y))*mix(.8,1.,smoothstep(.1,.85,length(vLp3)))*(.72+.42*l3.T3S)*(.86+.2*smoothstep(.3,1.,l3.T3A))*(1.+'+T3.top+'*vTop3);\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+C(T3.snow)+',uSnow*.9*smoothstep(-.3,.45,vNy3));')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=(.68+.32*smoothstep(-1.,.9,vLp3.y))*mix(.8,1.,smoothstep(.1,.85,length(vLp3)))*(.72+.42*l3.T3S)*(.86+.2*smoothstep(.3,1.,l3.T3A))*(1.+'+T3.top+'*vTop3);\n#ifdef T3N\nfloat n3=.5+.5*sin(vU3.x*19.+vPh3*40.)*sin(vU3.y*27.+vPh3*17.);\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+C(T3.snow)+'*(.86+.14*vPh3)*mix(.8,1.,smoothstep(.1,.85,length(vLp3))),uSnow*.9*smoothstep(-.3,.45,vNy3)*(gl_FrontFacing?1.:.15)*smoothstep(.55,.85,l3.g-.3*n3));\n#else\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+C(T3.snow)+',uSnow*.9*smoothstep(-.3,.45,vNy3));\n#endif')
       .replace('#include <normal_fragment_begin>','float faceDirection=gl_FrontFacing?1.:-1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#if NUM_DIR_LIGHTS>0\ndiffuseColor.rgb*=mix('+C(T3.shade)+','+C(T3.sun)+',smoothstep(0.,1.,dot(normal,directionalLights[0].direction)));\n#endif')
       .replace('#include <lights_lambert_pars_fragment>',T3GL.lambert).replace('if(l3.T3A<.3)discard;','if(l3.T3A*t3Near()<.3)discard;');
