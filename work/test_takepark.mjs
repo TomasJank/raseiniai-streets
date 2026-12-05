@@ -21,7 +21,7 @@ await p.waitForTimeout(800);await p.screenshot({path:dir+'takepark_before.png'})
 await p.keyboard.press('KeyE');await p.waitForFunction(()=>__e("player.mode==='car'&&!CE.ph"),null,{timeout:6000,polling:100}).catch(()=>{});await p.screenshot({path:dir+'takepark_after.png'});
 const got=await E(`(()=>{const c=player.car,F=c&&c.g.userData.car2;return{mode:player.mode,parked:PARKED.cars.length,cars:world.cars.length,gone:!PARKED.cars.includes(__o),
   dx:c?Math.hypot(c.x-__o.x,c.z-__o.z):null,dh:c?Math.abs(c.h-__o.h):null,key:F&&F.key,near:parkedNear(__o.x,__o.z).includes(__o),
-  col:c?(m=>m.userData.cars4c!=null?m.userData.cars4c:null)(c.g.userData.body.children[0].material):null,same:c&&F?(m=>F.mask?!!m.userData.paint&&m.userData.paint.getHex()===cars4Own(F,__o.c):m===F.mat)(c.g.userData.body.children[0].material):null};})()`);
+  col:c?(m=>m.userData.cars4c!=null?m.userData.cars4c:null)(c.g.userData.body.children[0].material):null,same:c&&F?(m=>F.mask?!!m.userData.paint&&m.userData.paint.getHex()===cars4Own(F,__o.c):m.map===F.tex)(c.g.userData.body.children[0].material):null};})()`);
 check('E by a parked car puts the player in a car of that model and colour in its place',got.mode==='car'&&got.dx<1&&got.dh<.05&&got.key===pick.key&&got.same===true,{pick,got});
 check('the parked one is gone from the list and from collision',got.gone&&!got.near&&got.parked===pick.parked-1&&got.cars===pick.cars+1,{parked:[pick.parked,got.parked],cars:[pick.cars,got.cars]});
 const box=await E(`(()=>{const hit=(x,z)=>{const r=collideCar(x,z,1.05,{speed:0});return Math.hypot(r.x-x,r.z-z)>.02&&Array.isArray(r.hit&&r.hit.prop);};

@@ -188,9 +188,9 @@ const CARS4=(()=>{
   // police: the livery is in the material; cars2's hood lettering goes, its bar moves to this roof
   if(F.police){ch[5].visible=false;ch[6].position.z=F.roofZ;}
   // the garage's respray assigns a plain colour material to the body: take its colour for the textured paint instead
-  // one material per car and colour: its number plate's letters come from the material (carpaint)
-  const mats=new Map(),seed=Math.random();
-  const matFor=c=>{if(!F.mask)return F.mat;c=cars4Own(F,c);if(!mats.has(c)){const q=cars4Paint(F.tex,F.mask,[F.base.r,F.base.g,F.base.b],false,c);q.userData.keep=true;q.userData.seed=seed;mats.set(c,q);}return mats.get(c);};
+  // one material per car and colour (one per car without a mask): its number plate's letters come from where newCar put it (carpaint)
+  const mats=new Map(),at=g.userData.plateAt=new THREE.Vector2();
+  const matFor=c=>{c=F.mask?cars4Own(F,c):0;if(!mats.has(c)){const q=cars4Paint(F.tex,F.mask,[F.base.r,F.base.g,F.base.b],false,c);q.userData.keep=true;q.userData.at=at;mats.set(c,q);}return mats.get(c);};
   // the player's starting car keeps the model's own grey; traffic takes a palette colour
   let cur=F.police?F.mat:matFor(!G&&color===0x74767a?0xffffff:cars4Tone(F,cars4Colour(hash(color+':'+F.key))));
   Object.defineProperty(ch[0],'material',{configurable:true,get:()=>cur,set:v=>{cur=v&&v.color&&!v.map?(F.police?F.mat:matFor(v.color.getHex())):v;}});
@@ -198,6 +198,7 @@ const CARS4=(()=>{
   // glow by night; by day only a braking tail lamp shows
   lm.onBeforeRender=function(){before.apply(this,arguments);const k=clamp(ENV.night.value*1.25,0,1),u=m.userData;u.uHead.value*=k;u.uTail.value.multiplyScalar(tail.material.color.r>1?1:k);};
   return g;};}
+{const nc=newCar;newCar=function(x,z){const c=nc.apply(this,arguments),a=c.g.userData.plateAt;if(a)a.set(x,z);return c;};}
 // parked cars: instanced through parked2, textured; a detailed model gets its close-up version within 40 m
 function cars4Parked(){
   const cp=camera.position,band=(l,lo,hi)=>{const X=Float32Array.from(l,c=>c.x),Y=Float32Array.from(l,c=>c.y),Z=Float32Array.from(l,c=>c.z);

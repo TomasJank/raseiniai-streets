@@ -173,7 +173,13 @@
   "mask": true,
   "author": "dirocris",
   "credit": "Honda Accord",
-  "pageBytes": 250240
+  "pageBytes": 250240,
+  "plate": [
+   0.47,
+   2.25,
+   0.817,
+   -2.2
+  ]
  },
  "aero_bus": {
   "key": "aero_bus",
@@ -331,7 +337,13 @@
   "hiTex": true,
   "author": "xoliul",
   "credit": "Audi 80",
-  "pageBytes": 446076
+  "pageBytes": 446076,
+  "plate": [
+   0.507,
+   2.207,
+   0.778,
+   -2.178
+  ]
  },
  "corolla_e100": {
   "key": "corolla_e100",
@@ -503,7 +515,13 @@
   "hiTex": true,
   "author": "UVZZZ",
   "credit": "BMW 525i E34",
-  "pageBytes": 321936
+  "pageBytes": 321936,
+  "plate": [
+   0.345,
+   2.293,
+   0.705,
+   -2.226
+  ]
  },
  "e36_m3": {
   "key": "e36_m3",
@@ -695,7 +713,13 @@
   "hiTex": true,
   "author": "roh3d",
   "credit": "BMW E46",
-  "pageBytes": 333964
+  "pageBytes": 333964,
+  "plate": [
+   0.437,
+   2.2,
+   0.785,
+   -2.122
+  ]
  },
  "e90": {
   "key": "e90",
@@ -783,7 +807,13 @@
   "hiTex": true,
   "author": "rifdanzz",
   "credit": "BMW 320i E90",
-  "pageBytes": 264640
+  "pageBytes": 264640,
+  "plate": [
+   0.46,
+   2.22,
+   0.78,
+   -2.121
+  ]
  },
  "golf4_r32": {
   "key": "golf4_r32",
@@ -946,7 +976,13 @@
   "hiTex": true,
   "author": "ngon_3d",
   "credit": "Seat Ibiza",
-  "pageBytes": 268608
+  "pageBytes": 268608,
+  "plate": [
+   0.435,
+   1.895,
+   0.765,
+   -1.832
+  ]
  },
  "kamaz": {
   "key": "kamaz",
@@ -1286,7 +1322,13 @@
   "hiTex": true,
   "author": "tonielpro520",
   "credit": "Renault Megane Grand Tour",
-  "pageBytes": 400488
+  "pageBytes": 400488,
+  "plate": [
+   0.508,
+   2.189,
+   0.53,
+   -2.085
+  ]
  },
  "octavia1u": {
   "key": "octavia1u",
@@ -1465,7 +1507,13 @@
   "credit": "Skoda Octavia",
   "page": "https://sketchfab.com/3d-models/2005-skoda-octavia-c31169ccfd354b6c9b6f09964c113ae3",
   "police": 1,
-  "pageBytes": 508220
+  "pageBytes": 508220,
+  "plate": [
+   0.473,
+   2.236,
+   0.79,
+   -2.146
+  ]
  },
  "p206_2000": {
   "key": "p206_2000",
@@ -1553,7 +1601,13 @@
   "hiTex": true,
   "author": "tonielpro520",
   "credit": "Peugeot 206",
-  "pageBytes": 998160
+  "pageBytes": 998160,
+  "plate": [
+   0.225,
+   1.77,
+   0.7,
+   -1.821
+  ]
  },
  "p406": {
   "key": "p406",
@@ -1641,7 +1695,13 @@
   "author": "supercarmodels",
   "credit": "Peugeot 406",
   "tone": "light",
-  "pageBytes": 571344
+  "pageBytes": 571344,
+  "plate": [
+   0,
+   0,
+   0,
+   0
+  ]
  },
  "passat_b3": {
   "key": "passat_b3",
@@ -1725,7 +1785,13 @@
   "hiTex": true,
   "author": "kuwalol93",
   "credit": "VW Passat B3",
-  "pageBytes": 404872
+  "pageBytes": 404872,
+  "plate": [
+   0.48,
+   2.26,
+   0.79,
+   -2.197
+  ]
  },
  "ps1_bus": {
   "key": "ps1_bus",
@@ -1880,7 +1946,13 @@
   "hiTex": true,
   "author": "lionsharp",
   "credit": "Fiat Punto",
-  "pageBytes": 488132
+  "pageBytes": 488132,
+  "plate": [
+   0.393,
+   1.838,
+   0.787,
+   -1.742
+  ]
  },
  "sedan79": {
   "key": "sedan79",
@@ -1953,7 +2025,13 @@
   "mask": true,
   "author": "Han66st",
   "credit": "Lowpoly Sedan & Wagon",
-  "pageBytes": 76268
+  "pageBytes": 76268,
+  "plate": [
+   0.42,
+   2.094,
+   0.46,
+   -2.129
+  ]
  },
  "sprinter": {
   "key": "sprinter",
@@ -2037,7 +2115,13 @@
   "hiTex": true,
   "author": "kuwalol93",
   "credit": "Mercedes Sprinter",
-  "pageBytes": 387376
+  "pageBytes": 387376,
+  "plate": [
+   0.43,
+   2.924,
+   0.72,
+   -2.916
+  ]
  },
  "v70": {
   "key": "v70",
@@ -2124,7 +2208,13 @@
   "mask": true,
   "author": "bigslavehd",
   "credit": "Volvo V70",
-  "pageBytes": 202844
+  "pageBytes": 202844,
+  "plate": [
+   0.455,
+   2.297,
+   0.8,
+   -2.207
+  ]
  },
  "w124": {
   "key": "w124",
@@ -2212,7 +2302,13 @@
   "hiTex": true,
   "author": "San.Dro",
   "credit": "Mercedes-Benz W124",
-  "pageBytes": 293868
+  "pageBytes": 293868,
+  "plate": [
+   0.445,
+   2.31,
+   0.73,
+   -2.256
+  ]
  },
  "w140": {
   "key": "w140",
@@ -2388,7 +2484,13 @@
   "hiTex": true,
   "author": "homicivan53",
   "credit": "Mercedes-Benz W210",
-  "pageBytes": 351992
+  "pageBytes": 351992,
+  "plate": [
+   0.43,
+   2.352,
+   0.79,
+   -2.314
+  ]
  },
  "wagon79": {
   "key": "wagon79",
@@ -2461,7 +2563,13 @@
   "mask": true,
   "author": "Han66st",
   "credit": "Lowpoly Sedan & Wagon",
-  "pageBytes": 86324
+  "pageBytes": 86324,
+  "plate": [
+   0.42,
+   2.106,
+   0.76,
+   -2.074
+  ]
  },
  "zafira_a": {
   "key": "zafira_a",
@@ -2549,6 +2657,12 @@
   "hiTex": true,
   "author": "tonielpro520",
   "credit": "Opel Zafira",
-  "pageBytes": 357056
+  "pageBytes": 357056,
+  "plate": [
+   0.48,
+   2.083,
+   0.83,
+   -2.052
+  ]
  }
 }
