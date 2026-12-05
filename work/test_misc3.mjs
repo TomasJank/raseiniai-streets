@@ -32,9 +32,10 @@ await check('cameraOpenFieldUnchanged',`(()=>{const B=world.box;for(let k=0;k<40
   if(!free)continue;player.x=x;player.z=z;player.h=0;camH=0;M3.t=0;const out=new THREE.Vector3();desiredCam(out);const d=Math.hypot(out.x-x,out.z-z);return{ok:Math.abs(d-4.6)<.3,d};}return{ok:false,err:'no spot'};})()`);
 await check('cameraRecoversSmoothly',`(()=>{const k=[];M3.k=.2;M3.x=player.x;M3.z=player.z;const out=new THREE.Vector3();for(let i=0;i<40;i++){M3.t=performance.now()-16;desiredCam(out);k.push(M3.k);}
   let mono=true;for(let i=1;i<k.length;i++)if(k[i]<k[i-1]-1e-6||k[i]-k[i-1]>.1)mono=false;return{ok:mono&&k[39]>k[0],k0:k[0],k39:+k[39].toFixed(3)};})()`);
+// 68 dropped on v93-cars; 83 since a car that could not drive 3 m out of its spot goes too (53 slide along instead, 1052 kept)
 await check('parkedClear',`(()=>{const L=PARKED.cars;let pairs=0,bld=0;for(let i=0;i<L.length;i++){for(let j=i+1;j<L.length;j++)if(Math.hypot(L[i].x-L[j].x,L[i].z-L[j].z)<1.7)pairs++;
   const c=L[i],fx=Math.sin(c.h),fz=Math.cos(c.h);for(const a of[-1.3,0,1.3])if(world.collide(c.x+fx*a,c.z+fz*a,.72).hit){bld++;break;}}
-  return{ok:pairs===0&&bld===0&&L.length>1000&&M3.dropped.length<80,cars:L.length,dropped:M3.dropped.length,pairs,bld};})()`);
+  return{ok:pairs===0&&bld===0&&L.length>1000&&M3.dropped.length<90,cars:L.length,dropped:M3.dropped.length,pairs,bld};})()`);
 await check('parkedMeshesMatch',`(()=>{const n=PARKED.cars.length;let inst=0;for(const m of PARKED.meshes)if(m.instancesCount!=null)inst=Math.max(inst,m.instancesCount);return{ok:inst===n||inst>0,n,inst};})()`);
 await check('grassBladesHideInSnow',`(()=>{const m=grass.mesh.material;return{ok:m.customProgramCacheKey().endsWith('m3')};})()`);
 await check('modelRoofsPatched',`(()=>{let n=0,t=0;worldGroup.traverse(o=>{if(o.isMesh&&o.userData.m3){t++;if(o.material.userData.m3)n++;}});return{ok:n>=10,patched:n,meshes:t};})()`);

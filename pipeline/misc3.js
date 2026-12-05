@@ -30,7 +30,8 @@ function m3Block(x,y,z,m,near){
   out.set(x,y,z);
 };}
 
-// parked cars: a car whose 4 x 1.6 m box meets a building wall, a fence or another car's outline, a prop footprint or a trunk is dropped, with its outline walls
+// parked cars: a car whose 4 x 1.6 m box meets a building wall, a fence or another car's outline, a prop footprint or a trunk, or that
+// could not drive 3 m out of its spot, slides along itself or is dropped, with its outline walls
 function m3Cars(){
   const L=PARKED.cars,gone=new Set(),H=[];
   const sites=typeof P2!=='undefined'?P2.sites.filter(q=>q.s[1]>.3).map(q=>({x:q.x,z:q.z,ux:Math.cos(q.h),uz:-Math.sin(q.h),hu:q.s[0]/2,hv:q.s[2]/2})):[];
@@ -42,23 +43,43 @@ function m3Cars(){
   const segBox=(x0,z0,x1,z1)=>{let t0=0,t1=1;const dx=x1-x0,dz=z1-z0;
     for(const[p,q]of[[-dx,x0+2],[dx,2-x0],[-dz,z0+.8],[dz,.8-z0]]){if(!p){if(q<0)return false;continue;}const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r;}else{if(r<t0)return false;if(r<t1)t1=r;}}
     return true;};
+  let moved=0;
   for(const c of L){
-    const fx=Math.sin(c.h),fz=Math.cos(c.h),ci=Math.floor(c.x/8),cj=Math.floor(c.z/8);let bad=false;
-    for(const a of[-1.3,0,1.3])if(world.collide(c.x+fx*a,c.z+fz*a,.72).hit){bad=true;break;}
-    for(const o of sites)if(!bad&&Math.hypot(o.x-c.x,o.z-c.z)<8&&sat(c,fx,fz,o))bad=true;
-    for(let i=ci-1;i<=ci+1&&!bad;i++)for(let j=cj-1;j<=cj+1&&!bad;j++){
-      for(const p of props.get(i+','+j)||[]){if(p.r<.2||p.down)continue;const dx=p.x-c.x,dz=p.z-c.z,a=Math.abs(dx*fx+dz*fz)-2,b=Math.abs(dx*fz-dz*fx)-.8;
-        if(Math.hypot(Math.max(a,0),Math.max(b,0))<p.r){bad=true;break;}}
-      if(!bad)for(const s of walls.get(i+','+j)||[]){const x0=s[0]-c.x,z0=s[1]-c.z,x1=s[2]-c.x,z1=s[3]-c.z;
-        if(segBox(x0*fx+z0*fz,x0*fz-z0*fx,x1*fx+z1*fz,x1*fz-z1*fx)){bad=true;break;}}}
-    if(!bad)continue;
-    gone.add(c);
-    const k=[[2.2,.9],[2.2,-.9],[-2.2,.9],[-2.2,-.9]].map(([a,b])=>[c.x+fx*a+fz*b,c.z+fz*a-fx*b]),near=(x,z)=>k.some(q=>Math.abs(q[0]-x)<.2&&Math.abs(q[1]-z)<.2);
+    const fx=Math.sin(c.h),fz=Math.cos(c.h),ci=Math.floor(c.x/8),cj=Math.floor(c.z/8);
+    const k=[[2.2,.9],[2.2,-.9],[-2.2,.9],[-2.2,-.9]].map(([a,b])=>[c.x+fx*a+fz*b,c.z+fz*a-fx*b]),near=(x,z)=>k.some(q=>Math.abs(q[0]-x)<.2&&Math.abs(q[1]-z)<.2),
+      own=s=>near(s[0],s[1])&&near(s[2],s[3]);
+    // a twin parked on the same spot has its outline within own's reach: it is caught by its centre instead
+    const boxOk=(x,z)=>{const q={x,z},ci=Math.floor(x/8),cj=Math.floor(z/8);
+      if(L.some(o=>o!==c&&!gone.has(o)&&Math.hypot(o.x-x,o.z-z)<1.8))return false;
+      for(const a of[-1.3,0,1.3])if(world.collide(x+fx*a,z+fz*a,.72).hit)return false;
+      for(const o of sites)if(Math.hypot(o.x-x,o.z-z)<8&&sat(q,fx,fz,o))return false;
+      for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){
+        for(const p of props.get(i+','+j)||[]){if(p.r<.2||p.down)continue;const dx=p.x-x,dz=p.z-z,a=Math.abs(dx*fx+dz*fz)-2,b=Math.abs(dx*fz-dz*fx)-.8;
+          if(Math.hypot(Math.max(a,0),Math.max(b,0))<p.r)return false;}
+        for(const s of walls.get(i+','+j)||[]){const x0=s[0]-x,z0=s[1]-z,x1=s[2]-x,z1=s[3]-z;
+          if(!own(s)&&segBox(x0*fx+z0*fz,x0*fz-z0*fx,x1*fx+z1*fz,x1*fz-z1*fx))return false;}}
+      return true;};
+    // taken, it must drive 3 m ahead or back: the driven car's circles (r 1.05 at +-1.25 m) from where it stands along that run touch
+    // nothing but its own outline
+    const hits=(x,z)=>{if(world.collide(x,z,1.05).hit)return true;const i0=Math.floor(x/8),j0=Math.floor(z/8);
+      for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){
+        for(const p of props.get(i+','+j)||[])if(!p.down&&Math.hypot(p.x-x,p.z-z)<1.05+p.r)return true;
+        for(const s of walls.get(i+','+j)||[]){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);
+          if(!own(s)&&Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<1.05)return true;}}
+      return false;};
+    const run=(x,z,d)=>[0,.5,1,1.5,2,2.5,3].every(u=>!hits(x+fx*(d*u+1.25),z+fz*(d*u+1.25))&&!hits(x+fx*(d*u-1.25),z+fz*(d*u-1.25)));
+    // where it does not fit, the spot slides up to 1.5 m along the car before the car is dropped
+    const m=[0,.5,-.5,1,-1,1.5,-1.5].find(m=>{const x=c.x+fx*m,z=c.z+fz*m;return boxOk(x,z)&&(run(x,z,1)||run(x,z,-1));});
+    if(m===0)continue;
     for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const l=walls.get(i+','+j);if(!l)continue;
-      for(let n=l.length-1;n>=0;n--)if(near(l[n][0],l[n][1])&&near(l[n][2],l[n][3]))l.splice(n,1);}
+      for(let n=l.length-1;n>=0;n--)if(own(l[n]))l.splice(n,1);}
+    if(m===undefined){gone.add(c);continue;}
+    c.x+=fx*m;c.z+=fz*m;moved++;
+    const q=[[-2.2,-.9],[2.2,-.9],[2.2,.9],[-2.2,.9]].map(([a,b])=>[c.x+fx*a+fz*b,c.z+fz*a-fx*b]);for(let i=0;i<4;i++)addWall(...q[i],...q[(i+1)%4]);
   }
+  M3.moved=moved;
   M3.dropped=[...gone].map(c=>[Math.round(c.x),Math.round(c.z)]);
-  if(!gone.size)return;
+  if(!gone.size&&!moved)return;
   for(let i=L.length-1;i>=0;i--)if(gone.has(L[i]))L.splice(i,1);
   addParkedCars([]);
 }
