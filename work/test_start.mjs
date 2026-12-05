@@ -12,7 +12,9 @@ const api=`window.__t={get world(){return world},get player(){return player},get
   car(){const c=player.car||stLast,s=c.g.userData.st;return{x:c.x,z:c.z,h:c.h,k:stKey(s.G),col:s.col,paint:s.paint,hp:c.hp??1,shown:c.g.userData.body.children[0].material.uuid};},
   paint(col){const c=player.car;c.g.userData.body.children[0].material=new THREE.MeshPhongMaterial({color:col});},
   model(){const F=TRAFFIC_GEOS.find(G=>G.key&&G.key!=='audi80'),o=player.car,c=stPutCar(o.x,o.z,o.h,0x8a3324,F);player.car=c;return F.key;},
-  put(x,z){const c=player.car;c.x=x;c.z=z;c.speed=0;player.x=x;player.z=z;syncCar(c);}};`;
+  put(x,z){const c=player.car;c.x=x;c.z=z;c.speed=0;player.x=x;player.z=z;syncCar(c);},
+  get TV(){return TV},get camera(){return camera},get KEY(){return KEY},
+  normalCam(){const d=camera.getWorldDirection(new THREE.Vector3()),L=look.clone().sub(camera.position).normalize();return{d:+camera.position.distanceTo(camPos).toFixed(2),deg:+(Math.acos(Math.min(1,d.dot(L)))*57.3).toFixed(1)};}};`;
 const page='_start.html';fs.writeFileSync(dir+page,h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=metal','--ignore-gpu-blocklist','--allow-file-access-from-files','--autoplay-policy=no-user-gesture-required']});
 const fails=[],errs=[];let p;
@@ -106,6 +108,34 @@ await open(ctxG);
 await check('padWording',async()=>{const tip=document.getElementById('stTip');let a=tip.textContent;__t.TUT.i=1;__t.TUT.shown=false;await new Promise(r=>setTimeout(r,300));
   return{ok:/kairioji svirtelė/.test(a)&&/Circle/.test(tip.textContent),a,b:tip.textContent};});
 await ctxG.close();
+
+// ---- title: asked for with #title (automated browsers skip it otherwise) ----
+const ctxT=await b.newContext({viewport:{width:1100,height:640}});
+const titleAt=async()=>{p=await ctxT.newPage();p.on('pageerror',e=>errs.push(e.message));await p.goto('file://'+dir+page+'#title',{timeout:300000});await ready();};
+const startsPlay=async(name,t0)=>{const ok=await until(()=>!__t.TV,2500-(Date.now()-t0));const ms=Date.now()-t0;await p.waitForTimeout(150);
+  return check(name,([ok,ms])=>{const c=__t.normalCam(),h=document.getElementById('tl');return{ok:ok&&c.d<.8&&c.deg<3&&getComputedStyle(h).display!=='none'&&document.getElementById('tv').hidden,ms,cam:c};},[ok,ms]);};
+await titleAt();
+await check('titleShown',async()=>{const tv=document.getElementById('tv'),H={tv:!!__t.TV,shown:!tv.hidden,focus:document.activeElement===tv.querySelector('button'),
+    hud:['tl','bl'].some(k=>getComputedStyle(document.getElementById(k)).display!=='none')},C=__t.world.cars.filter(c=>c.ai&&!c.cop),P=__t.player,cam=__t.camera.position.clone(),c0=C.map(c=>[c.x,c.z]),p0=[P.x,P.z];
+  await new Promise(r=>setTimeout(r,3000));const moved=Math.max(...C.map((c,i)=>Math.hypot(c.x-c0[i][0],c.z-c0[i][1])));
+  return{ok:H.tv&&H.shown&&!H.hud&&H.focus&&/Raseiniai Streets/.test(document.getElementById('tv').textContent)&&__t.camera.position.distanceTo(cam)>1&&moved>3&&Math.hypot(P.x-p0[0],P.z-p0[1])<.01,
+    ...H,cam:+__t.camera.position.distanceTo(cam).toFixed(1),car:+moved.toFixed(1),you:+Math.hypot(P.x-p0[0],P.z-p0[1]).toFixed(3)};});
+await p.screenshot({path:shots+'10_title.png'});
+// W starts it; he does not walk while the camera comes down
+let t1=Date.now(),me=await p.evaluate(()=>[__t.player.x,__t.player.z]);await p.keyboard.down('KeyW');await p.waitForTimeout(900);
+await check('keysDoNotMove',w=>({ok:!!__t.TV&&__t.TV.go!=null&&!__t.KEY.KeyW&&Math.hypot(__t.player.x-w[0],__t.player.z-w[1])<.01,go:__t.TV&&__t.TV.go}),me);
+await startsPlay('keyStarts',t1);await p.keyboard.up('KeyW');
+await p.keyboard.press('Escape');await p.evaluate(()=>__t.store());
+// a returning player: the save made during the title still holds where he is
+const was=await p.evaluate(()=>JSON.parse(localStorage.getItem('raseiniai-streets-save')).st);await p.close();
+await titleAt();await p.waitForTimeout(5600);
+await check('titleSaveKeepsPlace',w=>{__t.store();const s=JSON.parse(localStorage.getItem('raseiniai-streets-save')).st,P=__t.player;
+  return{ok:!!__t.TV&&Math.hypot(s.x-w.x,s.z-w.z)<.05&&Math.hypot(P.x-w.x,P.z-w.z)<.05,saved:[s.x,s.z],want:[w.x,w.z],cam:[__t.camera.position.x|0,__t.camera.position.z|0]};},was);
+t1=Date.now();await p.click('#tv button');await startsPlay('clickStarts',t1);
+await p.screenshot({path:shots+'11_after_start.png'});
+await p.goto('file://'+dir+page,{timeout:300000});await ready();
+await check('automationSkipsTitle',()=>({ok:!__t.TV&&document.getElementById('tv').hidden&&!document.body.classList.contains('tv')&&getComputedStyle(document.getElementById('tl')).display!=='none'}));
+await ctxT.close();
 
 if(errs.length){console.log('errors',JSON.stringify(errs.slice(0,5)));fails.push('pageErrors');}
 console.log(fails.length?'FAIL '+fails.join(' '):'PASS');

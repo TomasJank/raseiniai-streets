@@ -4,7 +4,7 @@
 const ST_FIRST=(()=>{try{return localStorage.getItem(SAVE_KEY)==null;}catch(e){return false;}})();
 if(!save.v)save.tut=ST_FIRST?0:1;
 save.v=2;
-let stLast=null,stDead=false,TUT=null;
+let stLast=null,stDead=false,TUT=null,TV=null;
 const store0=store;
 store=function(){if(stDead)return;stSnap();store0();};
 addEventListener('pagehide',()=>store());
@@ -20,7 +20,7 @@ const stModel=k=>k==null?undefined:typeof k==='number'?TRAFFIC_GEOS[k]:CARS2.mod
 const r2=v=>Math.round(v*100)/100;
 
 function stSnap(){
-  if(!world||!world.meta.builtin||TUT)return;
+  if(!world||!world.meta.builtin||TUT||TV)return;
   if(player.car)stLast=player.car;
   const c=player.mode==='car'?player.car:stLast&&world.cars.includes(stLast)?stLast:null,s=c&&c.g.userData.st,m=mission;
   save.st={x:r2(player.x),z:r2(player.z),h:r2(player.h),foot:player.mode!=='car',
@@ -117,7 +117,7 @@ function tutEnd(done){
 }
 function tutTick(){
   if(player.car)stLast=player.car;
-  if(!TUT||document.getElementById('boot'))return;
+  if(!TUT||TV||document.getElementById('boot'))return;
   const now=performance.now();
   if(!TUT.t0){TUT.t0=now;toast('Sveikas atvykęs į Raseinius','Trumpa pamoka'+(tutHow().tf?'':' · Esc: praleisti'));}
   if(!TUT.shown){if(now<TUT.at||mapOpen)return;TUT.shown=true;tutShow();}
@@ -127,13 +127,70 @@ function tutTick(){
 }
 {const f=frame;frame=function(now){f(now);tutTick();};}
 {const f=press;press=function(code){
+  if(TV){tvGo();return;}
   if(TUT&&code==='Escape'&&!mapOpen&&$('#gpanel')?.hidden!==false){tutEnd(false);return;}
   if(TUT&&code==='KeyN')TUT.n=true;
   return f(code);};}
 {const sw=startWorld;let n=0;startWorld=function(){const r=sw.apply(this,arguments);
   // automated browsers (the test suites) start in the car as before unless they ask with window.__TUT
-  if(!n++){stSettings();if(!save.tut&&(!navigator.webdriver||window.__TUT))tutBegin();else stRestore();}
+  if(!n++){stSettings();if(!save.tut&&(!navigator.webdriver||window.__TUT))tutBegin();else stRestore();
+    if(world.meta.builtin&&(!navigator.webdriver||location.hash==='#title'))tvBegin();}
   return r;};}
+
+// ---------- title: the town live under the name and Start, on every visit ----------
+// The camera drifts round a few places, a dip to black between them. People are placed round the camera (updatePeople is told
+// it is the player) and the sun's shadow box follows what it looks at; the player stays where he is, undrawn, so a save
+// during the title keeps his place. Start, any key or a tap eases the camera down to his own in 1.5 s, then play begins.
+// shots: look-at x, z; the camera's bearing from it, start and end (radians); its distance and height (m)
+// Žemaičio aikštė and its monument; the Ėmimo į Dangų church; the pond south of it, the church across the water
+const TV_SHOTS=[[-189,-419,3.15,3.6,80,26],[173,-116,2.2,2.7,75,24],[203,-287,2.9,3.4,95,20]],TV_LEN=9,TV_HOLD=.3,TV_DIP=.4,TV_EASE=1.5,_tvP=new THREE.Vector3(),_tvL=new THREE.Vector3(),_tvD=new THREE.Vector3();
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+body.tv>*:not(#stage):not(#tv):not(#boot){display:none!important}
+#tv{position:fixed;inset:0;z-index:30;display:grid;align-content:end;justify-items:center;gap:24px;padding:0 16px calc(12vh + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent 40%,rgba(8,12,11,.62));transition:opacity .6s}
+#tv i{position:fixed;inset:0;background:#000;pointer-events:none}
+#tv h1{position:relative;margin:0;font:900 clamp(40px,min(11vw,17vh),120px)/.86 var(--display);letter-spacing:.02em;text-transform:uppercase;text-align:center;color:var(--amber);text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 28px rgba(0,0,0,.5)}
+#tv button{position:relative;font-size:18px;padding:12px 48px}
+#tv.go{opacity:0;pointer-events:none}`}));
+document.body.insertAdjacentHTML('beforeend','<div id="tv" hidden><i></i><h1>Raseiniai Streets</h1><button class="btn primary" type="button">Start</button></div>');
+const tvEl=$('#tv'),tvBlack=tvEl.firstChild;
+function tvBegin(){TV={t:0,i:-1,go:null,dxz:0,p0:new THREE.Vector3(),l0:new THREE.Vector3()};tvEl.hidden=false;document.body.classList.add('tv');tvBlack.style.opacity=1;tvEl.lastChild.focus({preventScroll:true});}
+function tvGo(){
+  if(!TV||TV.go!=null||document.getElementById('boot'))return;
+  TV.go=0;TV.p0.copy(camera.position);TV.l0.copy(_tvL);TV.dxz=Math.hypot(camPos.x-TV.p0.x,camPos.z-TV.p0.z);
+  tvEl.classList.add('go');initAudio();
+}
+// after the frame has placed the chase camera, the sun and the place labels round the player, and before culling and the render;
+// the labels come back with the HUD
+function tvCam(dt){
+  const T=TV,n=TV_SHOTS.length;if(T.go==null&&!document.getElementById('boot'))T.t+=dt;
+  const i=Math.floor(T.t/TV_LEN)%n,s=T.t%TV_LEN,[lx,lz,b0,b1,d,hh]=TV_SHOTS[i],b=b0+(b1-b0)*s/TV_LEN,gy=GY(lx,lz),cx=lx+Math.sin(b)*d,cz=lz+Math.cos(b)*d;
+  if(i!==T.i){T.i=i;perfT=0;}
+  if(T.go==null){_tvP.set(cx,Math.max(gy+hh,GY(cx,cz)+3),cz);_tvL.set(lx,gy+2,lz);
+    T.k=s<TV_HOLD?1:s<TV_HOLD+TV_DIP?1-(s-TV_HOLD)/TV_DIP:s>TV_LEN-TV_DIP?(s-TV_LEN+TV_DIP)/TV_DIP:0;tvBlack.style.opacity=T.k;}
+  else{
+    // to the camera the frame has just asked for, with a lift over the roofs when he is far from the shot
+    const e=smooth(0,TV_EASE,T.go+=dt);T.k=0;
+    _tvP.lerpVectors(T.p0,camPos,e);_tvP.y+=Math.sin(Math.PI*e)*Math.min(40,T.dxz*.1);_tvL.lerpVectors(T.l0,look,e);
+    if(e>=1){TV=null;tvEl.hidden=true;document.body.classList.remove('tv');}
+  }
+  camera.position.copy(_tvP);camera.lookAt(_tvL);camera.rotateX(-.12*(1-(T.go==null?0:smooth(0,TV_EASE,T.go))));
+  const t=sun.target.position;t.set(lx,gy,lz);if(T.go!=null)t.lerp(_tvD.set(player.x,GY(player.x,player.z),player.z),smooth(0,TV_EASE,T.go));
+  sun.position.set(t.x+105,t.y+85,t.z+65);
+  if(world.labels)for(const L of world.labels)L.sp.visible=false;
+}
+{const f=perfTick;perfTick=function(dt){if(TV)tvCam(dt);return f(dt);};}
+// the delivery beam and ring are play, not town
+{const f=gfxRender;gfxRender=function(){if(!TV)return f.apply(this,arguments);const b=beam.visible,r=ring.visible;beam.visible=ring.visible=false;
+  try{return f.apply(this,arguments);}finally{beam.visible=b;ring.visible=r;}};}
+// people come and go round the camera; while the screen is black they are placed in front of it
+{const f=updatePeople;updatePeople=function(dt){
+  if(!TV)return f(dt);
+  const P=player,x=P.x,z=P.z,h=P.h,v=personMesh.visible,c=camera.position;camera.getWorldDirection(_tvD);
+  P.x=c.x;P.z=c.z;P.h=Math.atan2(_tvD.x,_tvD.z)+(TV.k>.99?Math.PI:0);personMesh.visible=false;
+  try{return f(dt);}finally{P.x=x;P.z=z;P.h=h;personMesh.visible=v;}};}
+// any key starts, and none reaches the game until play begins (Tab and shortcuts with a modifier pass)
+addEventListener('keydown',e=>{if(!TV)return;e.stopImmediatePropagation();if(e.code==='Tab'||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();tvGo();},true);
+tvEl.addEventListener('pointerdown',tvGo);tvEl.lastChild.addEventListener('click',tvGo);
 
 // ---------- controls panel: quality override and a new game ----------
 // first rows: the panel runs off a short window at the bottom
