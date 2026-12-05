@@ -41,8 +41,9 @@ await check('swimming: 1.3 m/s, 2 m/s with Shift, pitched forward with the head 
   const a=JSON.parse(await ev(`(()=>{const e=MH.on[PLAYER_I],B=e&&e.bone,n=B&&(B.neck_01||B.head).getWorldPosition(new THREE.Vector3()),hd=B&&(B.head||B.Head).getWorldPosition(new THREE.Vector3()),pel=B&&B.pelvis.getWorldPosition(new THREE.Vector3());
     return JSON.stringify({v:SW.v,swim:SW.swim,lv:SW.lv,neck:n&&n.y-SW.lv,head:hd&&hd.y-SW.lv,pelvis:pel&&pel.y-SW.lv,pitch:e&&e.o.rotation.x,cam:camera.position.y-SW.lv});})()`));
   await p.keyboard.down('ShiftLeft');await wait(2500);const run=await ev('SW.v');await p.keyboard.up('ShiftLeft');await p.keyboard.up('KeyW');
-  // the crawl keeps the hips at the surface (the owner's choice, 2026-12-02; the breaststroke had them under it)
-  return{ok:a.swim&&Math.abs(a.v-1.3)<.15&&Math.abs(run-2)<.2&&a.pitch>1.1&&Math.abs(a.neck)<.2&&a.head>.05&&a.pelvis<.08&&a.cam>.4,...a,run};});
+  // in the water, not on it (2026-12-05): stroking, the pelvis -15..-6 cm and the head joint -3..+7 cm with the nose +1..+13 cm over the
+  // surface; on 9169443 the pelvis rode 0..+9 cm and the head +7..+16 cm, the back and thighs dry
+  return{ok:a.swim&&Math.abs(a.v-1.3)<.15&&Math.abs(run-2)<.2&&a.pitch>1.1&&Math.abs(a.neck)<.2&&a.head>-.05&&a.pelvis<-.04&&a.cam>.4,...a,run};});
 await check('strength: a warning at a quarter, slow when spent, under only after long and far from the bank, woken on dry land',async()=>{
   const r=await ev(`(()=>{${reset};const S=__S,P=player;P.x=S.pole[0];P.z=S.pole[1];KEY.KeyW=true;for(let i=0;i<5;i++)walk(.05);SW.st=.251;let toastAt=null;
     for(let i=0;i<40;i++){walk(.05);if(SW.warned&&!toastAt)toastAt=SW.st;}

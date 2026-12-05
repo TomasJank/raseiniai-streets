@@ -1,7 +1,7 @@
 // ---------- swim: swimming and wading, cars that float and sink, streams in carved channels (research/reports/swim.md) ----------
 // water3 measures the distance to the bank; here that becomes a depth (a 1:2.2 slope from the bank, capped by the pond's size).
 // Deeper than SW_IN the player swims at the surface instead of drowning; drowning is left only for a swimmer out of strength.
-const SW_IN=1.1,SW_OUT=.95,SW_V=1.3,SW_RUN=2,SW_PITCH=1.45,SW_STAM=240,SW_CAR_H=1.4;
+const SW_IN=1.1,SW_OUT=.95,SW_V=1.3,SW_RUN=2,SW_PITCH=1.35,SW_STAM=240,SW_CAR_H=1.4;
 const SW={swim:false,blend:0,tread:1,ph:0,v:0,st:1,warned:0,ex:0,lv:0,bob:0,d:0,wy:0,drown:false,dry:null,from:null,body:null,wk:0,high:0,cross:0};
 const w3D0=water3Depth;
 // water3's own drowning fires past W3_BAND; it now only runs when a tired swimmer goes under (SW.drown)
@@ -120,7 +120,7 @@ function swGoUnder(){
     if(typeof CE!=='undefined'&&CE.ph==='bail'&&D>SW_IN){CE.ph=null;fight.pDown=0;P.hp=CE.hp;}
     if(SW.swim&&D<SW_OUT)swLeave();
     else if(!SW.swim&&D>SW_IN&&!(fight.pDown>0)&&!JUMP.air)swEnter();
-    if(SW.swim){waterTick(dt);swimStep(dt);SW.blend=Math.min(1,SW.blend+dt*3);SW.d=D;return;}
+    if(SW.swim){waterTick(dt);swimStep(dt);SW.blend=Math.min(1,SW.blend+dt*2.5);SW.d=D;return;}
     SW.blend=Math.max(0,SW.blend-dt*2.5);
     const x0=P.x,z0=P.z,w0=P.walk,wet=inWater(x0,z0);
     walkS0(dt);
@@ -154,25 +154,25 @@ function swPose(o,B,w){
   _sH.set(Math.sin(h),0,Math.cos(h));_sL.set(Math.cos(h),0,-Math.sin(h));
   const ct=Math.cos(th),st=Math.sin(th);_sS.set(0,ct,0).addScaledVector(_sH,st);_sB.set(0,-st,0).addScaledVector(_sH,ct);
   // the head looks ahead, level, not at the bottom, and does not roll with the body
-  const hb=B.Head||B.head;if(hb){mhTurn(hb,_sq.setFromAxisAngle(_sL,-th*.8),w);mhTurn(hb,_sq.setFromAxisAngle(_sS,-roll),w);}
+  const hb=B.Head||B.head;if(hb){mhTurn(hb,_sq.setFromAxisAngle(_sL,-th*.9),w);mhTurn(hb,_sq.setFromAxisAngle(_sS,-roll),w);}
   const ch=B.spine_03||B.spine_02,nk=B.neck_01||hb;
   if(ch&&nk){ch.getWorldPosition(_sa);nk.getWorldPosition(_sb);
-    o.position.x+=(P.x-_sa.x)*w;o.position.z+=(P.z-_sa.z)*w;o.position.y+=(SW.lv+SW.bob+.07+.04*(1-tb)-_sb.y)*w;o.updateMatrixWorld(true);}
+    o.position.x+=(P.x-_sa.x)*w;o.position.z+=(P.z-_sa.z)*w;o.position.y+=(SW.lv+SW.bob+.07-.06*(1-tb)-_sb.y)*w;o.updateMatrixWorld(true);}
   for(const s of[1,-1]){const n=s>0?'_l':'_r',ua=B['upperarm'+n],la=B['lowerarm'+n],hd=B['hand'+n],th1=B['thigh'+n],ca=B['calf'+n],ft=B['foot'+n],bl=B['ball'+n];
     // crawl: the arm pulls from ahead of the head down and back to the hip under water, then comes forward over the water, elbow up
     const q=(p+(s>0?0:.5))%1,sc=Math.sin(p*T*2+(s>0?0:Math.PI));
     if(ua&&la){
       if(q<.55){const k=swS(0,.55,q),a=Math.PI*k;swDir(_sU,Math.cos(a),.12,Math.sin(a),s);swDir(_sD,Math.cos(a+.6*Math.sin(Math.PI*k)),.05,Math.sin(a+.6*Math.sin(Math.PI*k)),s);}
-      else{const k=(q-.55)/.45,u=Math.sin(Math.PI*k),c=-Math.cos(Math.PI*k);swDir(_sU,c,.6*u+.1,-.6*u,s);swDir(_sD,c+.5*u,.2*u,.25*u,s);}
+      else{const k=(q-.55)/.45,u=Math.sin(Math.PI*k),c=-Math.cos(Math.PI*k);swDir(_sU,c,.6*u+.1,-.8*u,s);swDir(_sD,c+.5*u,.2*u,.1*u,s);}
       // tread: upper arms down and out, forearms forward near the surface, sculling in and out
       _sa.copy(_sup).multiplyScalar(-.7).addScaledVector(_sL,.55*s).addScaledVector(_sH,.25);_sU.normalize().lerp(_sa.normalize(),tb).normalize();
       mhAim(ua,la,_sU,v);
       if(hd){_sa.copy(_sH).multiplyScalar(.6).addScaledVector(_sL,s*(.05+.5*sc)).addScaledVector(_sup,.15);_sD.normalize().lerp(_sa.normalize(),tb).normalize();mhAim(la,hd,_sD,v);}}
     // flutter kick near the surface, toes pointed; treading, the thighs forward and down and the shins circling under him
     if(th1&&ca){const f=Math.sin(p*T*3+(s>0?0:Math.PI)),e=p*T+(s>0?0:Math.PI);
-      swDir(_sU,-1,.06,.13+.1*f,s).normalize();_sa.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,.75+.25*Math.sin(e)).addScaledVector(_sL,.25*s);
+      swDir(_sU,-1,0,.03+.1*f,s).normalize();_sa.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,.75+.25*Math.sin(e)).addScaledVector(_sL,.25*s);
       _sU.lerp(_sa.normalize(),tl).normalize();mhAim(th1,ca,_sU,w);
-      swDir(_sD,-1,.04,.2+.1*Math.sin(p*T*3+.8+(s>0?0:Math.PI)),s).normalize();
+      swDir(_sD,-1,0,.1+.1*Math.sin(p*T*3+.8+(s>0?0:Math.PI)),s).normalize();
       _sa.copy(_sup).multiplyScalar(-1).addScaledVector(_sH,-.55+.4*Math.cos(e)).addScaledVector(_sL,.3*s*Math.sin(e));
       _sD.lerp(_sa.normalize(),tl).normalize();if(ft)mhAim(ca,ft,_sD,w);
       if(ft&&bl){swDir(_sa,-.9,0,.3,s);_sa.normalize().lerp(_sb.copy(_sH).addScaledVector(_sup,-.4).normalize(),tl).normalize();mhAim(ft,bl,_sa,w);}}
@@ -182,8 +182,8 @@ function swPose(o,B,w){
   charTick=function(){
     t0();const st=CHAR.ready&&CHAR.list[PLAYER_I];if(!st||!st.o.visible||player.mode!=='foot')return;
     const e=MH.on&&MH.on[PLAYER_I],m=e&&e.st===st,o=m?e.o:st.o,B=m?e.bone:st.bone;
-    if(SW.blend>.001)swPose(o,B,SW.blend);
-    if(SW.wy<0&&SW.blend<1){o.position.y+=SW.wy*(1-SW.blend);o.updateMatrixWorld(true);}
+    if(SW.wy<0){o.position.y+=SW.wy;o.updateMatrixWorld(true);}
+    if(SW.blend>.001)swPose(o,B,swS(0,1,SW.blend));
   };}
 {const p0=posePlayer;posePlayer=function(){if(!SW.swim)return p0();const P=player;poseAt(PLAYER_I,PLAYER_LOOK,P.x,P.z,P.h,SW_PITCH*SW.blend,SW.lv-1.1-GY(P.x,P.z),P.walk,0,false,0,null);};}
 // the camera follows the swimmer's water line and never dips under any water
