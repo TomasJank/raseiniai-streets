@@ -17,6 +17,9 @@ fleet, mix = json.load(open(os.path.join(d, 'fleet.json'))), json.load(open(os.p
 keys = sys.argv[2:] or list(mix['mix']) + [mix['police']]
 GLASS = (31, 38, 46)
 OWN = {'sedan79': (23, 23, 23), 'wagon79': (23, 23, 23), 'ibiza2': (85, 85, 85)}
+# windows painted into the photo texture under the paint mask: glass is the painted texels under the triangles above the belt
+# darker than this luma (0-255); their red is cleared too, so carpaint shades them as glass and a respray leaves them alone
+PHOTO = {'audi80': 105}
 
 
 def body(k):
@@ -39,6 +42,22 @@ for k in keys:
     def paint(u, v):
         return mk[min(mw - 1, max(0, int(u * mw))), min(mh - 1, max(0, int(v * mh)))][0] > 64
     glass = [];area = 0;yb = .62 * F['dims'][2]
+    if k in PHOTO:
+        up = [[(U[i * 2], U[i * 2 + 1]) for i in I[t:t + 3]] for t in range(0, len(I), 3)
+              if sum(P[i * 3 + 1] for i in I[t:t + 3]) / 3000 > yb]
+        for name in ([k + '_tm.png', k + '_mask.png'] if F.get('hiTex') else [k + '_mask.png']):
+            m = Image.open(os.path.join(d, name)).convert('RGBA'); w, h = m.size
+            cov = Image.new('L', (w, h), 0); dr = ImageDraw.Draw(cov)
+            for uv in up: dr.polygon([(u * w, v * h) for u, v in uv], fill=255, outline=255)
+            R, Gc, B, A = m.split(); r, g, cv = R.load(), Image.new('L', (w, h), 0), cov.load(); gp = g.load(); n = 0
+            for y in range(h):
+                for x in range(w):
+                    if cv[x, y] and r[x, y] > 64:
+                        t = tex((x + .5) / w, (y + .5) / h)
+                        if .3 * t[0] + .59 * t[1] + .11 * t[2] < PHOTO[k]: r[x, y] = 0; gp[x, y] = 255; n += 1
+            Image.merge('RGBA', (R, g, B, A)).save(os.path.join(out, name))
+            print(f'{k:13s} {name}: {n} painted texels above the belt made glass')
+        continue
     for t in range(0, len(I), 3):
         a, b, c = I[t], I[t + 1], I[t + 2]
         uv = [(U[i * 2], U[i * 2 + 1]) for i in (a, b, c)]
