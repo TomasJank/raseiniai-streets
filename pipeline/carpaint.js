@@ -72,7 +72,9 @@ ${inst?'':'#ifdef USE_INSTANCING\n  y=.35;\n#endif\n'}  cpK=${mask?'smoothstep(.
   // glass: two soft light streaks across the reflection, fixed to the reflected direction so they slide over the glass as the
   // car or the camera moves (a uniform sky read as a flat pane)
   e+=cpG*vec3(.85,.9,1.)*(.35*pow(max(0.,1.-abs(fract(rw.y*1.7+rw.x*.55+rw.z*.35)-.5)*7.),3.)+.15*pow(max(0.,1.-abs(fract(rw.y*3.1-rw.x*.4+.3)-.5)*9.),3.));
-  float F=(cpK*(.08+.75*g)+cpG*(.14+.8*g)+cpM*(.35+.45*f)+max(0.,1.-cpK-cpG-cpM-cpR)*(.02+.3*f)+cpR*.03*f)*(1.-.85*cpD)*(1.+.25*uCpWet);
+  // glass seen face on (side windows from the chase camera) reflects at least .24: at .14 it went near-black under any sky
+  // dimmer than a clear noon (overcast, late afternoon), the windscreen beside it pale
+  float F=(cpK*(.08+.75*g)+cpG*max(.14+.8*g,.24)+cpM*(.35+.45*f)+max(0.,1.-cpK-cpG-cpM-cpR)*(.02+.3*f)+cpR*.03*f)*(1.-.85*cpD)*(1.+.25*uCpWet);
   // wheels (the instanced draw; USE_INSTANCING is defined for the vertex shader only) reflect the sky grey: its blue read as blue hubcap gaps
   ${inst?'':'e=mix(e,vec3(dot(e,vec3(.3,.59,.11))),vCpI);'}  outgoingLight=outgoingLight*(1.-.45*F)+e*F*mix(vec3(1.),sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*2.,cpM)+reflectedLight.directSpecular;}
 #include <envmap_fragment>`);
