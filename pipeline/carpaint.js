@@ -5,7 +5,7 @@
 // above a darker skyline band and the ground, by Schlick Fresnel; a sharp sun glint; paint albedo capped so white keeps
 // its shading. Cheap path (phones, perf level >= 3, no sky cube): the sky from the hemisphere light instead of the cube.
 const CP={gly:{value:cpGlyphs()},q:{get value(){return!PHONE&&PERF.level<3&&gfxState.sky?1:0;}},env:{get value(){return gfxState.sky?gfxState.sky.rt.texture:null;}},
-  vars:'varying vec3 vCpP,vCpN;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight,uCpGl,uCpBelt;uniform vec4 uCpPl;uniform sampler2D uCpGly;flat varying float vCpS;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
+  vars:'varying vec3 vCpP,vCpN;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight,uCpGl,uCpBelt;uniform vec4 uCpPl;uniform sampler2D uCpGly;flat varying float vCpS,vCpI;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
   defs:`float cpH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}
 float cpV(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(cpH(i),cpH(i+vec2(1,0)),f.x),mix(cpH(i+vec2(0,1)),cpH(i+1.),f.x),f.y);}
 float cpFl(float L){return min(mix(L,1.,.75*smoothstep(.45,.8,L)),1.15);}
@@ -32,7 +32,7 @@ function cpPatch(m,mask,inst,F){
   const ob=m.onBeforeCompile,T=mask?inst?'vColor.rgb':'uPaint':'vec3(1.)';
   m.onBeforeCompile=function(sh){ob.call(this,sh);
     Object.assign(sh.uniforms,{uCpBelt:{get value(){const M=F&&F.M;return M?(DOOR_TUNE[M.key]||[])[4]||DOOR_DEF.b*M.dims[2]:0;}},uCpGly:CP.gly,uCpAt:{get value(){return m.userData.at||(m.userData.at=new THREE.Vector2());}},uCpPl:{value:new THREE.Vector4(...(F&&F.M.plate||[0,0,0,0]))},uCpGl:{get value(){return cpGl(F);}},uCpEnv:CP.env,uCpQ:CP.q,uCpLen:{value:F?F.len/2:9},uCpWet:ENV.wet,uCpSnow:ENV.snow,uCpNight:ENV.night});
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCpP,vCpN;flat varying float vCpS;uniform vec2 uCpAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCpP=position;vCpN=normal;vec2 cpAt=uCpAt;\n#ifdef USE_INSTANCING\ncpAt=instanceMatrix[3].xz;\n#endif\nvCpS=fract(sin(dot(cpAt,vec2(12.9898,78.233)))*43758.545);\n');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCpP,vCpN;flat varying float vCpS,vCpI;uniform vec2 uCpAt;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCpP=position;vCpN=normal;vec2 cpAt=uCpAt;vCpI=0.;\n#ifdef USE_INSTANCING\ncpAt=instanceMatrix[3].xz;vCpI=1.;\n#endif\nvCpS=fract(sin(dot(cpAt,vec2(12.9898,78.233)))*43758.545);\n');
     let f=sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment)
       .replace('#include <common>','#include <common>\n'+CP.vars).replace('void main() {',CP.defs+'void main() {')
       .replace('float k=texture2D(uMask,vMapUv).r,','float k=smoothstep(.25,.75,texture2D(uMask,vMapUv).r),').replace('T*min(L,1.6)','T*cpFl(L)')
@@ -73,7 +73,8 @@ ${inst?'':'#ifdef USE_INSTANCING\n  y=.35;\n#endif\n'}  cpK=${mask?'smoothstep(.
   // car or the camera moves (a uniform sky read as a flat pane)
   e+=cpG*vec3(.85,.9,1.)*(.35*pow(max(0.,1.-abs(fract(rw.y*1.7+rw.x*.55+rw.z*.35)-.5)*7.),3.)+.15*pow(max(0.,1.-abs(fract(rw.y*3.1-rw.x*.4+.3)-.5)*9.),3.));
   float F=(cpK*(.08+.75*g)+cpG*(.14+.8*g)+cpM*(.35+.45*f)+max(0.,1.-cpK-cpG-cpM-cpR)*(.02+.3*f)+cpR*.03*f)*(1.-.85*cpD)*(1.+.25*uCpWet);
-  outgoingLight=outgoingLight*(1.-.45*F)+e*F*mix(vec3(1.),sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*2.,cpM)+reflectedLight.directSpecular;}
+  // wheels (the instanced draw; USE_INSTANCING is defined for the vertex shader only) reflect the sky grey: its blue read as blue hubcap gaps
+  ${inst?'':'e=mix(e,vec3(dot(e,vec3(.3,.59,.11))),vCpI);'}  outgoingLight=outgoingLight*(1.-.45*F)+e*F*mix(vec3(1.),sampledDiffuseColor.rgb*sampledDiffuseColor.rgb*2.,cpM)+reflectedLight.directSpecular;}
 #include <envmap_fragment>`);
     // carlook's spec line and reflection stay in the text but do nothing
     if(f.includes('clS=.35*clK'))f=f.replace('#include <lights_lambert_fragment>','clS=0.;clK=0.;clG=0.;\n#include <lights_lambert_fragment>');
