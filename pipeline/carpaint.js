@@ -4,8 +4,8 @@
 // bright neutral trim (metal), dark rubber and plastic, and lamp lenses at the ends. Reflections: the sky cube gfx renders
 // above a darker skyline band and the ground, by Schlick Fresnel; a sharp sun glint; paint albedo capped so white keeps
 // its shading. Cheap path (phones, perf level >= 3, no sky cube): the sky from the hemisphere light instead of the cube.
-const _cpV=new THREE.Vector4(),_cpW=new THREE.Vector4(),_cpX=new THREE.Vector4(),CP={gly:{value:cpGlyphs()},q:{get value(){return!PHONE&&PERF.level<3&&gfxState.sky?1:0;}},env:{get value(){return gfxState.sky?gfxState.sky.rt.texture:null;}},
-  vars:'varying vec3 vCpP,vCpN;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight,uCpGl,uCpBelt;uniform vec4 uCpDz,uCpDy,uCpPl;uniform float uCpSeed;uniform sampler2D uCpGly;varying float vCpS;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
+const _cpX=new THREE.Vector4(),CP={gly:{value:cpGlyphs()},q:{get value(){return!PHONE&&PERF.level<3&&gfxState.sky?1:0;}},env:{get value(){return gfxState.sky?gfxState.sky.rt.texture:null;}},
+  vars:'varying vec3 vCpP,vCpN;uniform samplerCube uCpEnv;uniform float uCpQ,uCpLen,uCpWet,uCpSnow,uCpNight,uCpGl,uCpBelt;uniform vec4 uCpPl;uniform float uCpSeed;uniform sampler2D uCpGly;varying float vCpS;float cpK,cpG,cpM,cpR,cpD,cpS,cpN,cpA;',
   defs:`float cpH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545);}
 float cpV(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(cpH(i),cpH(i+vec2(1,0)),f.x),mix(cpH(i+vec2(0,1)),cpH(i+1.),f.x),f.y);}
 float cpFl(float L){return min(mix(L,1.,.75*smoothstep(.45,.8,L)),1.15);}
@@ -22,15 +22,6 @@ return r.y>0.?mix(sl,s,smoothstep(h-w,h+w,r.y)):mix(sl,g*.35,smoothstep(0.,.1,-r
 function cpGl(F){if(!F||!F.mask)return 0;if(F.cpGl!==undefined)return F.cpGl;const im=F.mask.image;if(!im||!im.complete||!im.width)return 0;
   const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
   const d=x.getImageData(0,0,c.width,c.height).data;let g=0;for(let i=0;i<d.length;i+=4)if(d[i+1]!==d[i]){g=1;break;}return F.cpGl=g;}
-// the doors' outline as doors.js cuts it (doorSplit: DOOR_TUNE or DOOR_DEF, the door bottom from the side's lowest point between
-// the wheels), for the seams: front edge zF at the belt and zT at the window top, rear edge zB at the bottom and zBt at the
-// window top, door bottom y0, belt yb, window top y1; the rear door's rear edge zR (in front of the rear wheel arch) where the
-// front door is a four-door's (under 1.2 m long, 0.6-1.1 m from its rear edge to the arch), else none. Once per body geometry
-function cpDoor(F){const M=F&&F.M,g=F&&(F.hi?F.hi.paint:F.paint);if(!M||!M.wheels||!g||DOOR_TUNE[M.key]===0)return null;if(F.cpDoorG===g)return F.cpDoor;
-  const P=g.attributes.position.array,[zf,zr]=M.axles,r=M.r,hw=M.dims[1]/2,H=M.dims[2],D=DOOR_DEF;let ys=1e9;
-  for(let i=0;i<P.length;i+=3)if(Math.abs(P[i])>hw*.8&&P[i+2]<zf-r-.2&&P[i+2]>zr+r+.2&&P[i+1]>.05)ys=Math.min(ys,P[i+1]);
-  const zd=zf-r-D.f,[zF,zT,zB,zBt,yb,y1,yo]=DOOR_TUNE[M.key]||[zd,zd-D.a*(H*(1-D.b)-D.t),zd-D.L,zd-D.L,H*D.b,H-D.t],y0=yo||(ys<1e9?ys:r*.7)+D.s;
-  const zR=zr+r+.06,four=zF-zB<1.2&&zB-zR>.6&&zB-zR<1.1;F.cpDoorG=g;return F.cpDoor={z:[zF,zT,zB,zBt],y:[y0,yb,y1,four?zR:-99]};}
 // number plates: three letters and three digits in one canvas, each glyph a 48 x 72 cell (the 26 letters, then 0-9)
 function cpGlyphs(){const c=document.createElement('canvas');c.width=36*48;c.height=72;const x=c.getContext('2d');x.font='bold 92px Arial, Helvetica, sans-serif';
   x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';
@@ -83,7 +74,7 @@ function cpPatch(m,mask,inst,F){
   if(!m||m.userData.cp)return m;m.userData.cp=true;
   const ob=m.onBeforeCompile,T=mask?inst?'vColor.rgb':'uPaint':'vec3(1.)';
   m.onBeforeCompile=function(sh){ob.call(this,sh);
-    Object.assign(sh.uniforms,{uCpBelt:{get value(){const M=F&&F.M;return M?(DOOR_TUNE[M.key]||[])[4]||DOOR_DEF.b*M.dims[2]:0;}},uCpGly:CP.gly,uCpSeed:{get value(){return m.userData.seed||0;}},uCpPl:{get value(){const p=cpPlate(F);return p?_cpX.set(...p):_cpX.set(0,0,0,0);}},uCpDz:{get value(){const d=cpDoor(F);return d?_cpV.set(...d.z):_cpV.set(0,0,0,0);}},uCpDy:{get value(){const d=cpDoor(F);return d?_cpW.set(...d.y):_cpW.set(0,0,0,-99);}},uCpGl:{get value(){return cpGl(F);}},uCpEnv:CP.env,uCpQ:CP.q,uCpLen:{value:F?F.len/2:9},uCpWet:ENV.wet,uCpSnow:ENV.snow,uCpNight:ENV.night});
+    Object.assign(sh.uniforms,{uCpBelt:{get value(){const M=F&&F.M;return M?(DOOR_TUNE[M.key]||[])[4]||DOOR_DEF.b*M.dims[2]:0;}},uCpGly:CP.gly,uCpSeed:{get value(){return m.userData.seed||0;}},uCpPl:{get value(){const p=cpPlate(F);return p?_cpX.set(...p):_cpX.set(0,0,0,0);}},uCpGl:{get value(){return cpGl(F);}},uCpEnv:CP.env,uCpQ:CP.q,uCpLen:{value:F?F.len/2:9},uCpWet:ENV.wet,uCpSnow:ENV.snow,uCpNight:ENV.night});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCpP,vCpN;varying float vCpS;uniform float uCpSeed;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCpP=position;vCpN=normal;vCpS=uCpSeed;\n#ifdef USE_INSTANCING\nvCpS=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.545);\n#endif\n');
     let f=sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment)
       .replace('#include <common>','#include <common>\n'+CP.vars).replace('void main() {',CP.defs+'void main() {')
@@ -101,16 +92,6 @@ ${inst?'':'#ifdef USE_INSTANCING\n  y=.35;\n#endif\n'}  cpK=${mask?'smoothstep(.
   cpR=o*(1.-cpG)*(1.-smoothstep(.07,.2,l))*(1.-smoothstep(.55,.8,y));
   cpM=o*(1.-cpG)*smoothstep(.4,.58,l)*(1.-smoothstep(.06,.14,s))*(1.-smoothstep(.84,.94,l));
   float n=cpV(vCpP.zy*vec2(2.3,7.)+vCpP.x*1.7)*.6+cpV(vCpP.xz*3.1+vCpP.y*5.)*.4;
-  // door seams on the side panels' paint, exactly on the cut's planes (front, its slanted top part, rear, bottom; the rear door's rear edge
-  // below the belt), and a short dark handle 10 cm under the belt behind each door's rear edge
-  if(uCpDz.x!=0.&&abs(vCpP.x)>.3&&abs(normalize(vCpN).x)>.55){vec3 q=vCpP;float zF=uCpDz.x,zT=uCpDz.y,zB=uCpDz.z,zBt=uCpDz.w,y0=uCpDy.x,yb=uCpDy.y,y1=uCpDy.z,zR=uCpDy.w,
-      a=(zF-zT)/(y1-yb),p=(zBt-zB)/(y1-y0),ef=max(q.z-zF,a*(q.y-yb)+q.z+.05-zF),er=zB+p*(q.y-y0)-q.z,eb=y0-q.y,et=q.y-y1,
-      w=.0035+.7*length(fwidth(q)),in1=step(max(max(ef,er),max(eb,et)),w),sm=in1*(1.-smoothstep(w*.5,w,min(min(abs(ef),abs(er)),abs(eb))));
-    float hz=zB+p*(q.y-y0);sm=max(sm,step(.04,q.z-hz)*step(q.z-hz,.16)*step(yb-.125,q.y)*step(q.y,yb-.095));
-    if(zR>-90.){float er2=zR-q.z,ef2=q.z-hz;sm=max(sm,step(q.y,yb)*step(y0-w,q.y)*(1.-smoothstep(w*.5,w,abs(er2)))*step(ef2,w)*step(-1.2,ef2));
-      sm=max(sm,step(.04,q.z-zR)*step(q.z-zR,.16)*step(yb-.125,q.y)*step(q.y,yb-.095));
-      sm=max(sm,step(q.y,y0+w)*step(y0-w,q.y)*step(zR,q.z)*step(q.z,hz));}
-    diffuseColor.rgb*=1.-.72*sm*cpK;}
   // number plates (cars.js's Lithuanian layout, 52 x 11 cm in a black rim: the blue band, three letters, a gap, three digits),
   // laid on the end's own surface from the front (uCpPl.xy: centre height, innermost z) and the rear (zw); letters from the car
   if(abs(vCpP.x)<.268){float d=sign(vCpP.z),py=d>0.?uCpPl.x:uCpPl.z,pz=d>0.?uCpPl.y:uCpPl.w;vec3 q=vCpP;
