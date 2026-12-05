@@ -4,8 +4,9 @@
 // house5a, gvhouse, aivhouse, ...) baked top-down below 1.4 m once it is in the scene. world.surf adds it, so everyone posed on
 // GY + world.surf (player, townsfolk, Gvidas, animals, bubbles, leaves) stands on top; cars read the old surface.
 // A cell up to STP.up above its neighbour is stepped onto, ramped over STP.R outside its edge; a higher edge is a wall that
-// a jump can clear (the player) or that people walk round (pedbush's grid). Cells over 1.3 m (extension walls) only block.
-const STP={C:.2,T:new Map(),up:.53,R:.3,top:1.3,boxes:[],pend:[],baked:new WeakSet(),w:null,car:0,t:0,n:{kit:0,def:0,part:0,model:0}};
+// a jump can clear (the player) or that people walk round (pedbush's grid). House parts are Infinity: they
+// only block. The cells go as high as anything stood on (lmcivic's outside stairs, 3.7 m).
+const STP={C:.2,T:new Map(),up:.53,R:.3,boxes:[],pend:[],baked:new WeakSet(),w:null,car:0,t:0,n:{kit:0,def:0,part:0,model:0}};
 const stpK=(ti,tj)=>ti*65536+tj;
 function stpCell(i,j){const a=STP.T.get(stpK(i>>5,j>>5));return a?a[(i&31)*32+(j&31)]:0;}
 function stpPut(i,j,r){const k=stpK(i>>5,j>>5);let a=STP.T.get(k);if(!a)STP.T.set(k,a=new Float32Array(1024));const o=(i&31)*32+(j&31);if(r>a[o])a[o]=r;}
@@ -14,8 +15,8 @@ const stpG=(x,z)=>GY(x,z)+(world.surf.stpBase||world.surf)(x,z);
 function stpAt(x,z){
   const C=STP.C,ci=Math.floor(x/C),cj=Math.floor(z/C);
   if(!STP.T.has(stpK((ci-2)>>5,(cj-2)>>5))&&!STP.T.has(stpK((ci+2)>>5,(cj-2)>>5))&&!STP.T.has(stpK((ci-2)>>5,(cj+2)>>5))&&!STP.T.has(stpK((ci+2)>>5,(cj+2)>>5)))return 0;
-  const b=stpCell(ci,cj),h0=b>STP.top?0:b,up=h0+STP.up;let h=h0;
-  for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){const r=stpCell(i,j);if(!r||r>STP.top||r<=h0||r>up)continue;
+  const b=stpCell(ci,cj),h0=b===Infinity?0:b,up=h0+STP.up;let h=h0;
+  for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){const r=stpCell(i,j);if(!r||r<=h0||r>up)continue;
     const d=Math.max(Math.abs((i+.5)*C-x),Math.abs((j+.5)*C-z))-C/2;if(d<STP.R){const v=h0+(r-h0)*(1-d/STP.R);if(v>h)h=v;}}
   return h;
 }
@@ -94,7 +95,7 @@ function stpBake(G){
   if(A===KIT_S&&faces==='flrt'&&col&&col[0]===.6&&col[1]===.6&&col[2]===.58)stpAdd([F.P(s0,o0,0),F.P(s1,o0,0),F.P(s1,o1,0),F.P(s0,o1,0)].map(q=>[q[0],q[2]]),y1,'kit',true);
   return kb.apply(this,arguments);};}
 {const kh=kitHouse;kitHouse=function(B,P,s,K,prev,...r){
-  return kh(B,P,s,K,function(B2,p,sp){const v=prev.apply(this,arguments);if(sp&&sp.h>0&&p.length>=3)stpAdd(p,(sp.y0||0)+sp.h,'part');return v;},...r);};}
+  return kh(B,P,s,K,function(B2,p,sp){const v=prev.apply(this,arguments);if(sp&&sp.h>0&&p.length>=3)stpAdd(p,Infinity,'part');return v;},...r);};}
 {const dd=defDoor;defDoor=function(W,w,sm,dw,dh,col,frame,step,lift){
   const ok=dd.apply(this,arguments);if(!ok||!step)return ok;
   const x=w.a[0]+w.u[0]*sm,z=w.a[1]+w.u[1]*sm,g=GY(x,z),yd=Math.max(w.yb+.02,g+lift);if(yd-g<=.12)return ok;

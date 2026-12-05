@@ -122,6 +122,32 @@ await check('cost: layer lookup per call, bake per model, page errors',async()=>
   r.perFrame={calls:Math.round(calls/frames),ms:+(calls/frames*r.surfNs.nearStoop/1e6).toFixed(3)};
   return{ok:errs.length===0&&r.surfNs.nearStoop<5000&&r.perFrame.ms<.5,...r,errs:errs.slice(0,3)};});
 
+// the culture centre's outside stairs (build_kultura.py: 12 open treads every .3 m up 3.7 m to a landing; lmcivic puts them in the
+// layer): as her, the flight nearer the start walked up with W alone, frames stepped by hand, then back down. On the treads the
+// whole way: her feet no more than 8 cm under the tread under her centre and at most about one tread over it (the layer ramps
+// up over .3 m before each edge, so on a .3 m pitch she rides up to a tread ahead: .48 m on this diagonal flight), no frame
+// rising or dropping more than .25 m, no fall, onto the landing and back on the ground (v93-all: stopped at the foot by a wall)
+await check('outside stairs: up to the landing and back down with W alone, on the treads, no fall',async()=>{
+  const r=await ev(`(()=>{window.requestAnimationFrame=()=>0;let vt=performance.now(),k=0;const pl=player,J=JUMP,R=3.7/12;
+    while(MH.pl.indexOf(MH.player)!==1&&k++<5)press('KeyL');
+    const F=LMV.find(b=>b.id==='c171').F,st=world.start;
+    const S=[[33.028,19.345,-.04638,-.99892,.618],[35.628,32.141,-.06206,-.99807,1.072]].map(([x,y,tx,ty,g])=>{const P=(u,d)=>F.at(x+tx*u-ty*d,y+ty*u+tx*d),o=P(0,0),a=P(1,0),b=P(0,1);
+      return{P,o,r:[a[0]-o[0],a[1]-o[1]],n:[b[0]-o[0],b[1]-o[1]],y0:F.y0+g};}).sort((a,b)=>Math.hypot(a.o[0]-st[0],a.o[1]-st[1])-Math.hypot(b.o[0]-st[0],b.o[1]-st[1]))[0];
+    const ud=()=>[(pl.x-S.o[0])*S.r[0]+(pl.z-S.o[1])*S.r[1],(pl.x-S.o[0])*S.n[0]+(pl.z-S.o[1])*S.n[1]];
+    const tread=(u,d)=>{let t=null;if(d>=.05&&d<=1.1)for(let i=0;i<12;i++)if(u>=i*.3&&u<=i*.3+.32)t=S.y0+(i+1)*R;if(u>=3.6&&u<=5.2&&d>=0&&d<=1.2)t=S.y0+3.7;return t;};
+    const feet=()=>GY(pl.x,pl.z)+world.surf(pl.x,pl.z)+CLB.e+(J.air?J.y:0);
+    const walk=(n,h,stop)=>{pl.h=camH=h;let last=feet(),rise=0,drop=0,air=0,lo=9,hi=-9,on=0;for(const q in KEY)KEY[q]=false;KEY.KeyW=true;
+      for(let i=0;i<n;i++){vt+=1000/60;frame(vt);const y=feet(),[u,d]=ud(),t=tread(u,d);rise=Math.max(rise,y-last);drop=Math.max(drop,last-y);last=y;if(J.air||CLB.mv)air++;
+        if(t!==null){on++;lo=Math.min(lo,y-t);hi=Math.max(hi,y-t);}if(stop(u))break;}
+      KEY.KeyW=false;const[u]=ud();return{u:+u.toFixed(2),feet:+(feet()-S.y0).toFixed(3),ground:+(GY(pl.x,pl.z)+world.surf.stpBase(pl.x,pl.z)-S.y0).toFixed(3),
+        rise:+rise.toFixed(3),drop:+drop.toFixed(3),air,onTreads:on,overTread:[+lo.toFixed(3),+hi.toFixed(3)]};};
+    if(pl.mode==='car')enterExit();heat=0;while(cops.length)removeCop(cops[0]);fight.pDown=0;clReset();Object.assign(J,{air:false,y:0,vy:0,pre:0,land:0,feet:0});
+    const h=Math.atan2(S.r[0],S.r[1]),[x,z]=S.P(-1.5,.6);pl.x=x;pl.z=z;pl.h=h;pl.speed=0;camH=h;snapCamera();CLB.lx=x;CLB.lz=z;
+    for(let i=0;i<20;i++){vt+=1000/60;frame(vt);}
+    const up=walk(360,h,u=>u>4.3),down=walk(360,h+Math.PI,u=>u<-1);return{foot:S.o.map(v=>+v.toFixed(1)),up,down};})()`);
+  const {up,down}=r,on=w=>w.onTreads>20&&w.overTread[0]>-.08&&w.overTread[1]<.55;
+  return{ok:up.u>3.8&&Math.abs(up.feet-3.7)<.03&&on(up)&&up.rise<.25&&!up.air&&down.u<-.3&&Math.abs(down.feet-down.ground)<.03&&on(down)&&down.drop<.25&&!down.air,...r};});
+
 await b.close();fs.unlinkSync(dir+'_steps.html');
 if(fails){console.log(fails+' failed');process.exit(1);}
 console.log('all passed');
