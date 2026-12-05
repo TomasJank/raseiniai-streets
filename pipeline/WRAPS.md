@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (198)
+## By function (199)
 
 | function | defined in | layers |
 |---|---|---|
