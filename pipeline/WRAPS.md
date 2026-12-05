@@ -180,6 +180,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `pedAct` | work/build/v37.html | people2.js (wraps) |
 | `pedBubbles` | work/build/v37.html | react.js (wraps) |
 | `pedRejoin` | work/build/v37.html | add_talk.py (text patched) |
+| `pedSeats` | work/build/v37.html | props2.js (wraps) |
 | `perfAuto` | perf2.js | perf3.js (replaces) |
 | `perfT` | work/build/v37.html | perf.js (defines again) |
 | `pickTalk` | work/build/v37.html | add_dialog.py (text patched) |
@@ -251,7 +252,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | fix_peds.js | `pedPush`, `pedTarget` |
 | gvidas.js | `charAnim`, `charTick`, `poseAt`, `storyTick` |
 | mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `press`, `randomLook` |
-| props2.js | `buildExtra`, `jumpTable` |
+| props2.js | `buildExtra`, `jumpTable`, `pedSeats` |
 | tex.js | `addBuilding`, `buildWorld`, `mkGeo` |
 | lmreg.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
 | maxima.js | `buildStory` |

@@ -211,3 +211,27 @@ function p2Build(){
       if(l)JUMP.tab.set(kk,l.filter(e=>!(e[2]===.96&&Math.hypot(e[0]-q.x,e[1]-q.z)<.3)));}}
     for(const[x,z,h]of P2.tops){const k=Math.floor(x)+','+Math.floor(z);(JUMP.tab.get(k)||JUMP.tab.set(k,[]).get(k)).push([x,z,h]);}};
 }
+// Seats on benches (pedSeats: two per bench, 6 cm ahead of its middle) take the seat's front edge and its top from the bench's own
+// mesh: in the middle the clip's feet came down through the slats with the hips hanging over the back edge. A seat's sitter stands on
+// its front edge (s.x, s.z), and s.fit has the edge, the seat's depth d and its top d m behind the edge, for mhSit. Box benches have
+// the box's numbers; a bench model not loaded yet is fitted on a later call.
+const P2_SEATS={};
+function p2SeatFit(s){
+  const fx=Math.sin(s.h),fz=Math.cos(s.h),q=P2.sites.find(q=>q.r.kind==='bench'&&Math.hypot(q.x-s.x,q.z-s.z)<.6);
+  if(!q){const g=GY(s.x,s.z);s.fit={x:s.x+fx*.15,z:s.z+fz*.15,d:.42,top:d=>d<=.42?g+.485:null};}
+  else{const e=q.m4.elements,sx=Math.hypot(e[0],e[1],e[2]),sy=Math.hypot(e[4],e[5],e[6]),sz=Math.hypot(e[8],e[9],e[10]),
+      k=((s.x-q.x)*e[0]+(s.z-q.z)*e[2])/(sx*sx),key=q.r.key+(k<0?'-':'+');
+    // the seat's profile in the model's unit box, front (+z) to back, at the seat's place along the bench: the first surface under .75 of its height
+    let P=P2_SEATS[key];
+    if(!P){const m=worldGroup.children.find(o=>o.userData.props2===q.r.key&&o.geometry.attributes.position);if(!m)return;
+      const M=new THREE.Mesh(m.geometry),R=new THREE.Raycaster(),o=new THREE.Vector3(),dn=new THREE.Vector3(0,-1,0);P=[];
+      for(let z=.5;z>=-.5;z-=.01){R.set(o.set(k,2,z),dn);const h=R.intersectObject(M,false).find(h=>h.point.y<.75&&h.point.y>.25);if(h)P.push([z,h.point.y]);}
+      // the seat ends where a backrest rises behind it
+      let lo=9;for(let i=0;i<P.length;i++){lo=Math.min(lo,P[i][1]);if(P[i][1]>lo+.05){P.length=i;break;}}
+      P2_SEATS[key]=P;}
+    if(!P.length){s.fit=false;return;}
+    const zf=P[0][0],w=new THREE.Vector3(k,P[0][1],zf).applyMatrix4(q.m4),y0=e[13];
+    s.fit={x:w.x,z:w.z,d:(zf-P[P.length-1][0])*sz,top:d=>{const z=zf-d/sz,i=P.findIndex(p=>p[0]<=z+.005);return i<0||Math.abs(P[i][0]-z)>.015?null:y0+P[i][1]*sy;}};}
+  s.x=s.fit.x;s.z=s.fit.z;
+}
+{const f=pedSeats;pedSeats=function(){const S=f();for(const s of S)if(s.fit===undefined)p2SeatFit(s);return S;};}
