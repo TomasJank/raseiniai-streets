@@ -122,7 +122,7 @@ function cars4Model(key,M){
   const tex=img('asset_cars4_'+key+'_tex','image/jpeg');tex.anisotropy=4;const mask=M.mask?img('asset_cars4_'+key+'_mask','image/png'):null;
   G.paint.userData.cars4=G.lot.userData.cars4=key;
   const F={paint:G.paint,trim,lamps,wheel:G.wheel||trim,axles:M.axles,track:M.track,r:M.r,glb:true,key,tex,mask,cars4:true,base:new THREE.Color(...(M.base||M.paint)),own:M.own,
-    mat:cars4Paint(tex,mask,M.base,false),mats:new Map(),color:new THREE.Color(...M.paint),len:M.dims[0],wid:M.dims[1],M,rev};
+    mat:cars4Paint(tex,mask,M.base,false),color:new THREE.Color(...M.paint),len:M.dims[0],wid:M.dims[1],M,rev};
   // collision circles along the vehicle's own length: cars2's five were laid out for a 4.5 m car and serve cars up to 5 m
   if(F.len>5){const e=F.len/2-.9,n=Math.ceil(2*e/.68);F.offs=Array.from({length:n+1},(_,i)=>-e+2*e*i/n);}
   F.mat.userData.keep=true;
@@ -188,7 +188,9 @@ const CARS4=(()=>{
   // police: the livery is in the material; cars2's hood lettering goes, its bar moves to this roof
   if(F.police){ch[5].visible=false;ch[6].position.z=F.roofZ;}
   // the garage's respray assigns a plain colour material to the body: take its colour for the textured paint instead
-  const matFor=c=>{if(!F.mask)return F.mat;c=cars4Own(F,c);if(!F.mats.has(c)){const q=cars4Paint(F.tex,F.mask,[F.base.r,F.base.g,F.base.b],false,c);q.userData.keep=true;F.mats.set(c,q);}return F.mats.get(c);};
+  // one material per car and colour: its number plate's letters come from the material (carpaint)
+  const mats=new Map(),seed=Math.random();
+  const matFor=c=>{if(!F.mask)return F.mat;c=cars4Own(F,c);if(!mats.has(c)){const q=cars4Paint(F.tex,F.mask,[F.base.r,F.base.g,F.base.b],false,c);q.userData.keep=true;q.userData.seed=seed;mats.set(c,q);}return mats.get(c);};
   // the player's starting car keeps the model's own grey; traffic takes a palette colour
   let cur=F.police?F.mat:matFor(!G&&color===0x74767a?0xffffff:cars4Tone(F,cars4Colour(hash(color+':'+F.key))));
   Object.defineProperty(ch[0],'material',{configurable:true,get:()=>cur,set:v=>{cur=v&&v.color&&!v.map?(F.police?F.mat:matFor(v.color.getHex())):v;}});
