@@ -4,8 +4,8 @@ The player's bodies (`pipeline/add_mhchars.py` embeds them as `asset_ubc_<look>`
 
 | File | Look | Made from |
 |---|---|---|
-| `m_track.glb` (361 KB, sha256 2550a52b5ab842a0663ffada3f92eaa0f405409e5f24393489e324252fc49b2d) | male tracksuit | UBC `Superhero_Male_FullBody` body, `Hair_Buzzed`, brows; Fantasy outfits `Male_Ranger_Legs` as the trousers; jacket, zip and stripes made in Blender; trainers |
-| `f_crop_pink.glb` (453 KB, sha256 9fed70f60fbe1f1b40c762acab882bf9437e4ee7d28edbe30a2b6715f0f4a867) | pink crop top | UBC `Superhero_Female_FullBody` body, `Hair_Long`, brows; crop top and tights made in Blender from the body; trainers |
+| `m_track.glb` (364 KB, sha256 20fcd9ef99e2af7bc0321af8f780a4b38c36477c3eaeedfb48d6f639c371bb4b) | male tracksuit | UBC `Superhero_Male_FullBody` body, `Hair_Buzzed`, brows; Fantasy outfits `Male_Ranger_Legs` as the trousers; jacket, zip and stripes made in Blender; trainers |
+| `f_crop_pink.glb` (457 KB, sha256 ae85c9e2f27b6b283e9e80561aee808177aaf772e0ce7b7d39e5f1cabc0a56b1) | pink crop top | UBC `Superhero_Female_FullBody` body, `Hair_Long`, brows; crop top and tights made in Blender from the body; trainers |
 
 The `.json` beside each is the metadata `mhchars.js` reads (sex, height, credits).
 
@@ -21,5 +21,7 @@ for Quaternius; punkduck's credit comes from the `.json` credits.
 
 Rebuild: unzip both packs into `research/mh/samples/ubc/` and `research/mh/samples/ubc_outfits/`, then
 `sh research/mh/trial/ubc/export.sh m_track f_crop_pink` (Blender with MPFB, `research/mh/samples/ubc_samples.py`, then
-`gltfpack@0.25.0 -cc -km -kn`) and copy `glb/<look>.glb` here. Those scripts are in untracked trial folders; a fresh clone restores
+`gltfpack@0.25.0 -cc -km -kn`) and copy `glb/<look>.glb` here. The game reads the player's
+maps once (`mhchars.js`), so after the lift `ubc_samples.py` applies to `T_Superhero_*_Dark` (the four `lin` lines, made for a texture
+read twice) the skin texture's sRGB values are raised to the power 1.6 (`px[:, :3] = px[:, :3] ** 1.6`): the tone of the shading trial. Those scripts are in untracked trial folders; a fresh clone restores
 these files from a shipped build with `python3 pipeline/extract_assets.py <page>`.

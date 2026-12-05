@@ -122,8 +122,12 @@ async function mhInit(){
       v.sole=c.filter((_,i)=>i%Math.ceil(c.length/64)===0);}
     for(const{o,card,eye,k:tint}of M){
       // the exporter marks every material blended, which shows the mouth through the face; only cards need alpha
-      const src=o.material,mat=new THREE.MeshLambertMaterial({map:src.map,color:src.color,vertexColors:!!o.geometry.attributes.color,alphaTest:card?.5:0,side:card?THREE.DoubleSide:THREE.FrontSide,name:src.name});
-      if(mat.map)mat.map.colorSpace=THREE.SRGBColorSpace;
+      const src=o.material,base={map:src.map,color:src.color,vertexColors:!!o.geometry.attributes.color,alphaTest:card?.5:0,side:card?THREE.DoubleSide:THREE.FrontSide,name:src.name};
+      // the player's skin and trainers keep their normal and roughness maps (flat cloth stays Lambert: the standard sheen browns black
+      // cloth in sun). look2's lk2 decodes every colour from sRGB, so the player's maps are read raw (decoded once); the townsfolk's are
+      // decoded twice, which MH_LIFT and their colours were tuned on
+      const mat=m.player&&src.normalMap?new THREE.MeshStandardMaterial({...base,normalMap:src.normalMap,normalScale:src.normalScale,roughnessMap:src.roughnessMap,roughness:src.roughness,metalness:0}):new THREE.MeshLambertMaterial(base);
+      if(mat.map)mat.map.colorSpace=m.player?THREE.NoColorSpace:THREE.SRGBColorSpace;
       // eyes keep their own colours: lifted, a brown iris turns red. The player's looks are not MakeHuman textures and are not lifted
       if(!eye&&!m.player){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+MH_LIFT);};
         mat.customProgramCacheKey=()=>'mhlift'+(card?'a':'');}
