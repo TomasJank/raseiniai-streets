@@ -13,17 +13,17 @@
 // 10 cm above the lowest side point)]; 0 = no doors (the cut looks bad). A model not listed gets DOOR_DEF: the front edge 10 cm behind the front arch, 1.05 m long.
 const DOOR_DEF={f:.1,L:1.05,s:.1,b:.64,t:.1,a:1.2},DOOR_OPEN=1.13,DOOR_IN=.35,DOOR_SHUT=.3;
 const DOOR_TUNE={audi80:[.91,.36,-.19,-.19,.92,1.32],passat_b3:[.97,.46,-.05,-.05,.9,1.32],sedan79:[.95,.31,-.22,-.22,.87,1.27],
-  wagon79:[.94,.3,-.24,-.24,.86,1.34],primera:[1,.45,-.14,-.17,.86,1.28],ibiza2:[.6,.27,-.55,-.53,.8,1.19],sprinter:[1.53,1.3,.6,.6,1.23,2.06,.52],
-  a4_b55:[.93,.36,-.15,-.17,.9,1.33],e46_roh:[.9,.39,-.17,-.17,.89,1.29],e34:[.92,.45,-.15,-.17,.85,1.28],e90:[1,.35,-.12,-.12,.86,1.3],
+  wagon79:[.94,.3,-.24,-.24,.86,1.34],ibiza2:[.6,.27,-.55,-.53,.8,1.19],sprinter:[1.53,1.3,.6,.6,1.23,2.06,.52],
+  e46_roh:[.9,.39,-.17,-.17,.89,1.29],e34:[.92,.45,-.15,-.17,.85,1.28],e90:[1,.35,-.12,-.12,.86,1.3],
   zafira_a:[.94,.47,-.07,-.1,.96,1.51],accord7:[.98,.43,-.14,-.17,.87,1.32],v70:[.92,.45,-.16,-.2,.92,1.34],w124:[.95,.38,-.32,-.33,.86,1.31],
   w210:[.95,.41,-.09,-.12,.87,1.29],megane2_gt:[.97,.5,-.05,-.1,.9,1.36],p206_2000:[.74,.2,-.57,-.55,.84,1.3],p406:[.94,.35,-.14,-.17,.88,1.3],
   punto1:[.75,.12,-.56,-.55,.84,1.3],octavia2_pol:[.94,.46,-.08,-.12,.86,1.28],
   golf4_r32:[.81,.3,-.46,-.41,.83,1.24],lada2107:[.91,.61,-.01,-.01,.89,1.31],w140:[.93,.42,-.17,-.12,.94,1.4],e36_m3:[.75,.24,-.42,-.47,.85,1.21],
   a8_d3:[1.08,.6,-.02,-.04,.92,1.31],octavia1u:[.91,.42,-.12,-.13,.91,1.33],mazda626:[.86,.42,-.16,-.17,.9,1.32]};
 // models whose paint mask also covers the windows (their glass is found by colour alone), the glass's texel luminance range where
-// it is not [0, .22] (lighter glass, a baked gradient up to .41 on the Primera, paint from .5), and models without see-through glass
+// it is not [0, .22] (lighter glass, paint from .5), and models without see-through glass
 // (the E34's driver's-side lower panels face inwards and the cabin showed through them)
-const CAB_MASKGLASS={audi80:1,primera:1},CAB_GLASSL={ibiza2:[0,.45],primera:[0,.45],audi80:[0,.42]},CAB_NOGLASS={e34:1};
+const CAB_MASKGLASS={audi80:1},CAB_GLASSL={ibiza2:[0,.45],audi80:[0,.42]},CAB_NOGLASS={e34:1};
 const DOORS={cache:new WeakMap(),cars:new Set(),ms:{},wheelTurn:1.3,
   cabin:new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),none:new THREE.MeshBasicMaterial({visible:false}),
   back:new THREE.MeshLambertMaterial({color:0x34363a,side:THREE.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),

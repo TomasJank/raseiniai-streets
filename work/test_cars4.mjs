@@ -64,7 +64,7 @@ await check('paintColoursVaried',()=>{const T=__t,M=T.CARS4.models,hex=c=>c.getH
   return{ok:traffic.size>=5&&parked.size>=5,trafficColours:traffic.size,parkedColours:parked.size};});
 
 await check('recolourOnlyPaint',async()=>{const T=__t,r=T.renderer,gl=r.getContext(),out={};let ok=true;
-  for(const k of['audi80','primera','ibiza2']){const F=T.CARS4.models[k],g=T.makeCarMesh(0x888888,F),pc=T.player.car;T.worldGroup.add(g);
+  for(const k of['audi80','p406','ibiza2']){const F=T.CARS4.models[k],g=T.makeCarMesh(0x888888,F),pc=T.player.car;T.worldGroup.add(g);
     const c={g,x:pc.x+40,z:pc.z+40,h:0,speed:0,steer:0,wx:pc.x+40,wz:pc.z+40,spin:0};T.syncCar(c);const y=T.GY(c.x,c.z),ch=g.userData.body.children;
     T.camera.position.set(c.x+6,y+1,c.z);T.camera.lookAt(c.x,y+.7,c.z);T.camera.updateMatrixWorld();
     const W=r.domElement.width,H=r.domElement.height,shot=()=>{T.renderer.render(T.scene,T.camera);const a=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;};
@@ -73,7 +73,7 @@ await check('recolourOnlyPaint',async()=>{const T=__t,r=T.renderer,gl=r.getConte
     ch[0].material=new Mat({color:0x1e2d4f});const B=shot();
     const own=Object.getOwnPropertyDescriptor(ch[0],'material');delete ch[0].material;ch[0].material=new Basic({map:F.mask});const tm=r.toneMapping;r.toneMapping=0;const K=shot();r.toneMapping=tm;delete ch[0].material;Object.defineProperty(ch[0],'material',own);
     let un=0,unDiff=0,pa=0,paDiff=0;for(let i=0;i<A.length;i+=4){const d=Math.abs(A[i]-B[i])+Math.abs(A[i+1]-B[i+1])+Math.abs(A[i+2]-B[i+2]);
-      if(K[i]<8&&K[i+1]<8&&K[i+2]<8){un++;if(d>6)unDiff++;}else if(K[i]>247&&K[i+1]>247&&K[i+2]>247){pa++;if(d>30)paDiff++;}}
+      if(K[i]<8){un++;if(d>6)unDiff++;}else if(K[i]>247){pa++;if(d>30)paDiff++;}}
     T.worldGroup.remove(g);out[k]={unmaskedPx:un,unmaskedChanged:unDiff,paintPx:pa,paintChanged:paDiff};if(unDiff>un*.002||paDiff<pa*.5||pa<500)ok=false;}
   return{ok,...out};});
 

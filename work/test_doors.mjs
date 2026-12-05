@@ -76,7 +76,7 @@ const seq=async(k,shots)=>check('enter_exit_'+k,([k,shots])=>{const T=__t,P=T.pl
     flags:[walkMax===0,t0>.3,open35>1.1,slide>1.1,shut===0,mode==='foot',outAt3>1,outMax>1.1,held<.05,after===0,cabin].map(Number).join(''),walk:+inT.toFixed(2),firstMove:+t0.toFixed(2),open35,slide,shutAfterSeat:+(carT-inT).toFixed(2),outAt3,outMax,held,after,trace:tr.filter((r,i)=>r[1]==='in'&&i%4===0).map(r=>r[2])};},[k,shots]);
 for(const k of['audi80','passat_b3','e34','e46_roh','w124','w210','punto1','octavia2_pol'])await seq(k,['audi80','passat_b3','e34','w210','punto1'].includes(k));
 
-await check('passengerSideWhenBlocked',()=>{const T=__t,P=T.player,c=T.spawn('a4_b55'),W=T.world,ib=W.inBuilding,[lx,lz]=T.ceAt(c,2.2,0);
+await check('passengerSideWhenBlocked',()=>{const T=__t,P=T.player,c=T.spawn('v70'),W=T.world,ib=W.inBuilding,[lx,lz]=T.ceAt(c,2.2,0);
   W.inBuilding=(x,z)=>Math.hypot(x-lx,z-lz)<.5||ib(x,z);let side,a=0,b2=0;
   try{const[x,z]=T.ceAt(c,-2.6,2.8);P.x=x;P.z=z;T.steps(2);T.tap('KeyE');side=T.CE.side;T.steps(200,.016,()=>{const D=T.D(c);if(D){a=Math.max(a,D[-1].a);b2=Math.max(b2,D[1].a);}return P.mode==='car';});}
   finally{W.inBuilding=ib;}T.home();T.drop(c);return{ok:side===-1&&a>1.1&&b2===0,side,passenger:a,driver:b2};});
@@ -189,7 +189,7 @@ await check('underbodyClosed',()=>{const T=__t,TH=T.THREE,r=T.renderer,N=200,rt=
 if(SEE)await check('glassNeverOnPaint',()=>{const T=__t,TH=T.THREE,r=T.renderer,P=T.player,N=256,rt=new TH.WebGLRenderTarget(N,N),cam=new TH.PerspectiveCamera(50,1,.1,30),rows={},bad=[];
   const grab=c=>{r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(c.g,cam);const px=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,px);r.setRenderTarget(null);return px;};
   const cc=new TH.Color(),ca=r.getClearAlpha();r.getClearColor(cc);
-  for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w124',0xb7bbbf],['e46_roh',0xe6e6e1],['primera',0xb7bbbf],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
+  for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w124',0xb7bbbf],['e46_roh',0xe6e6e1],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
     const c=T.spawn(k);c.g.userData.body.children[0].material={color:new TH.Color(col)};P.mode='car';P.car=c;T.CE.ph=null;const D=T.doorsFit(c),F=c.g.userData.car2;
     const f=Math.sin(c.h),g=Math.cos(c.h),y=c.g.position.y,W=(a,b,cz)=>new TH.Vector3(c.x+g*a+f*cz,y+b,c.z-f*a+g*cz);
     T.camera.position.copy(W(3,1.6,-3));T.steps(2);let paint=0,under=0,gone=0;
@@ -233,7 +233,7 @@ await check('lampsNotPainted',()=>{const T=__t,cv=document.createElement('canvas
       const e1=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),e2=[0,1,2].map(k=>P[c*3+k]-P[a*3+k]),n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],nl=Math.hypot(...n)||1;
       if(Math.abs(n[2]/nl)<.5)continue;if(!F.M.lamps.some(l=>l[5]*p[2]>0&&Math.abs(p[0])>Math.min(Math.abs(l[0]),Math.abs(l[2]))-.02&&Math.abs(p[0])<Math.max(Math.abs(l[0]),Math.abs(l[2]))+.02&&p[1]>l[1]-.02&&p[1]<l[3]+.02))continue;
       const ar=nl/2;A+=ar;if(M[(Math.min(cv.height-1,Math.floor(v*cv.height))*cv.width+Math.min(cv.width-1,Math.floor(u*cv.width)))*4]>127)K+=ar;}
-    rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80','primera','e46_roh'].includes(F.key)?.05:.6))bad.push(F.key);}
+    rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80','e46_roh'].includes(F.key)?.05:.6))bad.push(F.key);}
   return{ok:!bad.length,bad,paintedShare:rows};});
 
 // A1: no door card vertex further out than the door's own skin at its z and y (5 mm), every model (the belt strip stood
@@ -303,7 +303,7 @@ await check('doorRegionClean',()=>{const T=__t,bad=[],rows={};
 // differ in under 1.5% of the car's pixels (same camera; a pair 0.6 m apart also moves every edge), and 12 frames from 40 m to 15 m (zoomed to keep the car's size) never change by 2% more from one to the next than
 // the plain body does
 if(SEE)await check('glassSwitchInvisible',()=>{const T=__t,bad=[],rows={},cam=T.camera,cv=document.createElement('canvas'),x2=cv.getContext('2d',{willReadFrequently:true}),f0=cam.fov;
-  for(const k of['audi80','w210','primera']){const c=T.spawn(k),f=Math.sin(c.h+.8),g=Math.cos(c.h+.8),y0=T.GY(c.x,c.z);T.doorsFit(c);
+  for(const k of['audi80','w210','p406']){const c=T.spawn(k),f=Math.sin(c.h+.8),g=Math.cos(c.h+.8),y0=T.GY(c.x,c.z);T.doorsFit(c);
     const at=d=>{cam.position.set(c.x+f*d,y0+1.6,c.z+g*d);cam.lookAt(c.x,y0+.8,c.z);cam.fov=8*30/d;cam.updateProjectionMatrix();cam.updateMatrixWorld();T.doorStep(c,.016);};
     const px=()=>{T.gfxRender();T.gfxRender();const e=T.renderer.domElement;cv.width=e.width>>1;cv.height=e.height>>1;x2.drawImage(e,0,0,cv.width,cv.height);return x2.getImageData(0,0,cv.width,cv.height).data;};
     const shot=()=>{const a=px();c.g.visible=false;const b=px();c.g.visible=true;const m=new Uint8Array(a.length/4);for(let i=0;i<m.length;i++)m[i]=Math.abs(a[i*4]-b[i*4])+Math.abs(a[i*4+1]-b[i*4+1])+Math.abs(a[i*4+2]-b[i*4+2])>30;return{a,m};};

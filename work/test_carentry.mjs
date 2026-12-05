@@ -151,7 +151,7 @@ await check('firstFrameOnFootIsTheMannequin',()=>{const T=__t;T.home();T.enterEx
 // the head stays under the roof surface the whole way in and out, on every model, from both sides
 // driving: the player sits at the wheel (seated clip, hip joints inside the car near the driver's seat, head under the roof, hands by the rim)
 await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
-  for(const k of['audi80','passat_b3','w124','punto1','a4_b55']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
+  for(const k of['audi80','passat_b3','w124','punto1','v70']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
     const n=T.newCar(x,z,h,0x8d9196,F);P.car=n;T.steps(4);const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],V=new T.THREE.Vector3();
     const Bn=e?e.bone:st.bone,hip=Bn.thigh_l.getWorldPosition(new T.THREE.Vector3()).add(Bn.thigh_r.getWorldPosition(V)).multiplyScalar(.5),[a,b]=T.ceLoc(n,hip.x,hip.z),hd=e&&(e.bone.Head||e.bone.head),hy=hd?hd.getWorldPosition(V).y+.15-n.g.position.y:0;
     const hand=e&&e.bone.hand_l?e.bone.hand_l.getWorldPosition(V).clone():null,[ha,hb]=hand?T.ceLoc(n,hand.x,hand.z):[0,0],G=T.doorsFit(n).box;
