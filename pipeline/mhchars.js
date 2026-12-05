@@ -398,18 +398,20 @@ function mhPose(e){
   if(p&&p.mode==='sit'&&p.seat&&p.seat.fit)mhSit(e,p.seat,g);
 }
 // Seated on a bench. The sit clip's hips are 20-30 cm over the benches' seats and 35 cm behind its feet: on the seat's front edge
-// (p2SeatFit) the shins came down through the slats. The hips go down onto the seat (the lowest body or cloth vertex under them on its
-// top; hair cards left out), forward until the knees are 8 cm past its front edge (further on a seat too shallow for the thighs, so
-// the hips stay off the backrest), and each leg is solved to its foot, carried along with its sole on the ground (the clip's soles
-// hang a few centimetres). Three times, as lowering the hips moves the knees and moving them on a sloping seat
-// changes the top under them.
+// (p2SeatFit) the shins came down through the slats. The hips go down onto the seat (the lowest vertex under them that follows a thigh
+// most, body or cloth, on its top; a trouser crotch follows the pelvis and hangs between the legs), forward until the knees are 8 cm
+// past its front edge (further on a seat too shallow for the thighs, so the hips stay off the backrest), and each leg is solved to its
+// foot, carried along with its sole on the ground (the clip's soles hang a few centimetres). Three times, as lowering the hips moves
+// the knees and moving them on a sloping seat changes the top under them.
 function mhSeatV(v){
   if(v.seatV)return v.seatV;
   const S=v.scene,b=n=>S.getObjectByName(n).getWorldPosition(new THREE.Vector3());S.updateMatrixWorld(true);
   const h=b('thigh_l').add(b('thigh_r')).multiplyScalar(.5),fw=Math.sign(b('ball_l').z-b('foot_l').z),c=[];let n=0;
-  S.traverse(o=>{if(!o.isSkinnedMesh)return;const P=o.geometry.attributes.position,k=n++;if(o.material.alphaTest>0)return;
-    for(let i=0;i<P.count;i++){_mv.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(_mv.y>h.y-.22&&_mv.y<h.y+.04&&Math.abs(_mv.x)<.2&&(_mv.z-h.z)*fw<-.02)c.push([k,i]);}});
-  return v.seatV=c.filter((_,i)=>i%Math.ceil(c.length/96)===0);
+  S.traverse(o=>{if(!o.isSkinnedMesh)return;const P=o.geometry.attributes.position,W=o.geometry.attributes.skinWeight,I=o.geometry.attributes.skinIndex,k=n++;if(o.material.alphaTest>0)return;
+    for(let i=0;i<P.count;i++){_mv.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(!(_mv.y>h.y-.22&&_mv.y<h.y+.04&&Math.abs(_mv.x)<.2&&(_mv.z-h.z)*fw<-.02))continue;
+      let j=0;for(let q=1;q<4;q++)if(W.getComponent(i,q)>W.getComponent(i,j))j=q;
+      if(/^thigh_/.test(o.skeleton.bones[I.getComponent(i,j)].name))c.push([k,i]);}});
+  return v.seatV=c;
 }
 function mhSit(e,s,g){
   const B=e.bone,F=s.fit,f=new THREE.Vector3(Math.sin(s.h),0,Math.cos(s.h)),up=new THREE.Vector3(0,1,0),pos=b=>b.getWorldPosition(new THREE.Vector3()),
@@ -417,12 +419,14 @@ function mhSit(e,s,g){
   if(!B.pelvis||legs.some(L=>!L.t||!L.c||!L.a))return;
   const sk=[];e.o.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});const V=mhSeatV(e.v).map(([k,i])=>[sk[k],i]);
   for(let it=0;it<3;it++){
-    let dy=1e9,sole=1e9,rear=0;const hu=(ahead(pos(legs[0].t))+ahead(pos(legs[1].t)))/2+.05;
+    let dy=1e9,sole=1e9,rear=0;const hu=(ahead(pos(legs[0].t))+ahead(pos(legs[1].t)))/2+.06,A=[];
     // only what is under or behind the hips rests on the seat: a skirt draped over its front edge does not lift them
-    for(const[m,i]of V){m.getVertexPosition(i,_mv).applyMatrix4(m.matrixWorld);const a=ahead(_mv),t=F.top(-a);rear=Math.min(rear,a);if(t!=null&&a<hu)dy=Math.min(dy,_mv.y-t);}
+    for(const[m,i]of V){m.getVertexPosition(i,_mv).applyMatrix4(m.matrixWorld);const a=ahead(_mv);rear=Math.min(rear,a);if(a<hu)A.push(a,_mv.y);}
     for(const[m,i]of e.sole)sole=Math.min(sole,m.getVertexPosition(i,_mv).applyMatrix4(m.matrixWorld).y);
-    if(dy===1e9)dy=0;
     const dx=Math.max(.08-(ahead(pos(legs[0].c))+ahead(pos(legs[1].c)))/2,-F.d-rear);
+    // the top under each vertex once the hips have moved forward: on a sloping seat the old place's top left them 2 cm in it
+    for(let j=0;j<A.length;j+=2){const t=F.top(-A[j]-dx);if(t!=null)dy=Math.min(dy,A[j+1]-t);}
+    if(dy===1e9)dy=0;
     for(const L of legs){L.q=L.a.getWorldQuaternion(new THREE.Quaternion());L.T=pos(L.a).addScaledVector(f,dx).addScaledVector(up,g-sole);}
     B.pelvis.position.copy(B.pelvis.parent.worldToLocal(pos(B.pelvis).addScaledVector(f,dx).addScaledVector(up,-dy)));B.pelvis.updateMatrixWorld(true);
     for(const L of legs){const H=pos(L.t),la=pos(L.c).distanceTo(H),lb=pos(L.a).distanceTo(pos(L.c)),D=L.T.clone().sub(H),d=Math.min(D.length(),la+lb-1e-4),u=D.normalize(),

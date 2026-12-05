@@ -57,7 +57,7 @@ await ev('groups',()=>{const T=__t;T.steps(200);const f=T.peds.filter(z=>z.lead&
 const sh=await p.evaluate(()=>{const T=__t;T.steps(60);const q=T.peds.filter(z=>z.mode!=='hide').sort((a,b)=>Math.hypot(a.x-T.player.x,a.z-T.player.z)-Math.hypot(b.x-T.player.x,b.z-T.player.z))[0];if(!q)return null;const y=T.GY(q.x,q.z);return T.shot([q.x+9,y+5,q.z+9],[q.x,y+1,q.z]);});
 if(sh)fs.writeFileSync(`${dir}${out}/crowd.png`,Buffer.from(sh.split(',')[1],'base64'));
 // every adult MakeHuman body (a kid without a guard is hidden, so kids never sit) seated on one bench of each type: the lowest vertex
-// under the hips that follows a thigh bone most (body or cloth; a skirt hanging from the pelvis left out) within 5 cm of the seat's top there (raycast
+// under the hips that follows a thigh bone most (body or cloth, every vertex; a skirt hanging from the pelvis left out) within 5 cm of the seat's top there (raycast
 // on the bench's own mesh), and no thigh or shin centre line inside the seat's top 6 cm over its depth
 await ev('seatedOnBench',()=>__t.x(`(()=>{
   let vt=performance.now();const step=n=>{for(let i=0;i<n;i++){vt+=1000/30;FS.hold=true;try{frame(vt);}finally{FS.hold=false;}}};
@@ -66,12 +66,15 @@ await ev('seatedOnBench',()=>__t.x(`(()=>{
   const p=peds[0];for(const q of peds)if(q!==p){if(q.seat){q.seat.who=null;q.seat=null;}q.mode='hide';}
   const tgt=[];worldGroup.traverse(o=>{const k=o.isMesh&&o.userData.props2;if(k&&/^bench/.test(k)||o.isMesh&&!k&&o.material.color&&o.material.color.getHexString()==='7a5a3c')tgt.push(o);});
   const ray=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),V=new THREE.Vector3();
-  const top=(s,u)=>{const g=GY(s.x,s.z);ray.set(V.set(s.x+Math.sin(s.h)*u,g+1.5,s.z+Math.cos(s.h)*u),dn);ray.far=1.5;const e=ray.intersectObjects(tgt,false).find(e=>e.point.y<g+.66&&e.point.y>g+.25);return e?e.point.y:null;};
-  // the bench meshes answer rays only near the player
-  const type={},rows=[];for(const s of pedSeats()){const b=P2.sites.find(q=>q.r.kind==='bench'&&Math.hypot(q.x-s.x,q.z-s.z)<.6),t=b?b.r.key:'box';if(type[t])continue;
-    player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;step(3);if(top(s,-.1)!=null)type[t]=s;}
+  // the nearest slat within 3 cm; bench_355's seat runs back down to 24 cm over the ground at its front edge
+  const top=(s,u)=>{const g=GY(s.x,s.z);for(let d=0;d<=.03;d+=.005)for(const w of[u-d,u+d]){ray.set(V.set(s.x+Math.sin(s.h)*w,g+1.5,s.z+Math.cos(s.h)*w),dn);ray.far=1.5;
+    const e=ray.intersectObjects(tgt,false).find(e=>e.point.y<g+.66&&e.point.y>g+.15);if(e)return e.point.y;}return null;};
+  // both seats of the first bench of each type; its meshes answer rays only near the player, some frames after it comes near
+  const site=s=>P2.sites.find(q=>q.r.kind==='bench'&&Math.hypot(q.x-s.x,q.z-s.z)<.6);
+  const type={},rows=[];for(const s of pedSeats()){const b=site(s),t=b?b.r.key:'box';if(type[t]&&(type[t].length>1||site(type[t][0])!==b))continue;
+    player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;for(let n=0;n<30&&top(s,-.1)==null;n++)step(1);if(top(s,-.1)!=null)(type[t]=type[t]||[]).push(s);}
   const bodies=MH.meta.map((m,k)=>k).filter(k=>!MH.meta[k].player&&!MH.meta[k].who&&MH.meta[k].age!=='kid'&&MH.vars[k]);
-  for(const t in type)for(const k of bodies){const s=type[t],m=MH.meta[k],kid=m.age==='kid',f=m.sex==='f';
+  for(const t in type)for(const s of type[t])for(const k of bodies){const m=MH.meta[k],kid=m.age==='kid',f=m.sex==='f';
     const look=Object.assign(mhLook0(0,kid?'kid':m.age==='old'?'old':'adult'),{male:!f,mh:k,mhN:k});mhApply(look,0);
     if(p.seat)p.seat.who=null;Object.assign(p,{mode:'idle',timer:999,lead:null,grp:null,react:0,nerv:0,fall:0,hop:0,dest:null,pr:.9,look,x:s.x+Math.sin(s.h)*.5,z:s.z+Math.cos(s.h)*.5});
     player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;step(3);s.who=p;p.seat=s;Object.assign(p,{mode:'sit',x:s.x,z:s.z,h:s.h});step(45);
@@ -81,9 +84,9 @@ await ev('seatedOnBench',()=>__t.x(`(()=>{
       for(let i=0;i<=20;i++){const P=A.clone().lerp(C,i/20),y=top(s,u(P));if(y!=null&&side(P)<.75&&P.y<y&&P.y>y-.06){through++;break;}}}
     const hu=(u(J('thigh_l'))+u(J('thigh_r')))/2;let lo=1e9,lu=0;
     e.o.traverse(m=>{if(!m.isSkinnedMesh||m.material.alphaTest>0)return;const SI=m.geometry.attributes.skinIndex,SW=m.geometry.attributes.skinWeight,nm=m.skeleton.bones.map(b=>b.name);
-      for(let i=0,n=m.geometry.attributes.position.count;i<n;i+=2){m.getVertexPosition(i,V).applyMatrix4(m.matrixWorld);const w=u(V);if(side(V)>=.25||w<hu-.15||w>hu+.06||V.y>=lo)continue;
+      for(let i=0,n=m.geometry.attributes.position.count;i<n;i++){m.getVertexPosition(i,V).applyMatrix4(m.matrixWorld);const w=u(V);if(side(V)>=.25||w<hu-.15||w>hu+.06||V.y>=lo)continue;
         let bi=0,bw=-1;for(let j=0;j<4;j++)if(SW.getComponent(i,j)>bw){bw=SW.getComponent(i,j);bi=SI.getComponent(i,j);}if(/^thigh_/.test(nm[bi])){lo=V.y;lu=w;}}});
-    const y=top(s,lu)??top(s,0);rows.push({t,k,hipCm:y==null?null:+((lo-y)*100).toFixed(1),through});}
+    const y=top(s,lu);rows.push({t,seat:[+s.x.toFixed(2),+s.z.toFixed(2)],k,hipCm:y==null?null:+((lo-y)*100).toFixed(1),through});}
   const bad=rows.filter(r=>r.err||r.hipCm==null||Math.abs(r.hipCm)>5||r.through);
   return{ok:rows.length>0&&!bad.length,types:Object.keys(type),cases:rows.length,bad:bad.length,hipCm:[Math.min(...rows.map(r=>r.hipCm)),Math.max(...rows.map(r=>r.hipCm))],legsThrough:rows.filter(r=>r.through).length,worst:bad.slice(0,4)};})()`));
 console.log('errors',JSON.stringify(errs.slice(0,6)));

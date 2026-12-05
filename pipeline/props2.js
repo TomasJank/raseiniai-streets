@@ -231,7 +231,9 @@ function p2SeatFit(s){
       P2_SEATS[key]=P;}
     if(!P.length){s.fit=false;return;}
     const zf=P[0][0],w=new THREE.Vector3(k,P[0][1],zf).applyMatrix4(q.m4),y0=e[13];
-    s.fit={x:w.x,z:w.z,d:(zf-P[P.length-1][0])*sz,top:d=>{const z=zf-d/sz,i=P.findIndex(p=>p[0]<=z+.005);return i<0||Math.abs(P[i][0]-z)>.015?null:y0+P[i][1]*sy;}};}
+    // over a gap between slats the nearest slat's top: a thigh there was left out and hung 5 cm into the seat
+    s.fit={x:w.x,z:w.z,d:(zf-P[P.length-1][0])*sz,top:d=>{const z=zf-d/sz;if(z>zf+.015||z<P[P.length-1][0]-.015)return null;
+      let b=P[0];for(const p of P)if(Math.abs(p[0]-z)<Math.abs(b[0]-z))b=p;return y0+b[1]*sy;}};}
   s.x=s.fit.x;s.z=s.fit.z;
 }
 {const f=pedSeats;pedSeats=function(){const S=f();for(const s of S)if(s.fit===undefined)p2SeatFit(s);return S;};}
