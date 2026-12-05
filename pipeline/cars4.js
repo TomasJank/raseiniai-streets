@@ -94,13 +94,15 @@ function cars4Under(q,M){
 }
 // the far wheel of a model with a close-up version came out of decimation as a 100-triangle lump: turning, its lowest point rises
 // and sinks by up to 6 cm (v70, p406, e90, w210), and its uvs are scattered over the atlas. It is turned again: 12 sides at radius
-// r over the old tyre's width (the tread 1 cm low between corners), the rim face out to .62 r in one flat texel and the tyre in
-// another (M.wuv: u,v of each, a flat patch of the atlas matched offline to the close-up wheel's mean rim and tyre colours)
+// r over the old tyre's width (the tread 1 cm low between corners). M.wuv: the u,v of a flat tyre texel for the tread and the inner
+// face, then the centre and the u,v extent per r of a picture of the close-up wheel seen face on, baked offline into a free square
+// of the atlas (and the near texture; the masks cleared there), for the outer face
 function cars4Round(W,r,wuv){
   const S=12,P=W.P;let x0=1,x1=-1;for(let i=0;i<P.length;i+=3)if(Math.hypot(P[i+1],P[i+2])>.85*r){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);}
-  // x, radius, texel (0 tyre, 2 rim), normal along the axle or out from it; a ring repeats where its texel or normal changes
-  const rings=[[x1,0,2,1],[x1,.62,2,1],[x1,.62,0,1],[x1,1,0,1],[x1,1,0,0],[x0,1,0,0],[x0,1,0,1],[x0,0,0,1]],Q=[],N=[],U=[],I=[];
-  for(const[x,k,t,f]of rings)for(let s=0;s<S;s++){const a=s/S*2*Math.PI,c=Math.cos(a),n=Math.sin(a);Q.push(x,c*k*r,n*k*r);N.push(...(f?[Math.sign(x),0,0]:[0,c,n]));U.push(wuv[t],wuv[t+1]);}
+  // x, radius, picture or tyre texel, normal along the axle or out from it; a ring repeats where its uv or normal changes
+  const rings=[[x1,0,1,1],[x1,1,1,1],[x1,1,0,0],[x0,1,0,0],[x0,1,0,1],[x0,0,0,1]],Q=[],N=[],U=[],I=[];
+  for(const[x,k,t,f]of rings)for(let s=0;s<S;s++){const a=s/S*2*Math.PI,c=Math.cos(a),n=Math.sin(a);Q.push(x,c*k*r,n*k*r);N.push(...(f?[Math.sign(x),0,0]:[0,c,n]));
+    U.push(...(t?[wuv[2]+n*k*wuv[4],wuv[3]-c*k*wuv[5]]:[wuv[0],wuv[1]]));}
   const v=i=>new THREE.Vector3(Q[i*3],Q[i*3+1],Q[i*3+2]),e=new THREE.Vector3();
   for(let j=0;j<rings.length-1;j++)for(let s=0;s<S;s++){const a=j*S+s,b=j*S+(s+1)%S;
     for(const t of[[a,b,b+S],[a,b+S,a+S]]){const[A,B,C]=t.map(v),m=A.clone().add(B).add(C);e.subVectors(B,A).cross(C.sub(A));if(e.lengthSq()<1e-12)continue;
