@@ -71,13 +71,19 @@ await ev('seatedOnBench',()=>__t.x(`(()=>{
     const e=ray.intersectObjects(tgt,false).find(e=>e.point.y<g+.66&&e.point.y>g+.15);if(e)return e.point.y;}return null;};
   // both seats of the first bench of each type; its meshes answer rays only near the player, some frames after it comes near
   const site=s=>P2.sites.find(q=>q.r.kind==='bench'&&Math.hypot(q.x-s.x,q.z-s.z)<.6);
-  const type={},rows=[];for(const s of pedSeats()){const b=site(s),t=b?b.r.key:'box';if(type[t]&&(type[t].length>1||site(type[t][0])!==b))continue;
+  const type={},rows=[],retries=[];for(const s of pedSeats()){const b=site(s),t=b?b.r.key:'box';if(type[t]&&(type[t].length>1||site(type[t][0])!==b))continue;
     player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;for(let n=0;n<30&&top(s,-.1)==null;n++)step(1);if(top(s,-.1)!=null)(type[t]=type[t]||[]).push(s);}
   const bodies=MH.meta.map((m,k)=>k).filter(k=>!MH.meta[k].player&&!MH.meta[k].who&&MH.meta[k].age!=='kid'&&MH.vars[k]);
   for(const t in type)for(const s of type[t])for(const k of bodies){const m=MH.meta[k],kid=m.age==='kid',f=m.sex==='f';
     const look=Object.assign(mhLook0(0,kid?'kid':m.age==='old'?'old':'adult'),{male:!f,mh:k,mhN:k});mhApply(look,0);
-    if(p.seat)p.seat.who=null;Object.assign(p,{mode:'idle',timer:999,lead:null,grp:null,react:0,nerv:0,fall:0,hop:0,dest:null,pr:.9,look,x:s.x+Math.sin(s.h)*.5,z:s.z+Math.cos(s.h)*.5});
-    player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;step(3);s.who=p;p.seat=s;Object.assign(p,{mode:'sit',x:s.x,z:s.z,h:s.h});step(45);
+    // a sitter who gets up during the 45 frames is seated again, at most twice: dodge() sends one fleeing from a car passing within
+    // 2.2 m of its line (bench_401 by the road, 1 case in 120 on some runs)
+    let left=null;for(let a=0;a<3;a++){
+      if(p.seat)p.seat.who=null;Object.assign(p,{mode:'idle',timer:999,lead:null,grp:null,react:0,nerv:0,fall:0,hop:0,dest:null,pr:.9,look,x:s.x+Math.sin(s.h)*.5,z:s.z+Math.cos(s.h)*.5});
+      player.x=s.x+Math.sin(s.h)*3;player.z=s.z+Math.cos(s.h)*3;step(3);s.who=p;p.seat=s;Object.assign(p,{mode:'sit',x:s.x,z:s.z,h:s.h});
+      left=null;for(let i=0;i<45;i++){step(1);if(!left&&(p.mode!=='sit'||p.seat!==s))left=p.mode+' at frame '+i;}
+      if(!left)break;retries.push({t,k,left});}
+    if(left){rows.push({t,k,err:'not seated: '+left});continue;}
     const e=MH.on[0];if(!e){rows.push({t,k,err:'no body'});continue;}e.o.updateMatrixWorld(true);
     const fx=Math.sin(s.h),fz=Math.cos(s.h),u=v=>(v.x-s.x)*fx+(v.z-s.z)*fz,side=v=>Math.abs((v.x-s.x)*fz-(v.z-s.z)*fx),B=e.bone,J=n=>B[n].getWorldPosition(new THREE.Vector3());
     let through=0;for(const[a,b]of[['thigh_l','calf_l'],['thigh_r','calf_r'],['calf_l','foot_l'],['calf_r','foot_r']]){const A=J(a),C=J(b);
@@ -86,8 +92,8 @@ await ev('seatedOnBench',()=>__t.x(`(()=>{
     e.o.traverse(m=>{if(!m.isSkinnedMesh||m.material.alphaTest>0)return;const SI=m.geometry.attributes.skinIndex,SW=m.geometry.attributes.skinWeight,nm=m.skeleton.bones.map(b=>b.name);
       for(let i=0,n=m.geometry.attributes.position.count;i<n;i++){m.getVertexPosition(i,V).applyMatrix4(m.matrixWorld);const w=u(V);if(side(V)>=.25||w<hu-.15||w>hu+.06||V.y>=lo)continue;
         let bi=0,bw=-1;for(let j=0;j<4;j++)if(SW.getComponent(i,j)>bw){bw=SW.getComponent(i,j);bi=SI.getComponent(i,j);}if(/^thigh_/.test(nm[bi])){lo=V.y;lu=w;}}});
-    const y=top(s,lu);rows.push({t,seat:[+s.x.toFixed(2),+s.z.toFixed(2)],k,hipCm:y==null?null:+((lo-y)*100).toFixed(1),through});}
-  const bad=rows.filter(r=>r.err||r.hipCm==null||Math.abs(r.hipCm)>5||r.through);
-  return{ok:rows.length>0&&!bad.length,types:Object.keys(type),cases:rows.length,bad:bad.length,hipCm:[Math.min(...rows.map(r=>r.hipCm)),Math.max(...rows.map(r=>r.hipCm))],legsThrough:rows.filter(r=>r.through).length,worst:bad.slice(0,4)};})()`));
+    const y=lo<1e9?top(s,lu):null;rows.push({t,seat:[+s.x.toFixed(2),+s.z.toFixed(2)],k,hipCm:y==null?null:+((lo-y)*100).toFixed(1),through,...(y==null&&{err:'no reading'})});}
+  const bad=rows.filter(r=>r.err||Math.abs(r.hipCm)>5||r.through),H=rows.filter(r=>r.hipCm!=null).map(r=>r.hipCm);
+  return{ok:rows.length>0&&!bad.length,types:Object.keys(type),cases:rows.length,bad:bad.length,hipCm:[Math.min(...H),Math.max(...H)],legsThrough:rows.filter(r=>r.through).length,retries,worst:bad.slice(0,4)};})()`));
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
