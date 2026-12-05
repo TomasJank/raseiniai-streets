@@ -3,7 +3,8 @@ The shipped masks keep their red, blue and alpha bytes; the bins and atlases are
 atlas under it is convert.mjs's GLASS colour (sRGB .12, .15, .18) and it is not paint. A model whose glass-coloured triangles
 above the belt cover under 1.5 m2 (a saloon's windows are 3-3.5 m2) keeps its masks as they are: its windows share a swatch
 with its black trim, or are painted into its own texture, and only a new conversion could tell them apart. carpaint keeps
-the old rule for it (a mask whose green equals its red).
+the old rule for it (a mask whose green equals its red). Three such models have a glass swatch of their own, used only above
+the belt, apart from the black trim's: OWN gives its colour.
 The flag covers each glass triangle's texels and the GLASS-coloured texels within 3 px of them.
 usage: python3 glassmask.py [out_dir] [key ...]   (default: pipeline/cars4, the 21 enterable cars)
 """
@@ -15,6 +16,7 @@ out = sys.argv[1] if len(sys.argv) > 1 else d
 fleet, mix = json.load(open(os.path.join(d, 'fleet.json'))), json.load(open(os.path.join(d, 'mix.json')))
 keys = sys.argv[2:] or list(mix['mix']) + [mix['police']]
 GLASS = (31, 38, 46)
+OWN = {'sedan79': (23, 23, 23), 'wagon79': (23, 23, 23), 'ibiza2': (85, 85, 85)}
 
 
 def body(k):
@@ -28,7 +30,7 @@ def body(k):
 
 
 for k in keys:
-    F = fleet[k]; P, U, I = body(k)
+    F = fleet[k]; P, U, I = body(k); G = OWN.get(k, GLASS)
     atlas = Image.open(os.path.join(d, k + ('_t.webp' if F.get('hiTex') else '.jpg'))).convert('RGB')
     near = Image.open(os.path.join(d, k + ('_tm.png' if F.get('hiTex') else '_mask.png'))).convert('RGBA')
     W, H = atlas.size; px = atlas.load(); mk = near.load(); mw, mh = near.size
@@ -44,7 +46,7 @@ for k in keys:
         if paint(cu, cv):
             continue
         r, g, bb = tex(cu, cv)
-        if all(abs(x - y) <= 12 for x, y in zip((r, g, bb), GLASS)):
+        if all(abs(x - y) <= 12 for x, y in zip((r, g, bb), G)):
             glass.append(uv);p = [[P[i * 3 + q] / 1000 for q in range(3)] for i in (a, b, c)]
             if sum(q[1] for q in p) / 3 > yb:
                 u, v = [p[1][q] - p[0][q] for q in range(3)], [p[2][q] - p[0][q] for q in range(3)]
@@ -62,7 +64,7 @@ for k in keys:
             y0, y1 = int(min(v for u, v in uv) * h) - 3, int(max(v for u, v in uv) * h) + 3
             for y in range(max(0, y0), min(h, y1 + 1)):
                 for x in range(max(0, x0), min(w, x1 + 1)):
-                    if all(abs(p - q) <= 12 for p, q in zip(tex((x + .5) / w, (y + .5) / h), GLASS)):
+                    if all(abs(p - q) <= 12 for p, q in zip(tex((x + .5) / w, (y + .5) / h), G)):
                         gp[x, y] = 255
         R, _, B, A = m.split(); Image.merge('RGBA', (R, g, B, A)).save(os.path.join(out, name))
     print(f'{k:13s} glass-coloured above the belt {area:4.2f} m2, {len(glass)} triangles: green channel written')
