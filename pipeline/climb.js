@@ -6,7 +6,7 @@
 // height comes from a front view rendered when a climb is tried at one.
 // CLB.e is how high the player stands over the ground (GY + world.surf); the jump's own JUMP.y is measured from there, so jumping,
 // landing and walking off an edge reuse jump.js and steps.js.
-const CLB={N:128,C:.1,H:null,Ny:null,i0:0,j0:0,cap:-1e9,w:null,e:0,ce:0,car:null,cx:0,cz:0,ch:0,lx:0,lz:0,mv:null,cf:0,cr:0,fa:0,land:0,drop:0,clips:null,v:new THREE.Vector3()};
+const CLB={N:128,C:.1,H:null,Ny:null,i0:0,j0:0,cap:-1e9,w:null,e:0,ce:0,car:null,cx:0,cz:0,ch:0,lx:0,lz:0,mv:null,cf:0,cr:0,fa:0,land:0,drop:0,clips:null,v:new THREE.Vector3(),up:new THREE.Vector3(),q:new THREE.Quaternion()};
 const CLB_UP=.55,CLB_REACH=2.2,CLB_OVER=2,CLB_CAR={hw:.92,zf:2.17,zb:-2.17,H:1.45};
 const cbG=(x,z)=>GY(x,z)+world.surf(x,z);
 function clMat(){return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uCap:{value:0}},
@@ -68,15 +68,18 @@ function clProf(F){
 // top of a car's body at x,z (absolute), or null outside it
 function clCarTop(o,x,z){
   const F=o.g?o.g.userData.car2:CARS4.on&&CARS4.models[(LOT_GEOS[o.k]||0).cars4];
-  const d=F&&F.cars4?clProf(F):o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);
+  // a fleet model: where the vertical through x,z meets its profile in the car's own tilted frame (o.q: a parked car's)
+  if(F&&F.cars4){const d=clProf(F),q=CLB.q.copy(o.g?o.g.quaternion:o.q).invert(),v=CLB.v.set(x-o.x,0,z-o.z).applyQuaternion(q),n=CLB.up.set(0,1,0).applyQuaternion(q);
+    let t=0;for(let i=0;i<3;i++){const u=v.z+n.z*t,w=Math.abs(v.x+n.x*t);if(w>d.hw||u>d.zf||u<d.zb)return null;
+      const f=(u-d.zb)/.05,j=Math.min(d.p.length-2,f|0);let y=d.p[j]+(d.p[j+1]-d.p[j])*(f-j);if(w>d.hw*.8)y=Math.min(y,d.H*.7);t=(y-v.y)/n.y;}
+    return(o.g?o.g.position.y:o.y)+t;}
+  const d=o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);
   if(w>d.hw||u>d.zf||u<d.zb)return null;
   let k;
-  if(d.p){const f=(u-d.zb)/.05,i=Math.min(d.p.length-2,f|0);k=(d.p[i]+(d.p[i+1]-d.p[i])*(f-i))/d.H;}
-  else if(d.H>1.75)k=u>d.zf*.7?.62:1;
+  if(d.H>1.75)k=u>d.zf*.7?.62:1;
   else k=u>d.zf*.45?.68:u>d.zf*.12?.68+.32*(d.zf*.45-u)/(d.zf*.33):u>=d.zb*.5?1:u>=d.zb*.75?1-.28*(u-d.zb*.5)/(d.zb*.25):.72;
   if(w>d.hw*.8&&k>.7)k=.7;
-  // tilted with the car on a slope (o.q: a parked car's)
-  return(o.g?o.g.position.y:o.y)+(d.p?CLB.v.set(dx*c-dz*s,d.H*k,u).applyQuaternion(o.g?o.g.quaternion:o.q).y:d.H*k);
+  return(o.g?o.g.position.y:o.y)+d.H*k;
 }
 function clCarAt(x,z){
   let r=null,y=-1e9;
