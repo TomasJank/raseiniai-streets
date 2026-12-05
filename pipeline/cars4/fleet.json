@@ -1216,7 +1216,7 @@
   ],
   "own": 16645629,
   "lod": {
-   "tris": 10985,
+   "tris": 21973,
    "wheelTris": 897
   },
   "seen": {
@@ -1237,7 +1237,7 @@
   "hiTex": true,
   "author": "tonielpro520",
   "credit": "Renault Megane Grand Tour",
-  "pageBytes": 400488,
+  "pageBytes": 513804,
   "plate": [
    0.508,
    2.189,
