@@ -1,15 +1,14 @@
 // ---------- bldg2: Lithuanian wall clutter near the camera, weathering in the wall shader (add_bldg2.py) ----------
-// Address plates (blue, white street name over the number; no OSM addresses exist, so numbers run along each street: odd one side, even the
-// other), door canopies and lamps, meter cabinets, gas pipes, satellite dishes, air conditioners; flats get numbered entrances (canopy, door,
+// Door canopies and lamps, meter cabinets, gas pipes, satellite dishes, air conditioners; flats get entrances (canopy, door,
 // intercom, lamp, a bicycle) and contents on the facades step's balconies (glazing, laundry, planters, dishes).
-// Eight InstancedMeshes in all, each holding only what stands within B2.R of the camera (refilled from a 100 m grid when the camera has
+// Seven InstancedMeshes in all, each holding only what stands within B2.R of the camera (refilled from a 100 m grid when the camera has
 // moved 6 m), shrinking to nothing between B2.F and B2.R. Off on PHONE (not built). Meshes drop at perf level >= B2.lvM (2: draw calls, the CPU step), the wall weathering at >= B2.lvW (1: pixel ALU, the fill-rate step).
 // Weathering wraps the wall material's onBeforeCompile: a darker damp band along the plinth (north walls and rain more), dirt streaks under
 // window sills, moss on north roofs, rust streaks on tin roofs, faded paint on plank walls.
-const B2={on:!PHONE&&window.__B2!==false,R:100,F:78,C:100,lvM:2,lvW:1,grid:new Map(),m:[],at:null,lv:-1,n:{},mask:[],tex:null,share:{value:0}};
+const B2={on:!PHONE&&window.__B2!==false,R:100,F:78,C:100,lvM:2,lvW:1,grid:new Map(),m:[],at:null,lv:-1,n:{},mask:[],share:{value:0}};
 const B2U={b2Q:{get value(){return B2.on&&!(typeof PERF!=='undefined'&&PERF.level>=B2.lvW)?1:0;}},b2Wet:ENV.wet,b2Share:B2.share};
-const B2_STR=22,B2_CAP=[1800,5000,1500,600,1200,1400,900,200];
-const [B2_PLATE,B2_BOX,B2_CYL,B2_DISH,B2_CANOPY,B2_LAMP,B2_GLAZE,B2_RING]=[0,1,2,3,4,5,6,7];
+const B2_CAP=[5000,1500,600,1200,1400,900,200];
+const [B2_BOX,B2_CYL,B2_DISH,B2_CANOPY,B2_LAMP,B2_GLAZE,B2_RING]=[0,1,2,3,4,5,6];
 const B2_WOOD=[[.40,.27,.17],[.55,.42,.28],[.32,.22,.15]],B2_TIN=[[.5,.52,.54],[.42,.44,.46]],B2_PAINT=[[.22,.36,.26],[.46,.22,.16],[.2,.3,.5],[.9,.9,.88]],B2_CONC=[[.62,.62,.6],[.55,.55,.53]];
 const B2_DISHC=[[.88,.88,.86],[.55,.56,.58],[.72,.58,.42],[.3,.3,.32]],B2_CLOTH=[[.9,.9,.88],[.85,.45,.5],[.35,.5,.8],[.9,.75,.25],[.4,.65,.4],[.8,.3,.25]];
 const b2H=(s,k)=>hash(s+k);
@@ -46,20 +45,14 @@ function b2Geo(k){
     return fdGeo(B);}
   return fdGeo(B);
 }
-function b2Part(){const g=new THREE.BufferGeometry(),pos=[],uv=[],part=[],nor=[];
-  for(const[y0,y1,p]of[[.17,.5,0],[-.5,.17,1]])for(const[x,y,u,v]of[[-.5,y0,0,0],[.5,y0,1,0],[.5,y1,1,1],[-.5,y1,0,1]]){pos.push(x,y,0);nor.push(0,0,1);uv.push(u,v);part.push(p);}
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  g.setAttribute('part',new THREE.Float32BufferAttribute(part,1));g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);return g;}
-
 function b2Mat(k){
-  const m=new THREE.MeshLambertMaterial(k===B2_PLATE?{map:B2.tex}:{vertexColors:true});
+  const m=new THREE.MeshLambertMaterial({vertexColors:true});
   if(k===B2_DISH)m.side=THREE.DoubleSide;
   m.customProgramCacheKey=()=>'bldg2_'+k;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,B2U);sh.uniforms.b2F={value:new THREE.Vector2(B2.F,B2.R)};sh.uniforms.uNight=ENV.night;
-    const pl=k===B2_PLATE,lamp=k===B2_LAMP;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 b2F;attribute float aH;varying float vH;'+(pl?'attribute vec4 aN,aD;attribute float part;':'')+(lamp?'attribute float glow;varying float vG;':''))
+    const lamp=k===B2_LAMP;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 b2F;attribute float aH;varying float vH;'+(lamp?'attribute float glow;varying float vG;':''))
       .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed*=1.-smoothstep(b2F.x,b2F.y,distance(instanceMatrix[3].xyz,cameraPosition));vH=aH;'+(lamp?'vG=glow;':''));
-    if(pl)sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n{vec4 r=part<.5?aN:aD;vMapUv=mix(r.xy,r.zw,uv);}');
     if(lamp)sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight,b2Share;varying float vH;varying float vG;')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.82,.5)*.9*vG*uNight*step(vH,b2Share);');};
   return m;}
@@ -68,7 +61,7 @@ function b2Mat(k){
 const B2_V=new THREE.Vector3(),B2_Q=new THREE.Quaternion(),B2_E=new THREE.Euler(),B2_S=new THREE.Vector3(),B2_M=new THREE.Matrix4();
 function b2Put(k,x,y,z,yaw,s,c,o){
   o=o||{};B2_E.set(o.p||0,yaw,o.r||0,'YXZ');B2_Q.setFromEuler(B2_E);B2_M.compose(B2_V.set(x,y,z),B2_Q,B2_S.set(s[0],s[1],s[2]));
-  const r=new Float32Array(29);r.set(B2_M.elements);r.set(c||[1,1,1],16);r[19]=o.h!=null?o.h:hash(x.toFixed(2)+z.toFixed(2));if(o.n){r.set(o.n,20);r.set(o.d,24);}r[28]=k;
+  const r=new Float32Array(21);r.set(B2_M.elements);r.set(c||[1,1,1],16);r[19]=o.h!=null?o.h:hash(x.toFixed(2)+z.toFixed(2));r[20]=k;
   const key=Math.floor(x/B2.C)*65536+Math.floor(z/B2.C);let l=B2.grid.get(key);if(!l)B2.grid.set(key,l=[]);l.push(r);B2.n[k]=(B2.n[k]||0)+1;}
 const b2F=(x,z,nx,nz)=>({x,z,nx,nz,tx:nz,tz:-nx,yaw:Math.atan2(nx,nz)});
 const b2At=(F,s,o)=>[F.x+F.tx*s+F.nx*o,F.z+F.tz*s+F.nz*o];
@@ -97,33 +90,11 @@ function b2Bike(F,s,g,c){
   const[xh,zh]=b2At(F,s+.38,.35);b2Put(B2_BOX,xh,g+.78,zh,F.yaw,[.04,.04,.4],[.12,.12,.12]);
   B2.mask.push([x,z,.55,.35,Math.atan2(-F.tz,F.tx)]);}
 
-// number text per street: odd on the left, even on the right, in order along the street. 'sites' = {x,z,F,y,street}
-function b2Number(sites){
-  const by=new Map();for(const q of sites){if(!q.street)continue;let l=by.get(q.street);if(!l)by.set(q.street,l=[]);l.push(q);}
-  for(const[,l]of by){let cx=0,cz=0;for(const q of l){cx+=q.x;cz+=q.z;}cx/=l.length;cz/=l.length;
-    let sxx=0,szz=0,sxz=0;for(const q of l){const dx=q.x-cx,dz=q.z-cz;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;}
-    const th=.5*Math.atan2(2*sxz,sxx-szz),ax=Math.cos(th),az=Math.sin(th);
-    for(const q of l){q.ps=(q.x-cx)*ax+(q.z-cz)*az;q.side=(q.x-cx)*-az+(q.z-cz)*ax>0?0:1;}
-    for(const side of[0,1]){const L=l.filter(q=>q.side===side).sort((a,b)=>a.ps-b.ps);let n=side?2:1;
-      for(const q of L){const sk=b2H(q.street,Math.round(q.ps)+'k');q.num=n+(sk<.1?2:0);n=q.num+2;if(sk>.93)q.num+='A';}}}}
-
-function b2Atlas(plates,extra){
-  const names=[...new Set([...plates.map(q=>q.street),'Laiptinė'])],nums=[...new Set([...plates.map(q=>String(q.num)),...extra])];
-  const W=1024,cw=256,dw=128,rN=Math.ceil(names.length/4),rD=Math.ceil(nums.length/8),hN=50,hD=51,H=rN*hN+rD*hD,c=document.createElement('canvas');c.width=W;c.height=H;
-  const g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';const cell=new Map(),blue='#0b3f95';
-  const draw=(t,x,y,w,h,font,fit)=>{g.fillStyle=blue;g.fillRect(x,y,w,h);g.strokeStyle='#e8eef8';g.lineWidth=3;g.strokeRect(x+3,y+3,w-6,h-6);g.fillStyle='#fff';g.font=font(fit);
-    const m=g.measureText(t).width;if(m>w-18)g.font=font(fit*(w-18)/m);g.fillText(t,x+w/2,y+h/2+1);};
-  const rect=(x,y,w,h)=>[(x+1)/W,1-(y+h-1)/H,(x+w-1)/W,1-(y+1)/H];
-  names.forEach((t,i)=>{const x=(i%4)*cw,y=Math.floor(i/4)*hN;draw(t,x,y,cw,hN,s=>`bold ${s}px Arial,Helvetica,sans-serif`,30);cell.set('n'+t,rect(x,y,cw,hN));});
-  nums.forEach((t,i)=>{const x=(i%8)*dw,y=rN*hN+Math.floor(i/8)*hD;draw(t,x,y,dw,hD,s=>`bold ${s}px Arial,Helvetica,sans-serif`,42);cell.set('d'+t,rect(x,y,dw,hD));});
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;B2.tex=t;return cell;}
-
 function b2Build(W){
-  B2.grid.clear();B2.n={};B2.mask=[];B2.plates=[];if(!W||!W.buildings||!FX.recs)return;
+  B2.grid.clear();B2.n={};B2.mask=[];if(!W||!W.buildings||!FX.recs)return;
   const recs=new Map(FX.recs.map(r=>[r.pts,r])),dby=new Map();
   if(typeof YP!=='undefined')for(const d of YP.doors)if(d.kind==='house'&&d.b){let l=dby.get(d.b);if(!l)dby.set(d.b,l=[]);l.push(d);}
   const roadD=(x,z)=>{let d=1e9;for(const s of W.roadSegs(x,z)){if(s[4].cls>3)continue;const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/l2));d=Math.min(d,Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4].w/2);}return d;};
-  const sites=[],ss=typeof SS!=='undefined'?SS.placed:[];
   for(const b of W.buildings){
     const r=recs.get(b.pts);if(!r)continue;const sp=r.specs[0][1];if(!sp||sp.roofOnly||sp.tops||sp.skel)continue;
     const kind=b.kind;if(kind!=='house'&&kind!=='apartments'&&kind!=='commercial')continue;
@@ -145,28 +116,22 @@ function b2Build(W){
         b2Box(F,0,base,0,1.5,2.2,.04,[.82,.82,.8]);b2Box(F,0,base,0,1.3,2.1,.07,[.3,.32,.34]);
         b2Box(F,side*1.0,base,1.1,.14,.22,.05,[.55,.57,.6]);
         b2Lamp(F,-side*1.0,base+2.1,b2H(id,'el'+i));
-        sites.push({x:F.x,z:F.z,F,s:side*-1.15,y:base+1.9,ent:i+1,street:null});
         if(b2H(id,'bk'+i)<.3){b2Bike(F,2.1*side,g,[.5,.15,.15]);}
       }
-      const F=b2EF(e,.9);sites.push({x:F.x,z:F.z,F,s:0,y:GY(F.x,F.z)+2.3,street:null,addr:1});
       continue;
     }
     // houses and shops
     const house=kind==='house';
     if(sp.h<2.6)continue;
     const F0=b2EF(fe,sd),g0=GY(F0.x,F0.z),base=g0+(door?.3:0);
-    // plate beside the door, else at the corner nearest the door-less front's end
     if(door&&sp.h+(sp.y0||0)-g0>3){
       const w=door.w;
       if(b2H(id,'cn')<(ty==='w'?.45:ty==='n'?.6:ty==='s'?.35:.3)&&eave-base>2.75){
         const c=ty==='n'?b2Pick(B2_PAINT.concat(B2_TIN),b2H(id,'cc')):ty==='w'?b2Pick(B2_WOOD,b2H(id,'cc')):b2Pick(B2_TIN.concat(B2_CONC,B2_WOOD),b2H(id,'cc'));
         b2Canopy(F0,0,w+.75,.85,base+2.3,c);}
       if(b2H(id,'dl')<.7&&eave-base>2.3)b2Lamp(F0,-side*(w/2+.38),base+1.9,b2H(id,'dh'));
-      const sc=(sd<fe.L/2?fe.L-.62:.62)-sd;if(Math.abs(sc)>w/2+.9)sites.push({x:F0.x,z:F0.z,F:F0,s:sc,y:Math.min(g0+2.15,eave-.35),street:null});
       if(b2H(id,'mt')<.5&&sd>w/2+2.2){const Fm=F0,s=-side*(w/2+1.7),[mx,mz]=b2At(Fm,s,.15);if(b2Free(mx+Fm.nx*.5,mz+Fm.nz*.5)){
         b2Put(B2_BOX,mx,GY(mx,mz)+.55,mz,Fm.yaw,[.42,1.0,.24],[.62,.64,.64]);b2Mask(Fm,s,.42,.3);}}
-    }else if(!door){
-      const s=Math.min(.8,fe.L/2-.2),F=b2EF(fe,s);if(!ss.some(q=>Math.hypot(q.x-F.x,q.z-F.z)<3))sites.push({x:F.x,z:F.z,F,s:0,y:GY(F.x,F.z)+2.05,street:null});
     }
     // gas pipe up a corner of the front wall
     const gs=sd>fe.L/2?fe.L-.7:.7;
@@ -182,15 +147,6 @@ function b2Build(W){
     if((kind==='commercial'?.55:ty==='n'?.14:0)>b2H(id,'ac')){const F=b2EF(fe,Math.min(fe.L-1,Math.max(1,sd+(door?(side*3):0)))),g=GY(F.x,F.z);
       if(eave-g>3.2){b2Box(F,0,g,2.35,.78,.5,.26,[.92,.92,.9]);b2Box(F,0,g,2.45,.5,.3,.27,[.35,.37,.4]);}}
   }
-  // numbers
-  for(const q of sites)for(const d of[3.5,14,26]){const[ox,oz]=b2At(q.F,0,d);if(q.street=W.street(ox,oz))break;}
-  const addr=sites.filter(q=>!q.ent&&q.street);b2Number(addr);
-  B2.addr=addr.map(q=>[q.street,q.num,q.side]);
-  const ents=sites.filter(q=>q.ent);
-  const cell=b2Atlas(addr,['1','2','3','4','5','6','7']);
-  for(const q of addr){const[x,z]=b2At(q.F,q.s,.015),n=cell.get('n'+q.street),d=cell.get('d'+String(q.num));
-    b2Put(B2_PLATE,x,q.y,z,q.F.yaw,[.52,.3,1],[1,1,1],{n,d});}
-  for(const q of ents){const[x,z]=b2At(q.F,q.s,.015);b2Put(B2_PLATE,x,q.y,z,q.F.yaw,[.34,.32,1],[1,1,1],{n:cell.get('nLaiptinė'),d:cell.get('d'+q.ent)});}
   // balcony contents on the facades step's balconies
   const fb=worldGroup.getObjectByName('fx_balc');
   if(fb){const A=fb.instanceMatrix.array,M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
@@ -209,13 +165,12 @@ function b2Build(W){
 
 function b2Meshes(){
   for(const m of B2.m)worldGroup.remove(m);B2.m=[];
-  const geos=[b2Part(),...[B2_BOX,B2_CYL,B2_DISH,B2_CANOPY,B2_LAMP,B2_GLAZE,B2_RING].map(b2Geo)];
+  const geos=[B2_BOX,B2_CYL,B2_DISH,B2_CANOPY,B2_LAMP,B2_GLAZE,B2_RING].map(b2Geo);
   const tot=B2.n;
   geos.forEach((g,k)=>{
     const cap=Math.max(1,Math.min(B2_CAP[k],tot[k]||0)),m=new THREE.InstancedMesh(g,b2Mat(k),cap);m.count=0;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;m.name='b2_'+k;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.setColorAt(0,new THREE.Color(1,1,1));m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     const aH=new THREE.InstancedBufferAttribute(new Float32Array(cap),1);aH.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aH',aH);
-    if(!k){g.setAttribute('aN',new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aD',new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage));}
     worldGroup.add(m);B2.m.push(m);});
   B2.at=null;B2.lv=-1;
 }
@@ -226,12 +181,11 @@ function b2Tick(){
   for(let i=1;i<T.length;i++)if(h<=T[i][0]){s=T[i-1][1]+(T[i][1]-T[i-1][1])*(h-T[i-1][0])/(T[i][0]-T[i-1][0]);break;}
   B2.share.value=s;
   if(B2.at&&lv===B2.lv&&Math.hypot(cp.x-B2.at[0],cp.z-B2.at[1])<6)return;B2.at=[cp.x,cp.z];B2.lv=lv;
-  const C=B2.C,R=B2.R+8,n=new Array(8).fill(0);
+  const C=B2.C,R=B2.R+8,n=new Array(B2.m.length).fill(0);
   for(let i=Math.floor((cp.x-R)/C);i<=Math.floor((cp.x+R)/C);i++)for(let j=Math.floor((cp.z-R)/C);j<=Math.floor((cp.z+R)/C);j++)
-    for(const o of B2.grid.get(i*65536+j)||[]){if(Math.hypot(o[12]-cp.x,o[14]-cp.z)>R)continue;const k=o[28],m=B2.m[k],q=n[k];if(q>=m.instanceMatrix.count)continue;
-      m.instanceMatrix.array.set(o.subarray(0,16),q*16);m.instanceColor.array.set(o.subarray(16,19),q*3);m.geometry.attributes.aH.array[q]=o[19];
-      if(!k){m.geometry.attributes.aN.array.set(o.subarray(20,24),q*4);m.geometry.attributes.aD.array.set(o.subarray(24,28),q*4);}n[k]++;}
-  B2.m.forEach((m,k)=>{m.count=n[k];m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;const g=m.geometry.attributes;g.aH.needsUpdate=true;if(!k){g.aN.needsUpdate=g.aD.needsUpdate=true;}});
+    for(const o of B2.grid.get(i*65536+j)||[]){if(Math.hypot(o[12]-cp.x,o[14]-cp.z)>R)continue;const k=o[20],m=B2.m[k],q=n[k];if(q>=m.instanceMatrix.count)continue;
+      m.instanceMatrix.array.set(o.subarray(0,16),q*16);m.instanceColor.array.set(o.subarray(16,19),q*3);m.geometry.attributes.aH.array[q]=o[19];n[k]++;}
+  B2.m.forEach((m,k)=>{m.count=n[k];m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.geometry.attributes.aH.needsUpdate=true;});
 }
 
 // ---- weathering ----

@@ -1,10 +1,10 @@
-// bldg2: node test_bldg2.mjs page.html [shotsDir]   (Metal; writes _bldg2.html beside itself; exits 1 on a failed check)
-// Clutter data and numbering, eight draw calls flat, off switch, perf levels, grass mask, wall shader patch, plate pixels on screen,
+// bldg2: node test_bldg2.mjs page.html   (Metal; writes _bldg2.html beside itself; exits 1 on a failed check)
+// Clutter data, seven draw calls flat, off switch, perf levels, grass mask, wall shader patch,
 // lamp share by hour, no new shader program after the first render.
 import {createRequire} from 'module';import fs from 'fs';
 const require=createRequire('/Users/tomasjankauskas/Desktop/Projects/career-ops/');
 const {chromium}=require('playwright');
-const [file,shots]=process.argv.slice(2);
+const [file]=process.argv.slice(2);
 const dir=new URL('.',import.meta.url).pathname;
 const h=fs.readFileSync(file,'utf8'),o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
@@ -22,17 +22,15 @@ await ev(`$('#help').hidden=true;weather.kind='clear';weather.amt=0;weather.want
 const cam=(x,y,z,tx,ty,tz,td)=>ev(`(()=>{tod=${td||13};for(let i=0;i<30;i++)updateEnv(.05);camera.position.set(${x},${y},${z});sun.target.position.set(${tx},${ty},${tz});sun.position.set(${tx}+105,${ty}+85,${tz}+65);sun.target.updateMatrixWorld();
   camera.lookAt(${tx},${ty},${tz});camera.updateMatrixWorld();B2.at=null;perfT=0;perfTick(.016);for(let i=0;i<3;i++)gfxRender();})()`);
 
-await check('data: every kind placed, numbers unique per street side, grass mask set',async()=>{
-  const r=await ev(`(()=>{const n=B2.n,a=B2.addr,seen=new Map();let dup=0;for(const q of a){const k=q[0]+'|'+q[2]+'|'+q[1];if(seen.has(k))dup++;seen.set(k,1);}
-    let par=0;for(const q of a)if(parseInt(q[1])%2===(q[2]?0:1))par++;
-    return{n,addr:a.length,dup,par,mask:(GRASS_MASK.bldg2||[]).length,bad:(GRASS_MASK.bldg2||[]).filter(m=>m.some(v=>!isFinite(v))).length}})()`);
-  return{ok:Object.keys(r.n).length===8&&r.addr>1500&&r.dup<r.addr*.02&&r.par>r.addr*.98&&r.mask>200&&!r.bad,...r};});
+await check('data: every kind placed, grass mask set',async()=>{
+  const r=await ev(`(()=>({n:B2.n,mask:(GRASS_MASK.bldg2||[]).length,bad:(GRASS_MASK.bldg2||[]).filter(m=>m.some(v=>!isFinite(v))).length}))()`);
+  return{ok:Object.keys(r.n).length===7&&r.mask>200&&!r.bad,...r};});
 
-await check('eight meshes, each a single draw; draw calls flat whatever the count',async()=>{
+await check('seven meshes, each a single draw; draw calls flat whatever the count',async()=>{
   const r=await ev(`(()=>{B2.at=null;b2Tick();gfxRender();const meshes=B2.m.length,all=B2.m.map(m=>m.count);
     const c=()=>{renderer.info.autoReset=false;renderer.info.reset();gfxRender();const n=renderer.info.render.calls;renderer.info.autoReset=true;return n;};
     const on=c();B2.m.forEach(m=>m.visible=false);const off=c();B2.m.forEach(m=>m.visible=true);return{meshes,on,off,extra:on-off,all}})()`);
-  return{ok:r.meshes===8&&r.extra<=16,...r};});
+  return{ok:r.meshes===7&&r.extra<=14,...r};});
 
 await check('walls patched: weathering uniforms and moss, sill streak and damp code present',async()=>{
   const r=await ev(`(()=>{let m=null;worldGroup.traverse(o=>{const a=o.geometry&&o.geometry.attributes;if(!m&&o.isMesh&&a&&a.sty&&a.tex&&o.material)m=o.material;});
@@ -40,15 +38,6 @@ await check('walls patched: weathering uniforms and moss, sill streak and damp c
     return{b2Q:sh.fragmentShader.includes('uniform float b2Q,b2Wet'),moss:sh.fragmentShader.includes('vec3(.74,.9,.6)'),sill:sh.fragmentShader.includes('sc2'),u:!!sh.uniforms.b2Q&&!!sh.uniforms.b2Wet,
       key:typeof m.customProgramCacheKey==='function'&&String(m.customProgramCacheKey()).includes('b2')}})()`);
   return{ok:r.b2Q&&r.moss&&r.sill&&r.u&&r.key,...r};});
-
-await check('plates on screen: a plate in front of the camera paints blue',async()=>{
-  const r=await ev(`(()=>{B2.at=null;const l=[...B2.grid.values()].flat().filter(r=>r[28]===0&&r[13]>0);const q=l[Math.floor(l.length/3)],L=Math.hypot(q[8],q[10]),nx=q[8]/L,nz=q[10]/L;
-    return{x:q[12],y:q[13],z:q[14],nx,nz}})()`);
-  await cam(r.x+r.nx*1.4,r.y,r.z+r.nz*1.4,r.x,r.y,r.z);
-  const px=await ev(`(()=>{gfxRender();const gl=renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);let n=0;
-    for(let i=0;i<a.length;i+=4)if(a[i+2]>a[i]+50&&a[i+2]>a[i+1]+30)n++;return n})()`);
-  if(shots){fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:shots+'/plate.png'});}
-  return{ok:px>1500,blue:px};});
 
 await check('lamp share: none by day, falls after midnight',async()=>{
   const r=await ev(`(()=>{const o=[];for(const h of[12,19,21,23,1,4,7]){tod=h;b2Tick();o.push([h,+B2.share.value.toFixed(2)]);}return o})()`);
