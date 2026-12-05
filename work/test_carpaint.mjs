@@ -64,24 +64,24 @@ const check=async(name,fn)=>{let r;try{r=await p.evaluate(fn);}catch(e){r={ok:fa
 
 await check('fleetPatched',()=>{const C=__t.CARS4,F=[...Object.values(C.models),...Object.values(C.extra),C.police],bad=F.filter(f=>!f.mat.userData.cp).map(f=>f.key);
   const an=F.filter(f=>f.tex.anisotropy!==16).map(f=>f.key);return{ok:!bad.length&&!an.length&&F.length>20,n:F.length,bad,an};});
-await check('trafficParkedResprayPatched',()=>{const c=__t.car('e46_roh',0x2c6fb4),m=c.g.userData.body.children[0].material;
+await check('trafficParkedResprayPatched',()=>{const c=__t.car('e90',0x2c6fb4),m=c.g.userData.body.children[0].material;
   const pk=__t.PARKED.meshes.filter(x=>x.geometry.userData.cars4||x.geometry.userData.cars4hi),pb=pk.filter(x=>!x.material.userData.cp).length;
   c.g.userData.body.children[0].material={color:new __t.THREE.Color(0x5a181c)};const r=c.g.userData.body.children[0].material;
   return{ok:m.userData.cp&&m.userData.paint.getHex()===0x2c6fb4&&r.userData.cp&&r.userData.paint.getHex()===0x5a181c&&pk.length>10&&!pb,parked:pk.length,parkedBad:pb};});
-await check('shaderCompiles',()=>{__t.car('w124',0x17181a);__t.env(13);__t.frame();const gl=__t.renderer.getContext();let n=0;
+await check('shaderCompiles',()=>{__t.car('w210',0x17181a);__t.env(13);__t.frame();const gl=__t.renderer.getContext();let n=0;
   for(const q of __t.renderer.info.programs){for(const s of gl.getAttachedShaders(q.program))if(gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER&&/cpEnv/.test(gl.getShaderSource(s))){n++;if(!gl.getProgramParameter(q.program,gl.LINK_STATUS))return{ok:false};}}
   return{ok:n>0,programs:n};});
 // a black car shows the sky: the reflection taken away (env cube black and analytic sky off) darkens it
-await check('darkPaintReflects',()=>{__t.car('w124',0x17181a);__t.env(13);const m=__t.mask(),a=__t.stat(__t.frame(),m);
+await check('darkPaintReflects',()=>{__t.car('w210',0x17181a);__t.env(13);const m=__t.mask(),a=__t.stat(__t.frame(),m);
   const E=__t.CP.env,q=Object.getOwnPropertyDescriptor(E,'value');Object.defineProperty(E,'value',{get:()=>null,configurable:true});
   let b;try{b=__t.stat(__t.frame(),m);}finally{Object.defineProperty(E,'value',q);}
   return{ok:m.length>2000&&a.l-b.l>=6,px:m.length,withSky:+a.l.toFixed(1),without:+b.l.toFixed(1)};});
-await check('whiteNotBlown',()=>{const out={};let ok=true;for(const[k,t]of[['e46_roh',13],['passat_b3',13],['audi80',13]]){__t.car(k,0xe6e6e1);__t.env(t);const m=__t.mask(),s=__t.stat(__t.frame(),m);out[k]=[+s.l.toFixed(1),+s.clip.toFixed(4)];if(s.clip>.02||s.l<80)ok=false;}return{ok,out};});
-await check('lensGlowAtNight',()=>{const c=__t.car('w124',0x17181a);__t.env(23);c.g.userData.body.children[4].visible=false;const m=__t.mask(),N=__t.ENV.night;
+await check('whiteNotBlown',()=>{const out={};let ok=true;for(const[k,t]of[['e90',13],['passat_b3',13],['audi80',13]]){__t.car(k,0xe6e6e1);__t.env(t);const m=__t.mask(),s=__t.stat(__t.frame(),m);out[k]=[+s.l.toFixed(1),+s.clip.toFixed(4)];if(s.clip>.02||s.l<80)ok=false;}return{ok,out};});
+await check('lensGlowAtNight',()=>{const c=__t.car('w210',0x17181a);__t.env(23);c.g.userData.body.children[4].visible=false;const m=__t.mask(),N=__t.ENV.night;
   const a=__t.stat(__t.frame(),m),v=N.value;const b=__t.stat(__t.frame(()=>{N.value=0;}),m);N.value=v;c.g.userData.body.children[4].visible=true;
   return{ok:v>.8&&a.r-b.r>=1.5,red:[+a.r.toFixed(2),+b.r.toFixed(2)]};});
 await check('lampQuadsBloom',()=>{const s=__t.CARS2_LAMP.onBeforeCompile.toString();return{ok:/\*=1\.5/.test(s)};});
-await check('dirtGrowsInRain',()=>{__t.car('e46_roh',0xe6e6e1);__t.env(13);const m=__t.mask(),W=__t.ENV.wet,w=W.value,gl=__t.renderer.getContext(),H=gl.drawingBufferHeight,Wd=gl.drawingBufferWidth;
+await check('dirtGrowsInRain',()=>{__t.car('e90',0xe6e6e1);__t.env(13);const m=__t.mask(),W=__t.ENV.wet,w=W.value,gl=__t.renderer.getContext(),H=gl.drawingBufferHeight,Wd=gl.drawingBufferWidth;
   let y0=1e9,y1=-1;for(const i of m){const y=Math.floor(i/4/Wd);y0=Math.min(y0,y);y1=Math.max(y1,y);}const lo=m.filter(i=>Math.floor(i/4/Wd)<y0+(y1-y0)*.3);
   const a=__t.stat(__t.frame(()=>{W.value=0;}),lo),b=__t.stat(__t.frame(()=>{W.value=1;}),lo);W.value=w;
   return{ok:lo.length>200&&a.l-b.l>=2,dry:+a.l.toFixed(1),wet:+b.l.toFixed(1),px:lo.length};});
@@ -99,7 +99,7 @@ await check('platesWhereSet',()=>{const T=__t,TH=T.THREE,rows={},bad=[];T.env(13
         if(mx-mn<40||b>r+50&&b>g+20)col++;if(Math.abs(r-Bf[i])+Math.abs(g-Bf[i+1])+Math.abs(b-Bf[i+2])>30)ch++;}
       const e=k+(d>0?'F':'R');rows[e]=py?[+(col/n).toFixed(2),+(ch/n).toFixed(2)]:ch;if(py?col/n<.85||ch/n<.3:ch>0)bad.push(e);}}
   T.ev('camera.fov=__t.f0;camera.updateProjectionMatrix()');return{ok:!bad.length,bad,rows};});
-await check('renderMs',()=>{__t.car('e46_roh',0xe6e6e1);__t.env(13);const ms=__t.ms(30),I=__t.renderer.info;I.autoReset=false;I.reset();__t.frame();const r={calls:I.render.calls,tris:I.render.triangles};I.autoReset=true;return{ok:ms<200,ms,...r};});
+await check('renderMs',()=>{__t.car('e90',0xe6e6e1);__t.env(13);const ms=__t.ms(30),I=__t.renderer.info;I.autoReset=false;I.reset();__t.frame();const r={calls:I.render.calls,tris:I.render.triangles};I.autoReset=true;return{ok:ms<200,ms,...r};});
 
 await p.waitForTimeout(300);
 if(errs.length){console.log('errors',JSON.stringify(errs.slice(0,5)));fails.push('pageErrors');}

@@ -151,7 +151,7 @@ await check('firstFrameOnFootIsTheMannequin',()=>{const T=__t;T.home();T.enterEx
 // the head stays under the roof surface the whole way in and out, on every model, from both sides
 // driving: the player sits at the wheel (seated clip, hip joints inside the car near the driver's seat, head under the roof, hands by the rim)
 await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
-  for(const k of['audi80','passat_b3','w124','punto1','v70']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
+  for(const k of['audi80','passat_b3','w210','punto1','v70']){const c=T.home(),F=T.CARS4.models[k],x=c.x,z=c.z,h=c.h;c.x-=Math.sin(h)*25;c.z-=Math.cos(h)*25;T.syncCar(c);
     const n=T.newCar(x,z,h,0x8d9196,F);P.car=n;T.steps(4);const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],V=new T.THREE.Vector3();
     const Bn=e?e.bone:st.bone,hip=Bn.thigh_l.getWorldPosition(new T.THREE.Vector3()).add(Bn.thigh_r.getWorldPosition(V)).multiplyScalar(.5),[a,b]=T.ceLoc(n,hip.x,hip.z),hd=e&&(e.bone.Head||e.bone.head),hy=hd?hd.getWorldPosition(V).y+.15-n.g.position.y:0;
     const hand=e&&e.bone.hand_l?e.bone.hand_l.getWorldPosition(V).clone():null,[ha,hb]=hand?T.ceLoc(n,hand.x,hand.z):[0,0],G=T.doorsFit(n).box;
@@ -224,7 +224,7 @@ await check('driverPoseMannequinReport',poseAll,'ual');
 await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
   const slab=(c,s,S,arm)=>{const D=c.g.userData.body.children[0].userData.doors,o=D[s],B=D.box,hx=s*D.hx,ux=s*Math.sin(o.a),uz=-Math.cos(o.a);let n=0,h=0;
     for(const[x,y,z,k]of S){if(y<B.y0||y>B.y1||/hand|index|middle|ring|pinky|thumb/.test(k)||arm&&k.endsWith(arm)&&/arm/.test(k))continue;const t=Math.min(D.L,Math.max(0,(x-hx)*ux+(z-B.zF)*uz));if(Math.hypot(x-hx-ux*t,z-B.zF-uz*t)<.035){n++;if(/head|neck/.test(k))h++;}}return[n,h];};
-  for(const k of['audi80','sprinter','octavia2_pol','p406','zafira_a','accord7','w124','ibiza2']){const F=k==='octavia2_pol'?T.CARS4.police:T.CARS4.models[k],r=rows[k]={};
+  for(const k of['audi80','sprinter','octavia2_pol','p406','zafira_a','accord7','p206_2000','ibiza2']){const F=k==='octavia2_pol'?T.CARS4.police:T.CARS4.models[k],r=rows[k]={};
     for(const s of[1,-1]){const n=T.seatIn(F),W=T.world,ib=W.inBuilding;T.enterExit();const[x,z]=T.ceAt(n,s*2.6,.3);P.x=x;P.z=z;P.h=n.h;T.steps(2);
       let m=[0,0];const run=()=>T.steps(260,.016,i=>{if(i%2===0&&T.CE.ph){const q=slab(n,s,T.skin(n),T.CE.arm>0&&T.CE.k?(T.CE.k.s>0?'_r':'_l'):null);m=[Math.max(m[0],q[0]),Math.max(m[1],q[1])];}return i>20&&!T.CE.ph;});
       T.tap('KeyE');run();const seated=P.mode==='car';r[(s>0?'drv':'pas')+'In']=m;m=[0,0];
@@ -243,7 +243,7 @@ const CE_JUMP={hips:.16,head:.15,hand:.27,foot:.37,onEdge:.05};
 await check('noJumpInOut',lim=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
   const pts=()=>{const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],B=e&&e.st===st?e.bone:st.bone;return B;};
   try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
-    for(const[k,side]of[['audi80',1],['audi80',-1],['w124',1],['sprinter',1],['punto1',1],['zafira_a',1],['sedan79',1],['v70',1]]){
+    for(const[k,side]of[['audi80',1],['audi80',-1],['w210',1],['sprinter',1],['punto1',1],['zafira_a',1],['sedan79',1],['v70',1]]){
       const n=T.seatIn(T.CARS4.models[k]);T.enterExit();const[x,z]=T.ceAt(n,side*1.6,-.9);P.x=x;P.z=z;P.h=Math.atan2(n.x-x,n.z-z);T.steps(3);
       const m={hips:0,head:0,hand:0,foot:0},at={},D=n.g.userData.body.children[0].userData.doors;let last=null,hold=0,onE=0;
       const edge=s=>{const B=D.box,z=Math.max(B.zB,B.zBt)+.06,y=Math.min(B.y1-.1,B.yb+.3),o=(D.S.field.hx(z,y,s)??D.hx)-D.hx,l=B.zF-z,a=D[s].a;

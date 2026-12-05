@@ -74,7 +74,7 @@ const seq=async(k,shots)=>check('enter_exit_'+k,([k,shots])=>{const T=__t,P=T.pl
   T.home();T.drop(c);
   return{ok:walkMax===0&&t0>.3&&open35>1.1&&slide>1.1&&shut===0&&mode==='foot'&&outAt3>1&&outMax>1.1&&held<.05&&after===0&&cabin,
     flags:[walkMax===0,t0>.3,open35>1.1,slide>1.1,shut===0,mode==='foot',outAt3>1,outMax>1.1,held<.05,after===0,cabin].map(Number).join(''),walk:+inT.toFixed(2),firstMove:+t0.toFixed(2),open35,slide,shutAfterSeat:+(carT-inT).toFixed(2),outAt3,outMax,held,after,trace:tr.filter((r,i)=>r[1]==='in'&&i%4===0).map(r=>r[2])};},[k,shots]);
-for(const k of['audi80','passat_b3','e34','e46_roh','w124','w210','punto1','octavia2_pol'])await seq(k,['audi80','passat_b3','e34','w210','punto1'].includes(k));
+for(const k of['audi80','passat_b3','e34','e90','p206_2000','w210','punto1','octavia2_pol'])await seq(k,['audi80','passat_b3','e34','w210','punto1'].includes(k));
 
 await check('passengerSideWhenBlocked',()=>{const T=__t,P=T.player,c=T.spawn('v70'),W=T.world,ib=W.inBuilding,[lx,lz]=T.ceAt(c,2.2,0);
   W.inBuilding=(x,z)=>Math.hypot(x-lx,z-lz)<.5||ib(x,z);let side,a=0,b2=0;
@@ -82,7 +82,7 @@ await check('passengerSideWhenBlocked',()=>{const T=__t,P=T.player,c=T.spawn('v7
   finally{W.inBuilding=ib;}T.home();T.drop(c);return{ok:side===-1&&a>1.1&&b2===0,side,passenger:a,driver:b2};});
 
 // the door is the body's: same material (palette, respray, livery), shared vertex buffer (dents), shadows; parked and other cars untouched
-await check('sameMaterialDentsShadows',()=>{const T=__t,c=T.spawn('w124'),D=T.doorsFit(c),b=c.g.userData.body.children[0],F=c.g.userData.car2;
+await check('sameMaterialDentsShadows',()=>{const T=__t,c=T.spawn('w210'),D=T.doorsFit(c),b=c.g.userData.body.children[0],F=c.g.userData.car2;
   T.grassMap(c.x,c.z);const same1=D[1].d.material===b.material&&!!b.material.map;b.material={color:new T.THREE.Color(0x5a181c)};const same2=D[1].d.material===b.material&&b.material.userData.paint.getHex()===0x5a181c;
   const pa=D[1].d.geometry.attributes.position,sum=()=>{let s=0;for(const k of D[1].d.geometry.index.array)s+=Math.abs(pa.getX(k));return s;},s0=sum();
   const shared=pa===b.geometry.attributes.position;T.dent(c,Math.cos(c.h),-Math.sin(c.h),.15);const dented=s0-sum();
@@ -189,7 +189,7 @@ await check('underbodyClosed',()=>{const T=__t,TH=T.THREE,r=T.renderer,N=200,rt=
 if(SEE)await check('glassNeverOnPaint',()=>{const T=__t,TH=T.THREE,r=T.renderer,P=T.player,N=256,rt=new TH.WebGLRenderTarget(N,N),cam=new TH.PerspectiveCamera(50,1,.1,30),rows={},bad=[];
   const grab=c=>{r.setRenderTarget(rt);r.setClearColor(0,0);r.clear();r.render(c.g,cam);const px=new Uint8Array(N*N*4);r.readRenderTargetPixels(rt,0,0,N,N,px);r.setRenderTarget(null);return px;};
   const cc=new TH.Color(),ca=r.getClearAlpha();r.getClearColor(cc);
-  for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w124',0xb7bbbf],['e46_roh',0xe6e6e1],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
+  for(const[k,col]of[['audi80',0xb7bbbf],['passat_b3',0xe6e6e1],['w210',0xb7bbbf],['e90',0xe6e6e1],['sedan79',0xe6e6e1],['ibiza2',0xe6e6e1],['punto1',0xb7bbbf]]){
     const c=T.spawn(k);c.g.userData.body.children[0].material={color:new TH.Color(col)};P.mode='car';P.car=c;T.CE.ph=null;const D=T.doorsFit(c),F=c.g.userData.car2;
     const f=Math.sin(c.h),g=Math.cos(c.h),y=c.g.position.y,W=(a,b,cz)=>new TH.Vector3(c.x+g*a+f*cz,y+b,c.z-f*a+g*cz);
     T.camera.position.copy(W(3,1.6,-3));T.steps(2);let paint=0,under=0,gone=0;
@@ -233,7 +233,7 @@ await check('lampsNotPainted',()=>{const T=__t,cv=document.createElement('canvas
       const e1=[0,1,2].map(k=>P[b*3+k]-P[a*3+k]),e2=[0,1,2].map(k=>P[c*3+k]-P[a*3+k]),n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],nl=Math.hypot(...n)||1;
       if(Math.abs(n[2]/nl)<.5)continue;if(!F.M.lamps.some(l=>l[5]*p[2]>0&&Math.abs(p[0])>Math.min(Math.abs(l[0]),Math.abs(l[2]))-.02&&Math.abs(p[0])<Math.max(Math.abs(l[0]),Math.abs(l[2]))+.02&&p[1]>l[1]-.02&&p[1]<l[3]+.02))continue;
       const ar=nl/2;A+=ar;if(M[(Math.min(cv.height-1,Math.floor(v*cv.height))*cv.width+Math.min(cv.width-1,Math.floor(u*cv.width)))*4]>127)K+=ar;}
-    rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80','e46_roh'].includes(F.key)?.05:.6))bad.push(F.key);}
+    rows[F.key]=A?+(K/A).toFixed(2):null;if(A&&K/A>(['audi80'].includes(F.key)?.05:.6))bad.push(F.key);}
   return{ok:!bad.length,bad,paintedShare:rows};});
 
 // A1: no door card vertex further out than the door's own skin at its z and y (5 mm), every model (the belt strip stood

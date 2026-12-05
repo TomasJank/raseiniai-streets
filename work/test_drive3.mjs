@@ -38,7 +38,7 @@ await check('perModelTopAndAccel',()=>{const T=__t,keys=Object.keys(T.D3.P).filt
   T.stub(false);T.player.car=p0;return{ok,res};});
 
 await check('heavierStopsLonger',()=>{const T=__t,dt=1/60,res={};T.stub(true);const p0=T.player.car;
-  for(const k of['ibiza2','audi80','w124','sprinter']){const c=T.model(k);c.h=0;c.trav=0;c.speed=25;c.hp=1;for(const q in T.KEY)T.KEY[q]=false;T.KEY.KeyS=true;let d=0;
+  for(const k of['ibiza2','audi80','w210','sprinter']){const c=T.model(k);c.h=0;c.trav=0;c.speed=25;c.hp=1;for(const q in T.KEY)T.KEY[q]=false;T.KEY.KeyS=true;let d=0;
     for(let i=0;i<600&&c.speed>0;i++){const x=c.x,z=c.z;T.driveCar(c,dt);d+=Math.hypot(c.x-x,c.z-z);}T.KEY.KeyS=false;res[k]={kg:T.d3P(c).kg,brake:+T.d3P(c).brake.toFixed(2),stopM:+d.toFixed(1)};}
   T.stub(false);T.player.car=p0;const s=Object.values(res).map(r=>r.stopM);return{ok:s.every((v,i)=>!i||v>s[i-1]),res};});
 

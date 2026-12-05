@@ -58,7 +58,7 @@ const csLoud=(rpm,load)=>(.55+.45*load)*(.55+rpm/7000);
 // clips come from add_carsound.py as {meta,clips}; decoded once after the first gesture, and until then (or if any engine
 // clip fails) the synthesised engine of updateAudio0/drive.js keeps playing untouched
 const CS={ready:null,ok:false,buf:{},eng:{},player:null,tv:[],N:3,R:70,hush:false,startT:0,hand:false,horn:null,siren:null,sq:null,synthOff:false,
-  DIESEL:new Set(['sprinter','w124','w210','passat_b3']),VOL:.5,TVOL:.55};
+  DIESEL:new Set(['sprinter','w210','passat_b3']),VOL:.5,TVOL:.55};
 function csInit(){
   if(CS.ready||!AC||!snd)return;
   const el=document.getElementById('rasCarSnd');if(!el)return;

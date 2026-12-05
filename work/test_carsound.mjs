@@ -87,7 +87,7 @@ check('pitch: every heard loop within CS_RATE, the loudest within 0.8-1.25',driv
 // diesel for vans and the bus: the kinds by model, then a traffic voice on the bus
 // the diesel set is the game's own spec data (drive3: fuel per model); older builds: the shared list
 const kinds=await p.evaluate(()=>{const T=__t,k={};for(const c of T.world.cars){const key=c.g.userData.car2&&c.g.userData.car2.key;if(key)k[key]=T.csKind(c);}k.bus=T.csKind({bus:true});
-  const D=T.D3?Object.keys(T.D3.P).filter(m=>T.D3.P[m].fuel==='d'):['sprinter','w124','w210','passat_b3'];return{k,D};});
+  const D=T.D3?Object.keys(T.D3.P).filter(m=>T.D3.P[m].fuel==='d'):['sprinter','w210','passat_b3'];return{k,D};});
 check('diesel exactly for the models whose spec says diesel, and the bus; petrol for the rest (Audi 80 petrol)',kinds.k.bus==='diesel'&&kinds.k.audi80==='petrol'&&Object.keys(kinds.k).length>10&&Object.entries(kinds.k).every(([m,v])=>v===(m==='bus'||kinds.D.includes(m)?'diesel':'petrol')),kinds);
 const busv=await p.evaluate(async()=>{const T=__t,B=T.bus;if(!B)return{bus:false};
   if(T.player.mode==='car'){T.player.car.speed=0;T.enterExit();}T.player.x=B.x+Math.cos(B.h)*6;T.player.z=B.z-Math.sin(B.h)*6;await new Promise(r=>setTimeout(r,1500));
