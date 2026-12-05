@@ -129,6 +129,12 @@ function clWallHit(x,z,fx,fz,lim){
     if(t>=.3&&t<=lim&&u>=0&&u<=1&&(!best||t<best[0]))best=[t,x+fx*t,z+fz*t];}
   return best;
 }
+// a top she can stand on at x,z: level under her feet (15 cm each way within 5 cm: not a roof's slope or ridge, a post's cap, a
+// fence's top) and not one the walk pushes her off (a prop or wall whose collision top is higher: a well's roof is under its 1.9 m)
+function clStand(x,z,t){
+  for(let k=0;k<8;k++){const u=x+Math.sin(k*Math.PI/4)*.15,v=z+Math.cos(k*Math.PI/4)*.15;if(Math.abs(clTop(u,v,cbG(u,v))-t)>.05)return false;}
+  const a=CLB.fa;CLB.fa=t;const o=clCollide(x,z,.42);CLB.fa=a;return clSup(o.x,o.z,t+.05)>t-.15;
+}
 // what Space (or a jump meeting a ledge, air) can do here: {k:'up'|'over', ...} or null
 function clPlan(air){
   const P=player,J=JUMP,fx=Math.sin(P.h),fz=Math.cos(P.h),g=cbG(P.x,P.z),base=g+CLB.e,y=base+(air?J.y:0),feet=air?base+J.feet:y;
@@ -139,9 +145,11 @@ function clPlan(air){
   if(d){for(let s=d;s<=d+.3+1e-6;s+=.05)te=Math.max(te,at(s)[2]);
     if(te-y>(air?CLB_REACH-.2:CLB_REACH))return null;
     for(let s=d+.3;s<=d+.65+1e-6;s+=.05){const[x,z,t]=at(s),k=cbK(x,z),flat=t!==clF(x,z)||k>=0&&CLB.Ny[k]>.6;
-      if(t>te-.35&&t<te+.45&&flat&&!clBlocked(x,z,t+CLB_UP))return{k:'up',d,x,z,y:t,y0:y};}
+      if(t>te-.35&&t<te+.45&&flat&&clStand(x,z,t)&&!clBlocked(x,z,t+CLB_UP))return{k:'up',d,x,z,y:t,y0:y};}
   }else if(!air){const w=clWallHit(P.x,P.z,fx,fz,1.15);if(w){d=w[0];te=y+clFence(w[1],w[2],fx,fz,y);}}
   if(air||!d||te-y<.45||te-y>CLB_OVER)return null;
+  // the vault ends .5 m past the edge with the feet .3 under the top (clStart): not inside what it crosses (a well's roof, a car)
+  {const[x,z]=at(d+.5);if(clBlocked(x,z,te-.3))return null;}
   for(let s=d+.5;s<=d+1.3+1e-6;s+=.1){const[x,z,t]=at(s);if(t<te-.5&&!world.inBuilding(x,z)&&!clBlocked(x,z,te))return{k:'over',d,x,z,y:te,y0:y};}
   return null;
 }
