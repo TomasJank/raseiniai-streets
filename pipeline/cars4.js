@@ -92,28 +92,29 @@ function cars4Under(q,M){
   const nv=n0+P.length/3,cat=(A,B,T)=>{const o=new T(A.length+B.length);o.set(A);o.set(B,A.length);return o;};
   return{P:cat(S,P,Float32Array),N:cat(q.N,N,Float32Array),U:cat(q.U,U,Float32Array),I:cat(q.I,I,nv>65535?Uint32Array:Uint16Array),under:I.length/3};
 }
-// the far wheel of a model with a close-up version (M.lod) came out of decimation as a 100-triangle lump: turning, its lowest point
-// rises and sinks by up to 6 cm (v70, p406, e90, w210). It is turned again with as many triangles: 12 sides at radius r over the
-// same width (the tread 1 cm low between corners), each vertex with the uv of the nearest old one
-function cars4Round(W,r){
-  const S=12,P=W.P;let x0=0,x1=0;for(let i=0;i<P.length;i+=3){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);}
-  const rings=[[x1,0],[x1,.6],[x1,1],[x0,1],[x0,.6],[x0,0]],Q=[],N=[],U=[],I=[];
-  for(const[x,k]of rings)for(let s=0;s<S;s++){const a=s/S*2*Math.PI,c=Math.cos(a),n=Math.sin(a),y=c*k*r,z=n*k*r;Q.push(x,y,z);N.push(...(k<1?[Math.sign(x),0,0]:[0,c,n]));
-    let b=0,bd=1e9;for(let i=0;i<P.length;i+=3){const d=(P[i]-x)**2+(P[i+1]-y)**2+(P[i+2]-z)**2;if(d<bd){bd=d;b=i/3;}}U.push(W.U[b*2],W.U[b*2+1]);}
+// the far wheel of a model with a close-up version came out of decimation as a 100-triangle lump: turning, its lowest point rises
+// and sinks by up to 6 cm (v70, p406, e90, w210), and its uvs are scattered over the atlas. It is turned again: 12 sides at radius
+// r over the old tyre's width (the tread 1 cm low between corners), the rim face out to .62 r in one flat texel and the tyre in
+// another (M.wuv: u,v of each, a flat patch of the atlas matched offline to the close-up wheel's mean rim and tyre colours)
+function cars4Round(W,r,wuv){
+  const S=12,P=W.P;let x0=1,x1=-1;for(let i=0;i<P.length;i+=3)if(Math.hypot(P[i+1],P[i+2])>.85*r){x0=Math.min(x0,P[i]);x1=Math.max(x1,P[i]);}
+  // x, radius, texel (0 tyre, 2 rim), normal along the axle or out from it; a ring repeats where its texel or normal changes
+  const rings=[[x1,0,2,1],[x1,.62,2,1],[x1,.62,0,1],[x1,1,0,1],[x1,1,0,0],[x0,1,0,0],[x0,1,0,1],[x0,0,0,1]],Q=[],N=[],U=[],I=[];
+  for(const[x,k,t,f]of rings)for(let s=0;s<S;s++){const a=s/S*2*Math.PI,c=Math.cos(a),n=Math.sin(a);Q.push(x,c*k*r,n*k*r);N.push(...(f?[Math.sign(x),0,0]:[0,c,n]));U.push(wuv[t],wuv[t+1]);}
   const v=i=>new THREE.Vector3(Q[i*3],Q[i*3+1],Q[i*3+2]),e=new THREE.Vector3();
   for(let j=0;j<rings.length-1;j++)for(let s=0;s<S;s++){const a=j*S+s,b=j*S+(s+1)%S;
     for(const t of[[a,b,b+S],[a,b+S,a+S]]){const[A,B,C]=t.map(v),m=A.clone().add(B).add(C);e.subVectors(B,A).cross(C.sub(A));if(e.lengthSq()<1e-12)continue;
       I.push(...(e.dot(m)<0?[t[0],t[2],t[1]]:t));}}
   return{P:new Float32Array(Q),N:new Float32Array(N),U:new Float32Array(U),I:new Uint16Array(I)};}
 // the two parts of a .bin (body, wheel) as geometries, and the parked twin: the four wheels baked into the body
-function cars4Geos(b,M,round){
+function cars4Geos(b,M,wuv){
   const dv=new DataView(b.buffer,b.byteOffset,b.byteLength);let o=0;
   const part=()=>{const n=dv.getUint32(o,true),m=dv.getUint32(o+4,true);o+=8;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),I=new Uint16Array(m);
     for(let i=0;i<n*3;i++,o+=2)P[i]=dv.getInt16(o,true)/1000;for(let i=0;i<n*3;i++,o++)N[i]=dv.getInt8(o)/127;for(let i=0;i<n*2;i++,o+=2)U[i]=dv.getUint16(o,true)/65535;for(let i=0;i<m;i++,o+=2)I[i]=dv.getUint16(o,true);
     return{P,N,U,I};};
   const geo=q=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(q.P,3));g.setAttribute('normal',new THREE.BufferAttribute(q.N,3));
     g.setAttribute('uv',new THREE.BufferAttribute(q.U,2));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(q.P.length).fill(1),3));g.setIndex(new THREE.BufferAttribute(q.I,1));g.userData.keep=true;return g;};
-  const B=cars4Under(part(),M);let W=part();if(round&&W.I.length)W=cars4Round(W,M.r);
+  const B=cars4Under(part(),M);let W=part();if(wuv&&W.I.length)W=cars4Round(W,M.r,wuv);
   const lot={P:[],N:[],U:[],I:[]};const add=(q,f)=>{const n=lot.P.length/3;for(let i=0;i<q.P.length;i+=3){const[x,y,z]=f(q.P[i],q.P[i+1],q.P[i+2]);lot.P.push(x,y,z);const[a,c,d]=f(q.N[i],q.N[i+1],q.N[i+2],1);lot.N.push(a,c,d);}
     for(const u of q.U)lot.U.push(u);for(const k of q.I)lot.I.push(k+n);};
   add(B,(x,y,z)=>[x,y,z]);
@@ -122,7 +123,7 @@ function cars4Geos(b,M,round){
   return{paint,wheel:W.I.length?geo(W):null,lot:geo({P:new Float32Array(lot.P),N:new Float32Array(lot.N),U:new Float32Array(lot.U),I:new Uint32Array(lot.I)})};
 }
 function cars4Model(key,M){
-  const G=cars4Geos(cars4Bytes('asset_cars4_'+key),M,M.lod);
+  const G=cars4Geos(cars4Bytes('asset_cars4_'+key),M,M.wuv);
   // lamps: head quads (z>0) white, tail (z<0) red, in the cars2 lamp material
   // reverse lamps: the inboard third of each tail box, white, 3 cm behind it (a lens that wraps forward hides that end of the box plane)
   const rev=M.lamps.filter(l=>l[5]<0).map(([x0,y0,x1,y1,z])=>{const w=(x1-x0)/3,a=Math.abs(x0)<Math.abs(x1);return[a?x0:x1-w,y0,a?x0+w:x1,y1,z-.03,-2];});
