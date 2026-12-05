@@ -168,6 +168,23 @@ await check('a garden well is walked round: never inside it, never climbed',asyn
         inside=Math.min(inside,Math.hypot(P.x-q.x,P.z-q.z)-R);rise=Math.max(rise,CLB.e);});}
     return JSON.stringify({who:MH.pl.indexOf(MH.player),inside:+inside.toFixed(2),climbs,rise:+rise.toFixed(2)});`));
   return{ok:r.who===1&&r.inside>0&&!r.climbs&&r.rise<.6,...r};});
+// standing on a parked car rests on its drawn top: dropped from 40 cm over the bonnet, roof and boot of four models (on the centre
+// line, rays onto the body drawn there), the feet come to rest within 5 cm of it (v93: one roof-high box per car, 20 cm over a 206's bonnet)
+await check('on a parked car the feet rest on its drawn bonnet, roof and boot',async()=>{
+  for(let i=0;i<60&&!(await ev('CARS4.hi'));i++)await wait(1000);
+  const r=JSON.parse(await run(`const P=player,out={},M=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});let ok=true;
+    for(const k of['p206_2000','w210','v70','sprinter']){let c=null,bd=1e9;
+      for(const q of PARKED.cars){const G=LOT_GEOS[q.k],d=Math.hypot(q.x-P.x,q.z-P.z);if(G&&G.cars4===k&&d<bd&&!world.inBuilding(q.x,q.z)&&!world.trees.some(t=>Math.hypot(t[0]-q.x,t[1]-q.z)<6)&&!PARKED.cars.some(o=>o!==q&&Math.hypot(o.x-q.x,o.z-q.z)<5)){bd=d;c=q;}}
+      if(!c){ok=false;out[k]='no car';continue;}
+      const F=CARS4.models[k],B=(F.hi||F).paint;if(!B.boundingBox)B.computeBoundingBox();const s=Math.sin(c.h),co=Math.cos(c.h),zf=B.boundingBox.max.z,zb=B.boundingBox.min.z;
+      const m=new THREE.Mesh(F.hi?F.hi.lot:F.lot.paint,M);m.position.set(c.x,c.y,c.z);m.quaternion.copy(c.q);m.updateMatrixWorld(true);
+      const top=(x,z)=>{const h=new THREE.Raycaster(new THREE.Vector3(x,c.y+8,z),new THREE.Vector3(0,-1,0)).intersectObject(m);return h.length?h[0].point.y:NaN;};
+      for(const[n,u]of[['bonnet',zf-.45],['roof',(zf+zb)/2-.2],['boot',zb+.25]]){const x=c.x+s*u,z=c.z+co*u,t=top(x,z);
+        P.x=x;P.z=z;P.h=camH=c.h+Math.PI/2;P.speed=0;clReset();Object.assign(JUMP,{air:false,y:0,vy:0,pre:0,land:0,feet:0});CLB.lx=x;CLB.lz=z;snapCamera();
+        CLB.e=t+.4-cbG(x,z);J.step(90);const f=cbG(P.x,P.z)+CLB.e+JUMP.y,g=f-top(P.x,P.z);
+        out[k+'_'+n]=+(g*100).toFixed(1);if(!(Math.abs(g)<=.05)||JUMP.air||CLB.mv)ok=false;}}
+    return JSON.stringify({ok,...out});`));
+  return r;});
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
 if(errs.length)fails++;
