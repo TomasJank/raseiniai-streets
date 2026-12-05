@@ -1,12 +1,12 @@
 // ---------- climb: Space at a ledge, car, wall or low roof climbs onto it, at a fence vaults it; walking about up there (add_climb.py) ----------
 // One local height field, baked on demand (a jump, a climb, standing up high): worldGroup drawn top-down over 12.8 m at 0.1 m into
 // a float target, each cell the highest surface below CLB.cap (4 m over the feet at bake time) and its normal. Anything taller is
-// cut off, so a tree canopy over a shed roof is open air; buildings taller than the cap block from their outline. Cars are boxes
-// with a bonnet/roof/boot profile instead (they move, parked ones are InstancedMesh2). Thin fences hardly show from above: their
+// cut off, so a tree canopy over a shed roof is open air; buildings taller than the cap block from their outline. Cars are left
+// out: each stands by its model's top profile instead (they move, parked ones are InstancedMesh2). Thin fences hardly show from above: their
 // height comes from a front view rendered when a climb is tried at one.
 // CLB.e is how high the player stands over the ground (GY + world.surf); the jump's own JUMP.y is measured from there, so jumping,
 // landing and walking off an edge reuse jump.js and steps.js.
-const CLB={N:128,C:.1,H:null,Ny:null,i0:0,j0:0,cap:-1e9,w:null,e:0,ce:0,car:null,cx:0,cz:0,ch:0,lx:0,lz:0,mv:null,cf:0,cr:0,fa:0,land:0,drop:0,clips:null};
+const CLB={N:128,C:.1,H:null,Ny:null,i0:0,j0:0,cap:-1e9,w:null,e:0,ce:0,car:null,cx:0,cz:0,ch:0,lx:0,lz:0,mv:null,cf:0,cr:0,fa:0,land:0,drop:0,clips:null,v:new THREE.Vector3(),up:new THREE.Vector3(),q:new THREE.Quaternion()};
 const CLB_UP=.55,CLB_REACH=2.2,CLB_OVER=2,CLB_CAR={hw:.92,zf:2.17,zb:-2.17,H:1.45};
 const cbG=(x,z)=>GY(x,z)+world.surf(x,z);
 function clMat(){return new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uCap:{value:0}},
@@ -28,13 +28,15 @@ vec4 w=modelMatrix*p;n=mat3(modelMatrix)*n;vY=w.y;vN=dot(n,n)>0.?normalize(n).y:
 function clDraw(cam,w,h,cap){
   const R=CLB.rts||(CLB.rts={}),k=w+'x'+h;
   const o=R[k]||(R[k]={rt:new THREE.WebGLRenderTarget(w,h,{type:THREE.FloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true}),b:new Float32Array(w*h*4)});
-  const m=CLB.mat||(CLB.mat=clMat()),sv=[];m.uniforms.uCap.value=cap;
+  const m=CLB.mat||(CLB.mat=clMat()),sv=[],cars=[...CARS2.live].filter(g=>g.visible);m.uniforms.uCap.value=cap;
+  // cars move: they stand by clCarTop, not where they were when the field was drawn
+  for(const g of cars)g.visible=false;
   worldGroup.traverse(q=>{if(!q.isMesh&&!q.isPoints&&!q.isLine&&!q.isSprite)return;sv.push([q,q.material,q.visible]);
     if(!q.isMesh||q.isSkinnedMesh||q.type==='InstancedMesh2')q.visible=false;else q.material=m;});
   const was=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha(),sa=renderer.shadowMap.autoUpdate;
   renderer.getClearColor(cc);renderer.setClearColor(0,0);renderer.shadowMap.autoUpdate=false;
   try{renderer.setRenderTarget(o.rt);renderer.clear();renderer.render(worldGroup,cam);renderer.readRenderTargetPixels(o.rt,0,0,w,h,o.b);}
-  finally{renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);renderer.shadowMap.autoUpdate=sa;for(const[q,mt,v]of sv){q.material=mt;q.visible=v;}}
+  finally{renderer.setRenderTarget(was);renderer.setClearColor(cc,ca);renderer.shadowMap.autoUpdate=sa;for(const[q,mt,v]of sv){q.material=mt;q.visible=v;}for(const g of cars)g.visible=true;}
   return o.b;
 }
 function clBake(x,z,y){
@@ -49,8 +51,28 @@ const cbK=(x,z)=>{const i=Math.floor(x/CLB.C)-CLB.i0,j=Math.floor(z/CLB.C)-CLB.j
 const clIn=(x,z,m)=>CLB.w===world&&!!CLB.H&&cbK(x-m,z-m)>=0&&cbK(x+m,z+m)>=0;
 const clF=(x,z)=>{const k=CLB.w===world&&CLB.H?cbK(x,z):-1;return k<0?-1e9:CLB.H[k];};
 function clEnsure(x,z,y){if(!clIn(x,z,3.5)||y+3>CLB.cap||y+6<CLB.cap)clBake(x,z,y);}
+// a fleet model's top every 5 cm from its rear to its front: the higher of two lines 15 cm either side of the middle (an aerial or
+// a badge on the centre line is left out) of the body drawn close up, the police light bar's top over it
+function clProf(F){
+  const g=F.hi?F.hi.paint:F.paint;if(F.cp&&F.cp.g===g)return F.cp;
+  const P=g.attributes.position.array,I=g.index.array;if(!g.boundingBox)g.computeBoundingBox();
+  const bb=g.boundingBox,z0=bb.min.z,p=new Float32Array(Math.ceil((bb.max.z-z0)/.05)+1);
+  for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,d=(P[b+2]-P[c+2])*(P[a]-P[c])+(P[c]-P[b])*(P[a+2]-P[c+2]);
+    if(!d||Math.min(P[a],P[b],P[c])>.15||Math.max(P[a],P[b],P[c])<-.15)continue;
+    for(let i=Math.ceil((Math.min(P[a+2],P[b+2],P[c+2])-z0)/.05),z;(z=z0+i*.05)<=Math.max(P[a+2],P[b+2],P[c+2]);i++)for(const x of[-.15,.15]){
+      const l=((P[b+2]-P[c+2])*(x-P[c])+(P[c]-P[b])*(z-P[c+2]))/d,m=((P[c+2]-P[a+2])*(x-P[c])+(P[a]-P[c])*(z-P[c+2]))/d;
+      if(l>=-1e-6&&m>=-1e-6&&l+m<=1+1e-6)p[i]=Math.max(p[i],l*P[a+1]+m*P[b+1]+(1-l-m)*P[c+1]);}}
+  if(F.police)for(let i=0;i<p.length;i++)if(Math.abs(z0+i*.05-F.roofZ)<=.13)p[i]=Math.max(p[i],F.roof+.12);
+  return F.cp={g,p,hw:bb.max.x,zf:bb.max.z,zb:z0,H:Math.max(...p)};
+}
 // top of a car's body at x,z (absolute), or null outside it
 function clCarTop(o,x,z){
+  const F=o.g?o.g.userData.car2:CARS4.on&&CARS4.models[(LOT_GEOS[o.k]||0).cars4];
+  // a fleet model: where the vertical through x,z meets its profile in the car's own tilted frame (o.q: a parked car's)
+  if(F&&F.cars4){const d=clProf(F),q=CLB.q.copy(o.g?o.g.quaternion:o.q).invert(),v=CLB.v.set(x-o.x,0,z-o.z).applyQuaternion(q),n=CLB.up.set(0,1,0).applyQuaternion(q);
+    let t=0;for(let i=0;i<3;i++){const u=v.z+n.z*t,w=Math.abs(v.x+n.x*t);if(w>d.hw||u>d.zf||u<d.zb)return null;
+      const f=(u-d.zb)/.05,j=Math.min(d.p.length-2,f|0);let y=d.p[j]+(d.p[j+1]-d.p[j])*(f-j);if(w>d.hw*.8)y=Math.min(y,d.H*.7);t=(y-v.y)/n.y;}
+    return(o.g?o.g.position.y:o.y)+t;}
   const d=o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);
   if(w>d.hw||u>d.zf||u<d.zb)return null;
   let k;
