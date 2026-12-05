@@ -602,5 +602,5 @@ function hitSpot(h,det){
   const y=h.y??GY(h.x,h.z),ty=det==='buildings'?Math.min(y,GY(h.x,h.z)+1)+.2:y+.2;
   return Object.assign({cat:'det-'+det,label:det+' '+h.v+(h.tag?' '+h.tag:'')+(h.kind?' '+h.kind:'')+(h.by?' '+h.by:'')+(h.with?' '+h.with:'')+(h.on?' on '+h.on:''),tx:h.x,ty:r2(ty),tz:h.z},s);
 }
-return{D,shade,shBuf,env,probeBlade,replay,nearCover,chaseCam,genSpots,rotSpots,shoot,hitSpot,env,foot,step,nearCover,chaseCam,sample,req,boundary,info:()=>({RD:!!RD,RDv:RD&&RD.geometry.attributes.position.count,BLD:BLD.length,water:waterSet.size,trees:treeSet.size})};
+return{D,shade,shBuf,env,probeBlade,replay,nearCover,chaseCam,genSpots,rotSpots,shoot,hitSpot,env,foot,step,nearCover,chaseCam,sample,req,boundary,sel:SEL,info:()=>({RD:!!RD,RDv:RD&&RD.geometry.attributes.position.count,BLD:BLD.length,water:waterSet.size,trees:treeSet.size})};
 })();})();

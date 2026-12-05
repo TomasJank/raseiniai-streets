@@ -47,11 +47,17 @@ function cars(states){const rows=[];
 function measure(states=['parked','moving','bus']){
   const rows=cars(states),pts=[];
   for(const r of rows)for(const w of r.wheels)if(w)for(const[dx,dz]of[[0,0],[.08,0],[-.08,0],[0,.08],[0,-.08]])pts.push([w[0]+dx,w[2]+dz]);
-  const undo=hideCars();let sup,rd;try{sup=QA.req('sup',pts);rd=QA.req('rd',pts);QA.sample([sup,rd]);}finally{undo();}
+  // the player's car is read by a ray down at each tyre: within a 25 cm pixel of a surface edge the map can give the far side (a kerb
+  // spot, 2026-12-05: an apron's edge 4 cm from the tyre read as the grass 4.5 cm below it)
+  const ex=new Map(),rc=new T.Raycaster();
+  const undo=hideCars();let sup,rd;try{sup=QA.req('sup',pts);rd=QA.req('rd',pts);QA.sample([sup,rd]);
+    const S=[];if(rows.some(r=>r.state==='player'))worldGroup.traverseVisible(o=>{if(o.isMesh&&QA.sel.sup(o))S.push(o);});
+    for(const r of rows)if(r.state==='player')for(const w of r.wheels)if(w){rc.set(_v.set(w[0],w[1]+1,w[2]),new T.Vector3(0,-1,0));const h=rc.intersectObjects(S,false)[0];ex.set(w,h?h.point.y:NaN);}
+  }finally{undo();}
   const med=(a,o)=>{const v=[...a.slice(o,o+5)].filter(x=>!isNaN(x)).sort((p,q)=>p-q);return v.length?v[v.length>>1]:NaN;};
   let o=0;const r3=v=>isNaN(v)?null:Math.round(v*1000)/1000;
   for(const r of rows){r.place=placeOf(r.x,r.z);r.slope=r3(slope(r.x,r.z));r.bend=r3(bend(r.x,r.z));r.lot=inLot(r.x,r.z);
-    r.W=r.wheels.map(w=>{if(!w)return null;const g=med(sup.out,o),d=med(rd.out,o);o+=5;const gy=GY(w[0],w[2]),aim=gy+surfCar(w[0],w[2]);
+    r.W=r.wheels.map(w=>{if(!w)return null;const g=ex.has(w)?ex.get(w):med(sup.out,o),d=med(rd.out,o);o+=5;const gy=GY(w[0],w[2]),aim=gy+surfCar(w[0],w[2]);
       return{x:r3(w[0]),z:r3(w[2]),tyre:r3(w[1]),drawn:r3(g),rd:r3(d),GY:r3(gy),aim:r3(aim),d:r3(w[1]-g),place:placeOf(w[0],w[2])};});
     delete r.wheels;}
   return rows;}
