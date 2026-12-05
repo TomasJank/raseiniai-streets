@@ -8,7 +8,7 @@ the page text of the function; *defines again*: a later `function X(` declaratio
 
 The scan is by pattern, not a parser: a local variable that shares a name with a global function can show up as a layer.
 
-## By function (197)
+## By function (198)
 
 | function | defined in | layers |
 |---|---|---|
@@ -55,6 +55,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `mkGeo` | work/build/v37.html | add_facades2.py (text patched) → tex.js (wraps) → slim.js (wraps) |
 | `pedPush` | work/build/v37.html | fix_peds.js (wraps) → pedbush.js (wraps) → doors.js (wraps) |
 | `pedTarget` | work/build/v37.html | water3.js (wraps) → fix_peds.js (wraps) → pedbush.js (wraps) |
+| `perfAOVis` | perf2.js | trees3.js (wraps) → bushes.js (wraps) → grass2.js (wraps) |
 | `posePlayer` | fight.js | water3.js (wraps) → carentry.js (wraps) → swim.js (wraps) |
 | `runOver` | work/build/v37.html | gvpoker.js (wraps) → dialog.js (wraps) → crashsnd.js (wraps) |
 | `spawnCars` | work/build/v37.html | water3.js (wraps) → drive3.js (wraps) → fun.js (wraps) |
@@ -83,7 +84,6 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `hurtPlayer0` | hurtPlayer, renamed in add_fight2.py | fightvox.js (wraps) → fight3.js (wraps) |
 | `makeCop` | work/build/v37.html | cars2.js (defines again) → add_cars2.py (renamed to makeCop0) |
 | `pedPlace` | work/build/v37.html | people2.js (wraps) → jobs.js (wraps) |
-| `perfAOVis` | perf2.js | trees3.js (wraps) → bushes.js (wraps) |
 | `perfLevel` | perf2.js | perf3.js (wraps) → fixshader.js (wraps) |
 | `poseQuad` | animals.js | animals2.js (defines again) → add_animals2.py (renamed to poseQuad_0) |
 | `punch` | fight.js | fight2.js (defines again) → add_fight2.py (renamed to punch0) |
@@ -178,6 +178,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | `pedAct` | work/build/v37.html | people2.js (wraps) |
 | `pedBubbles` | work/build/v37.html | react.js (wraps) |
 | `pedRejoin` | work/build/v37.html | add_talk.py (text patched) |
+| `pedSeats` | work/build/v37.html | props2.js (wraps) |
 | `perfAuto` | perf2.js | perf3.js (replaces) |
 | `perfT` | work/build/v37.html | perf.js (defines again) |
 | `pickTalk` | work/build/v37.html | add_dialog.py (text patched) |
@@ -249,7 +250,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | fix_peds.js | `pedPush`, `pedTarget` |
 | gvidas.js | `charAnim`, `charTick`, `poseAt`, `storyTick` |
 | mhchars.js | `charAnim`, `charMake`, `charTick`, `poseAt`, `press`, `randomLook` |
-| props2.js | `buildExtra`, `jumpTable` |
+| props2.js | `buildExtra`, `jumpTable`, `pedSeats` |
 | tex.js | `addBuilding`, `buildWorld`, `mkGeo` |
 | lmreg.js | `addBuilding`, `buildExtra`, `buildFacadeDetails` |
 | maxima.js | `buildStory` |
@@ -313,7 +314,7 @@ The scan is by pattern, not a parser: a local variable that shares a name with a
 | bldg2.js | `buildWorld`, `perfTick` |
 | misc3.js | `buildGrass`, `desiredCam`, `fsCompile`, `hsShader`, `startWorld` |
 | edges.js | `buildGrass`, `gfxRender`, `startWorld` |
-| grass2.js | `buildGrass`, `grassMap`, `startWorld`, `updateGrass` |
+| grass2.js | `buildGrass`, `grassMap`, `perfAOVis`, `startWorld`, `updateGrass` |
 | perf3.js | `charAnim`, `frame`, `gfxRender`, `grainShader`, `mhPose`, `perfAuto`, `perfLevel`, `updateAnimals`, `updateTraffic` |
 | terrain2.js | `GY`, `buildExtra` |
 | fixcar.js | `ceCoast` |
