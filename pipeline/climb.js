@@ -104,13 +104,13 @@ function clCarTop(o,x,z){
   return(o.g?o.g.position.y:o.y)+d.H*k;
 }
 // on the ground, she stays r outside a fleet car's sides and ends (the walk's 1.3 m capsule lets her into the corners of most and
-// into both ends of a long one)
-function clOut(x,z,r){
+// into both ends of a long one); one already in (landed there from its roof) is eased out at 4 m/s, as jump.js does
+function clOut(x,z,r,x0,z0,dt){
   for(const L of[world.cars,CLB.pn(x,z)])for(const o of L){if((o.x-x)**2+(o.z-z)**2>16)continue;const F=clFleet(o);if(!F)continue;
-    const d=clProf(F),s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=dx*c-dz*s;
-    if(u>=d.zf+r||u<=d.zb-r)continue;const side=clSide(d,clamp(u,d.zb,d.zf-.01))+r-Math.abs(w);if(side<=0)continue;
-    const end=u>0?d.zf+r-u:u-d.zb+r;
-    if(side<end){const k=side*Math.sign(w||1);x+=c*k;z-=s*k;}else{const k=u>0?end:-end;x+=s*k;z+=c*k;}}
+    const d=clProf(F),s=Math.sin(o.h),c=Math.cos(o.h),in_=(x,z)=>{const dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=dx*c-dz*s;
+      if(u>=d.zf+r||u<=d.zb-r)return null;const side=clSide(d,clamp(u,d.zb,d.zf-.01))+r-Math.abs(w);if(side<=0)return null;
+      const end=u>0?d.zf+r-u:u-d.zb+r;return side<end?[side,c*Math.sign(w||1),-s*Math.sign(w||1)]:[end,s*Math.sign(u||1),c*Math.sign(u||1)];};
+    const q=in_(x,z);if(!q)continue;const q0=in_(x0,z0),k=q0?Math.min(q[0],Math.max(0,q[0]-q0[0])+4*dt):q[0];x+=q[1]*k;z+=q[2]*k;}
   return[x,z];
 }
 function clCarAt(x,z){
@@ -279,7 +279,7 @@ function clReset(){CLB.mv=null;CLB.e=0;CLB.car=null;CLB.land=0;}
   try{w0(dt);}finally{world.cars=wc;CLB.cf=CLB.cr=0;}
   CLB.lx=P.x;CLB.lz=P.z;CLB.land=Math.max(0,CLB.land-dt);
   if(P.mode!=='foot'||fight.pDown>0)return clReset();
-  if(!up&&!J.air){CLB.e=0;CLB.car=null;if(typeof CE==='undefined'||!CE.ph)[P.x,P.z]=clOut(P.x,P.z,.3);personMesh.position.x=P.x;personMesh.position.z=P.z;return;}
+  if(!up&&!J.air){CLB.e=0;CLB.car=null;if(typeof CE==='undefined'||!CE.ph)[P.x,P.z]=clOut(P.x,P.z,.3,x0,z0,dt);personMesh.position.x=P.x;personMesh.position.z=P.z;return;}
   const lim=s0+(J.air?J.feet+.1:CLB_UP);
   if((P.x!==x0||P.z!==z0)&&clBlocked(P.x,P.z,lim,up)&&!clBlocked(x0,z0,lim,up)){
     const x1=P.x,z1=P.z;
