@@ -153,11 +153,11 @@ await check('clear trunks: the lowest limb of every model tree is 2.2 m (apple 1
 
 await check('trees2 trunk cylinders: flagged for model kinds only, shrunk inside the band, whole past it and at other levels; model trunks as wide as them',()=>{const T=__t,S=T.t5,W=T.world;let bad=0;
   for(const t of W.treeData){const [K,i]=t.tk,a=K.geometry.attributes.aE5;if(!a||(a.array[i]===1)!==!!t.t5)bad++;}
-  const R=T.T5.R[0],u=S.uF5.value.toArray();T.perfLevel(1);T.gfxRender();const u1=S.uF5.value.toArray();T.perfLevel(0);T.gfxRender();
+  const R=T.T5.R[0],u=S.uF5.value.toArray();T.perfLevel(3);T.gfxRender();const u1=S.uF5.value.toArray();T.perfLevel(0);T.gfxRender();
   // a model's trunk base radius (crown radius x the model's unit radius x the widening) against the cylinder's (trees2's w)
   let n=0,off=0;for(const t of W.treeData){if(!t.t5)continue;n++;const m=T.TREES5.models[t.t5[0]],a=t.cr[0].instanceMatrix.array,o=t.cr[1]*16,r=Math.hypot(a[o],a[o+1],a[o+2]),w=(.12+t[2]*.012)*(t.k===1?.7:1);
     if(Math.abs(r*m.rb*t.t5[3]/w-1)>.05)off++;}
-  return{ok:!bad&&u[0]===R-T.T3.band&&u[1]===R&&u1[1]<0&&off/n<.05,bad,uF5:u,level1:u1,trunkRadiusOff:+(off/n).toFixed(3)};});
+  return{ok:!bad&&u[0]===R-T.T3.band&&u[1]===R&&u1[1]<0&&off/n<.05,bad,uF5:u,level3:u1,trunkRadiusOff:+(off/n).toFixed(3)};});
 
 await check('models cast leaf-shaped shadows',()=>{const T=__t,t=T.lone(0),[x,y,z]=T.ctr(t),gy=T.GY(x,z);
   const shot=()=>{T.look([x+.01,gy+30,z],[x,gy,z]);T.sun.position.set(x+2,gy+120,z+1);T.renderer.render(T.scene,T.camera);const gl=T.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a;};
@@ -187,9 +187,11 @@ await check('a falling tree takes its model and its impostor along',()=>{const T
 await check('GTAO normal pass: models and their impostors hidden, put back after',()=>{const T=__t,c=[],M=[...T.models(),T.t5.M],was=M.filter(m=>m.visible);T.aoVis(c);
   const ok=was.length>2&&was.every(m=>c.includes(m)&&!m.visible);for(const o of c)o.visible=true;return{ok,hidden:was.length};});
 
-await check('other levels fall back to cards and trees4 impostors, level 0 back to models',()=>{const T=__t,S=T.t5,c=T.ctr(T.lone(0)),r={};
-  for(const L of[1,3,0]){T.perfLevel(L);T.look([c[0]+20,c[1]+2,c[2]+5],c);r[L]={models:S.ms.reduce((a,q)=>a+(q.L.visible?q.L.count:0),0),cards:T.t3.m.reduce((a,M)=>a+M.count,0),t4:T.t4.M.visible,t5:S.M.visible};}
-  return{ok:!r[1].models&&r[1].cards>0&&r[1].t4&&!r[1].t5&&!r[3].models&&r[0].models>0&&!r[0].t4&&r[0].t5,...r};});
+// levels 1-2 keep the models to 20 m (to 45 m they left level 1 saving 9-14% of the GPU frame; work/v93/leaftrees2-2026-12-05/cost/)
+await check('levels 1-2 keep the models to 20 m, 3-5 fall back to cards and trees4 impostors, level 0 back to models',()=>{const T=__t,S=T.t5,c=T.ctr(T.lone(0)),r={};
+  for(const L of[1,2,3,5,0]){T.perfLevel(L);T.look([c[0]+12,c[1]+2,c[2]+5],c);r[L]={models:S.ms.reduce((a,q)=>a+(q.L.visible?q.L.count:0),0),cards:T.t3.m.reduce((a,M)=>a+M.count,0),t4:T.t4.M.visible,t5:S.M.visible,R:S.uF5.value.y};}
+  const lo=L=>r[L].models>0&&r[L].t5&&!r[L].t4&&r[L].R===20,off=L=>!r[L].models&&r[L].t4&&!r[L].t5;
+  return{ok:lo(1)&&lo(2)&&off(3)&&r[3].cards>0&&off(5)&&r[0].models>0&&!r[0].t4&&r[0].t5,...r};});
 
 // water2 redraws its reflection every other frame, so a sample is two frames and the order runs off, on, on, off
 await check('cost: models against trees3 cards and trees4 impostors, same views, off/on/on/off blocks of frame pairs (densest stand, a street)',()=>{
