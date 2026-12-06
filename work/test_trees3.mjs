@@ -75,13 +75,14 @@ await check('snow whitens card crowns',()=>{const T=__t,[x,y,z]=T.ctr(T.lone);
   const sat=k=>{T.env(13,k);return T.crownOnly(()=>{T.look([x+12,y+9,z+6],[x,y,z]);const {a}=T.grab();let s=0,n=0;for(let i=0;i<a.length;i+=4){const mx=Math.max(a[i],a[i+1],a[i+2]);if(mx<12)continue;s+=(mx-Math.min(a[i],a[i+1],a[i+2]))/mx;n++;}return n?s/n:0;});};
   const c=sat('clear'),s=sat('snow');T.env(13,'clear');T.look([x+20,y+2,z+5],[x,y,z]);return{ok:s<c*.75,clear:+c.toFixed(2),snow:+s.toFixed(2)};});
 
-// a spruce in snow: white on top of the boughs, green needles still showing between and under them (it was one flat cream)
+// a spruce in snow: white on top of the boughs, green needles still showing between and under them (it was one flat cream).
+// 2026-12-05, green under the boughs snow/clear: v93-all .06, branch snowtrees .66; brightness from above: 3.19 and 2.37
 await check('snowy spruce keeps its needles: green under the boughs, white on top',()=>{const T=__t,W=T.world,t=W.treeData.find(t=>t.k===6&&t[2]>9&&!W.treeData.some(q=>q!==t&&Math.hypot(q[0]-t[0],q[1]-t[1])<10));
   if(!t)return{ok:false,err:'no lone spruce'};const [x,y,z]=T.ctr(t),gy=T.GY(t[0],t[1]);
   const px=(k,from)=>{T.env(13,k);return T.crownOnly(()=>{T.look(from,[x,from[1]>y?y:gy+4,z]);const {a}=T.grab();let g=0,l=0,n=0;
     for(let i=0;i<a.length;i+=4){if(a[i]+a[i+1]+a[i+2]<=6)continue;n++;l+=.3*a[i]+.59*a[i+1]+.11*a[i+2];if(a[i+1]-Math.max(a[i],a[i+2])>4)g++;}return{green:+(g/Math.max(1,n)).toFixed(2),luma:+(l/Math.max(1,n)).toFixed(1)};});};
   const below=[x+6,gy+2,z+3],above=[x+10,y+14,z+5],bc=px('clear',below),bs=px('snow',below),ac=px('clear',above),as=px('snow',above);
-  T.env(13,'clear');T.look([x+20,y+2,z+5],[x,y,z]);return{ok:bs.green>bc.green*.4&&as.luma>ac.luma*1.25,below:{clear:bc,snow:bs},above:{clear:ac,snow:as}};});
+  T.env(13,'clear');T.look([x+20,y+2,z+5],[x,y,z]);return{ok:bs.green>bc.green*.35&&as.luma>ac.luma*1.6,below:{clear:bc,snow:bs},above:{clear:ac,snow:as}};});
 await check('a falling tree takes its cards along',()=>{const T=__t,S=T.t3;let q=null;
   for(const l of T.props.values()){for(const p of l)if(p.tree&&p.snap&&!p.down&&p.tree.cr){q=p;break;}if(q)break;}
   if(!q)return{ok:false,err:'no snappable tree'};const [x,y,z]=T.ctr(q.tree);T.look([x+15,y,z+15],[x,y,z]);
