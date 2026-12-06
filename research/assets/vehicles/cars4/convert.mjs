@@ -28,6 +28,7 @@
 //   trim 1        one texture whose lamps, grille, trim and mirrors share the paint's greys: those are kept out of the paint mask
 //   MASKONLY=1 (env) writes only {key}_mask.png and {key}_tm.png (same atlas, so they fit the shipped textures)
 //   lod 1 | [close, far]  detailed model: drop what cannot be seen from outside, then reduce to two triangle budgets
+//   hi [paint, rest, re]  close-up only: paint (or parts whose tag matches re) and the rest reduced to their own budgets (one shared budget dents the panels); far version unchanged
 //   police 1      the police car: never in the traffic mix, liveried in the game (cars4.js)
 //   wheelFrom key, wheelR m, wheel2side 1, lift [...], legacy 1 (the 2026-11-11 layout, kept so the Audi 80 and Primera stay as checked)
 import {createRequire} from 'module';import fs from 'fs';import zlib from 'zlib';
@@ -312,7 +313,7 @@ async function page([glb,m]){
   if(m.lod){const[h0,h1]=m.lod===1?[11000,2100]:m.lod,hw=m.wheelHi||900,lw=m.wheelLo||100;
     // a reduced tyre shrinks a little at its rim: scale it back across (y, z) so it still stands on the ground
     const round=g=>{g.computeBoundingBox();const k=r/Math.max(-g.boundingBox.min.y,1e-3);if(Math.abs(k-1)>.002){const a=g.attributes.position;for(let i=0;i<a.count;i++){a.setY(i,a.getY(i)*k);a.setZ(i,a.getZ(i)*k);}}return g;};
-    const bh=reduce(bgeo,h0),wh=wgeo&&round(reduce(wgeo,hw));Bhi=pack([bh]);Whi=wh?pack([wh]):{P:[],N:[],U:[],I:[],n:0};
+    const bh=reduce(bgeo,h0),wh=wgeo&&round(reduce(wgeo,hw));const hp=q=>m.hi[2]?rx(m.hi[2]).test(q.tag):q.paint;Bhi=pack(m.hi?[reduce(body.filter(hp).map(q=>q.geo),m.hi[0]),reduce(body.filter(q=>!hp(q)).map(q=>q.geo),m.hi[1])]:[bh]);Whi=wh?pack([wh]):{P:[],N:[],U:[],I:[],n:0};
     B=pack([reduce([bh],h1)]);W=wh?pack([round(reduce([wh],lw))]):Whi;lampGeo=[bh];}
   else{B=pack(bgeo);W=wgeo?pack(wgeo):{P:[],N:[],U:[],I:[],n:0};}
 

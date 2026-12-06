@@ -127,10 +127,11 @@ function cars4Geos(b,M,wuv){
 function cars4Model(key,M){
   const G=cars4Geos(cars4Bytes('asset_cars4_'+key),M,M.wuv);
   // lamps: head quads (z>0) white, tail (z<0) red, in the cars2 lamp material
+  // a lamp may carry a 7th value, z at its x1 end: the quad then slants with a lens that sweeps back round the corner
   // reverse lamps: the inboard third of each tail box, white, 3 cm behind it (a lens that wraps forward hides that end of the box plane)
-  const rev=M.lamps.filter(l=>l[5]<0).map(([x0,y0,x1,y1,z])=>{const w=(x1-x0)/3,a=Math.abs(x0)<Math.abs(x1);return[a?x0:x1-w,y0,a?x0+w:x1,y1,z-.03,-2];});
-  const lp=[],lc=[],li=[];for(const[x0,y0,x1,y1,z,d]of[...M.lamps,...rev]){const n=lp.length/3,c=d>0?[1,.95,.82]:d<-1?[1,1,1]:[.9,.08,.05];
-    lp.push(x0,y0,z,x1,y0,z,x1,y1,z,x0,y1,z);for(let k=0;k<4;k++)lc.push(...c);li.push(...(d>0?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]));}
+  const rev=M.lamps.filter(l=>l[5]<0).map(([x0,y0,x1,y1,z,d,z1=z])=>{const w=(x1-x0)/3,a=Math.abs(x0)<Math.abs(x1),zx=x=>z+(z1-z)*(x-x0)/(x1-x0);return a?[x0,y0,x0+w,y1,zx(x0)-.03,-2,zx(x0+w)-.03]:[x1-w,y0,x1,y1,zx(x1-w)-.03,-2,zx(x1)-.03];});
+  const lp=[],lc=[],li=[];for(const[x0,y0,x1,y1,z,d,z1=z]of[...M.lamps,...rev]){const n=lp.length/3,c=d>0?[1,.95,.82]:d<-1?[1,1,1]:[.9,.08,.05];
+    lp.push(x0,y0,z,x1,y0,z1,x1,y1,z1,x0,y1,z);for(let k=0;k<4;k++)lc.push(...c);li.push(...(d>0?[n,n+1,n+2,n,n+2,n+3]:[n,n+2,n+1,n,n+3,n+2]));}
   const flat=(P,C,I)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.length),3));
     g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(C),3));g.setIndex(I);g.userData.keep=true;return g;};
   const lamps=flat(lp,lc,li),trim=flat(new Array(9).fill(0),new Array(9).fill(1),[0,1,2]);

@@ -142,7 +142,7 @@ await check('detailedModelsSwitchByDistance',async()=>{const T=__t,L=Object.valu
   for(let i=0;i<300&&!T.CARS4.hi;i++)await new Promise(r=>setTimeout(r,100));if(!T.CARS4.hi)return{ok:false,why:'close-up versions never arrived'};
   const tri=g=>g.index.count/3,over=[];
   // the budgets are the converted model's; the underside added at load (undersideClosed) has its own ceiling of 300
-  for(const F of L){const ua=F.hi.paint.userData.under||0,ub=F.paint.userData.under||0,hi=tri(F.hi.paint)+4*tri(F.hi.wheel)-ua,lo=tri(F.paint)+4*tri(F.wheel)-ub;if(hi>15500||lo>2600||hi<=lo||ua>300||ub>300)over.push([F.key,hi,lo,ua,ub]);}
+  for(const F of L){const ua=F.hi.paint.userData.under||0,ub=F.paint.userData.under||0,hi=tri(F.hi.paint)+4*tri(F.hi.wheel)-ua,lo=tri(F.paint)+4*tri(F.wheel)-ub;if(hi>26000||lo>2600||hi<=lo||ua>300||ub>300)over.push([F.key,hi,lo,ua,ub]);}
   const F=L[0],pc=T.player.car,g=T.makeCarMesh(0x888888,F),c={g,x:pc.x+25,z:pc.z+25,h:0,speed:0,steer:0,wx:pc.x+25,wz:pc.z+25,spin:0};T.worldGroup.add(g);T.syncCar(c);
   const y=T.GY(c.x,c.z),body=g.userData.body.children[0],look=d=>{T.camera.position.set(c.x+d,y+1.5,c.z);T.camera.lookAt(c.x,y+.7,c.z);T.camera.updateMatrixWorld();T.renderer.render(T.scene,T.camera);T.renderer.render(T.scene,T.camera);};
   look(12);const near=body.geometry===F.hi.paint,nearWheels=F.instHi.count;look(70);const far=body.geometry===F.paint,farWheels=F.inst.count;
