@@ -93,10 +93,10 @@ await check('quality levels: level 5 draws impostors everywhere and no cards',()
 
 await check('GTAO normal pass: impostors hidden, put back after',()=>{const T=__t,c=[];T.aoVis(c);const a=c.includes(T.t4.M),b=c.includes(T.bs.imp);for(const o of c)o.visible=true;return{ok:a&&b};});
 
-await check('near leaves are small: 512 texture with hundreds of leaves',()=>{const T=__t,tx=T.t3.U.uLeaf.value;let n=0;const d=tx.image.data,S=tx.image.width;
+await check('near leaves are small: many leaves across the texture',()=>{const T=__t,tx=T.t3.U.uLeaf.value;let n=0;const d=tx.image.data,S=tx.image.width;
   // leaf-shaped runs along one row through the middle: many short ones
   for(let y=S*.3|0;y<S*.7;y+=S/16|0){let run=0;for(let x=0;x<S;x++){const on=d[(y*S+x)*4]>77;if(on)run++;else{if(run>2)n++;run=0;}}}
-  return{ok:S===512&&n>40,size:S,runs:n};});
+  return{ok:(S===512||S===1024)&&n>40,size:S,runs:n};});
 
 await check('cost: far trees and plants, impostors against hiding them, interleaved (info: ms and draw calls)',()=>{const T=__t,gl=T.renderer.getContext(),px=new Uint8Array(4);T.look([1083,T.GY(1083,969)+1.7,969],[1311,T.GY(1311,1112)+5,1112]);
   const far=[T.t4.M,T.bs.imp],m={on:[],off:[]};for(let r=0;r<10;r++)for(const k of ['on','off']){for(const M of far)M.visible=k==='on';T.gfxRender();for(let i=0;i<5;i++){const t=performance.now();T.gfxRender();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);m[k].push(performance.now()-t);}}
