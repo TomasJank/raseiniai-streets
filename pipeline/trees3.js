@@ -11,6 +11,8 @@ const T3={R:[60,60,55,45,35,0],band:10,core:.75,top:.18,n:[1,1,1,.7,.7,0],cap:40
   // sky light through the leaves, seen from under a crown
   sky:.9,
   // spruce and thuja within near (m, per level) are drawn as a denser cloud of smaller boughs, handed over across the last nb m
+  // card by card: the far cloud fills in over the first half before the near one thins out over the second (two clouds half
+  // shrunk together left the crown full of holes mid-band)
   near:[18,18,0,0,0,0],nb:4,
   // spruce shade from the stem to the whorl tips (about 1 on average, so the crown keeps its brightness), bough undersides
   depth:[.75,1.2,1],
@@ -118,7 +120,7 @@ function t3Mat(look,fade){
   const U=S.U,add=(sh,...k)=>{for(const n of k)sh.uniforms[n]=U[n];},C=x=>`vec3(${x.map(v=>v.toFixed(3))})`;
   const def={T3A:look==='needle'?'g':'r',T3S:look==='needle'?'a':'b'};if(look==='needle')def.T3N='';if(fade)def.T3FADE='';
   const vert=(sh,wind)=>sh.vertexShader.replace('#include <common>','#include <common>\n'+T3GL.pars+'attribute float aPh;attribute float aDn;uniform vec2 uFn3;uniform float uT,uWind3;uniform vec3 uL3;varying vec2 vU3;varying vec3 vLp3;varying float vNy3,vTop3,vPh3;')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\nvPh3=aPh;'+T3GL.fade+'\n#ifdef T3FADE\ntransformed*=1.-'+(T3.imp?'smoothstep(.05+aPh*.55,.45+aPh*.55,vF3)':'smoothstep(aPh*.6,aPh*.6+.4,vF3)')+';\n#endif\n#ifdef T3N\nfloat fn3=smoothstep(.05+aPh*.55,.45+aPh*.55,smoothstep(uFn3.x,uFn3.y,distance(c3,uCam3)));transformed*=aDn>.5?1.-fn3:fn3;\n#endif\nvLp3=position;'+(wind?'float a3=sin(uT*(1.1+aPh)+aPh*40.+c3.x*.21+c3.z*.17)*uWind3*.55;vU3=mat2(cos(a3),sin(a3),-sin(a3),cos(a3))*(uv-.5)+.5;':'vU3=uv;'));
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvPh3=aPh;'+T3GL.fade+'\n#ifdef T3FADE\ntransformed*=1.-'+(T3.imp?'smoothstep(.05+aPh*.55,.45+aPh*.55,vF3)':'smoothstep(aPh*.6,aPh*.6+.4,vF3)')+';\n#endif\n#ifdef T3N\nfloat fn3=smoothstep(uFn3.x,uFn3.y,distance(c3,uCam3));transformed*=aDn>.5?1.-smoothstep(.5+aPh*.45,.54+aPh*.45,fn3):smoothstep(.01+aPh*.45,.05+aPh*.45,fn3);\n#endif\nvLp3=position;'+(wind?'float a3=sin(uT*(1.1+aPh)+aPh*40.+c3.x*.21+c3.z*.17)*uWind3*.55;vU3=mat2(cos(a3),sin(a3),-sin(a3),cos(a3))*(uv-.5)+.5;':'vU3=uv;'));
   const frag='vec4 l3=texture2D(uLeaf,'+(look==='needle'?T3GL.uvN:'vU3')+');if(l3.T3A<.3)discard;';
   const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});m.defines=def;
   m.onBeforeCompile=sh=>{add(sh,'uCam3','uF3','uL3','uLeaf','uWind3','uTr3','uT','uSnow','uSn3','uFn3','uDp3');
