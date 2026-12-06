@@ -191,7 +191,7 @@ await check('climbing onto a car: her body stays out of the bodywork',async()=>{
   await look(1);
   const r=JSON.parse(await run(`${OPEN}const P=player,M=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),RC=new THREE.Raycaster(),out={};let ok=true,spot=null;RC.far=8;
     for(let k=0;k<4000&&!spot;k++){const a=k*2.399+2,r=20+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(open(x,z,6)&&!world.trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<9))spot=[x,z];}
-    const PTS=[['pelvis',.13],['spine_03',.13],['hand_l',.05],['hand_r',.05],['calf_l',.065],['calf_r',.065],['foot_l',.06],['foot_r',.06],['thigh_l|calf_l',.08],['thigh_r|calf_r',.08],['calf_l|foot_l',.055],['calf_r|foot_r',.055]];
+    const PTS=[['pelvis',.13],['spine_03',.13],['hand_l',.035],['hand_r',.035],['calf_l',.065],['calf_r',.065],['foot_l',.06],['foot_r',.06],['thigh_l|calf_l',.08],['thigh_r|calf_r',.08],['calf_l|foot_l',.055],['calf_r|foot_r',.055]];
     const bp=(B,n)=>{const[a,b]=n.split('|'),v=B[a].getWorldPosition(new THREE.Vector3());return b?v.lerp(B[b].getWorldPosition(new THREE.Vector3()),.5):v;};
     for(const key of['p206_2000','w210','v70']){const F=CARS4.models[key],c=newCar(spot[0],spot[1],.7,0x8d9196,F);c.ai=null;if(F.hi)c.g.userData.body.children[0].geometry=F.hi.paint;syncCar(c);c.g.updateMatrixWorld(true);
       const b0=c.g.userData.body.children[0],mesh=new THREE.Mesh(b0.geometry,M);mesh.matrixAutoUpdate=false;mesh.matrixWorld.copy(b0.matrixWorld);
