@@ -153,7 +153,8 @@ function clObjTop(o,px,pz,wall){
   const g=cbG(qx,qz),t=CLB.jt(o);if(t<Infinity)return g+t;if(!a&&o.tree)return Infinity;
   const R=a?.15:Math.max(.15,o.r||0);let m=-1e9;
   if(clIn(qx,qz,R))for(let x=qx-R;x<=qx+R+1e-6;x+=CLB.C)for(let z=qz-R;z<=qz+R+1e-6;z+=CLB.C)m=Math.max(m,clF(x,z));
-  const c=clCarAt(qx,qz);if(c)m=Math.max(m,c.y);
+  // (a parked car's wall box stands a little outside its body: there the body's top 0.3 m in, toward px,pz)
+  const dd=Math.hypot(px-qx,pz-qz)||1,c=clCarAt(qx,qz)||clCarAt(qx+(px-qx)/dd*.3,qz+(pz-qz)/dd*.3);if(c)m=Math.max(m,c.y);
   return m>g+.2?m:a&&wall?g+CLB_OVER:Infinity;
 }
 // collideCar0 up high: props and walls whose top is under his feet (CLB.fa) are walked over; buildings and cars are clBlocked's
@@ -222,15 +223,15 @@ function clStart(p){
     x1:up?p.x:P.x+fx*(p.d+.5),z1:up?p.z:P.z+fz*(p.d+.5),y1:up?p.y:p.y-.3});
   jumpSnd(1);
 }
-// onto a car: she rises 0.35 m outside its edge, hands on it, until her hips are over it (feet 0.75 m under the top), then the feet go
-// in over the edge at the height of the highest top on the way to the landing: their path stays 3 cm over every top under it, so
-// nothing goes through the nose, a door or the boot lid
+// onto a car: hands on its edge, she rises 0.35 m outside it until her hips are over the edge (feet 0.78 m under its top), then her
+// feet go in over it and on to the landing along lines that stay 3 cm over every top under them: nothing goes through the nose, a
+// door or the boot lid
 function clCarK(p,dy,s1){
   const P=player,fx=Math.sin(P.h),fz=Math.cos(P.h),top=s=>{const x=P.x+fx*s,z=P.z+fz*s;return clTop(x,z,cbG(x,z))+.03;},d=p.d,tp=.2+.2*Math.min(2,dy);
-  let e=-1e9;for(let s=d-.05;s<=s1+1e-6;s+=.05)e=Math.max(e,top(s));
-  const a=Math.max(0,d-.35),b=d+.15;let ya=Math.max(p.y0,e-.78);
-  for(let s=d-.05;s<b;s+=.05){const f=(s-a)/(b-a);if(f>0&&f<.95)ya=Math.max(ya,(top(s)-e*f)/(1-f));}
-  return[[0,0,p.y0],[.25,a,p.y0],[.25+tp,a,Math.min(ya,e)],[.45+tp,b,e],[.8+tp,s1,p.y]];
+  const a=Math.max(0,d-.35),b=d+.15;let te=-1e9,yb=top(b);for(let s=d;s<=d+.3+1e-6;s+=.05)te=Math.max(te,top(s));
+  for(let s=b+.05;s<s1;s+=.05){const f=(s-b)/(s1-b);if(f<.95)yb=Math.max(yb,(top(s)-p.y*f)/(1-f));}
+  let ya=Math.max(p.y0,te-.78);for(let s=d-.05;s<b;s+=.05){const f=(s-a)/(b-a);if(f>0&&f<.95)ya=Math.max(ya,(top(s)-yb*f)/(1-f));}
+  return[[0,0,p.y0],[.25,a,p.y0],[.25+tp,a,Math.min(ya,yb)],[.45+tp,b,yb],[.8+tp,s1,p.y]];
 }
 function clStep(dt){
   const P=player,J=JUMP,m=CLB.mv;m.t+=dt;
@@ -278,7 +279,7 @@ function clReset(){CLB.mv=null;CLB.e=0;CLB.car=null;CLB.land=0;}
   try{w0(dt);}finally{world.cars=wc;CLB.cf=CLB.cr=0;}
   CLB.lx=P.x;CLB.lz=P.z;CLB.land=Math.max(0,CLB.land-dt);
   if(P.mode!=='foot'||fight.pDown>0)return clReset();
-  if(!up&&!J.air){CLB.e=0;CLB.car=null;[P.x,P.z]=clOut(P.x,P.z,.3);personMesh.position.x=P.x;personMesh.position.z=P.z;return;}
+  if(!up&&!J.air){CLB.e=0;CLB.car=null;if(typeof CE==='undefined'||!CE.ph)[P.x,P.z]=clOut(P.x,P.z,.3);personMesh.position.x=P.x;personMesh.position.z=P.z;return;}
   const lim=s0+(J.air?J.feet+.1:CLB_UP);
   if((P.x!==x0||P.z!==z0)&&clBlocked(P.x,P.z,lim,up)&&!clBlocked(x0,z0,lim,up)){
     const x1=P.x,z1=P.z;
@@ -369,7 +370,8 @@ function clPose(e,m){
     return;}
   const[,g1,p1,k1]=K.map(q=>q[0]),s1=K[4][1],hip=P(B.pelvis),past=hip.clone().sub(at(m.d,0,0)).dot(f);
   // the hands let go once the hips are over the edge
-  if(m.rel==null&&t>g1&&past>.05)m.rel=t;
+  // (onto a car, once they are over its top: she does not hang from a bonnet)
+  if(m.rel==null&&t>g1&&(past>.05||m.car&&m.hp&&hip.y>Math.max(m.hp[0].y,m.hp[1].y)+.1))m.rel=t;
   const wa=smooth(0,g1,t)*(m.rel==null?1:1-smooth(m.rel,m.rel+.15,t));
   lean(t<g1?.15*t/g1:t<p1?.15+.75*smooth(g1,p1,t):t<k1?.9+.25*smooth(p1,k1,t):1.15*(1-smooth(k1,T,t)));
   // each hand on the highest point of the top within 0.25 m of the face and not over the top he lands on (a car's roof edge, not
@@ -380,8 +382,8 @@ function clPose(e,m){
   for(let k=0;k<2;k++){m.hp.forEach((h,i)=>arm(i?'r':'l',h,wa));
     // out of reach, the body hangs from the hands: it moves by what they miss
     const miss=m.hp.reduce((v,h,i)=>v.add(h.clone().sub(P(B[i?'hand_r':'hand_l']))),_cv()).multiplyScalar(wa/2);
-    // (not onto a car: that would pull her into its body)
-    if(miss.lengthSq()<1e-6||m.car)break;e.o.position.add(miss);e.o.updateMatrixWorld(true);}
+    // (onto a car only down: in would be into its body)
+    if(m.car)miss.x=miss.z=0;if(miss.lengthSq()<1e-6)break;e.o.position.add(miss);e.o.updateMatrixWorld(true);}
   // pulling up the feet walk up the face under him, knees bent
   const wf=smooth(g1,g1+.15,t)*(1-smooth(p1,k1,t)),hy=P(B.pelvis).y;
   for(const[n,l]of[['l',.12],['r',-.12]])leg(n,at(m.d-.1,l,Math.max(cbG(m.x0,m.z0)+an,hy-.75)),f,wf);
