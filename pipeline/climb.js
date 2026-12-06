@@ -123,7 +123,8 @@ function clUnder(o){
   const P=player,F=clFleet(o),d=F?clProf(F):o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=P.x-o.x,dz=P.z-o.z;
   // (a fleet car's top ends inside its outline: from the nearest point of the outline, in toward its middle to where the top is)
   let u=clamp(dx*s+dz*c,d.zb,d.zf),w=clamp(dx*c-dz*s,-d.hw,d.hw),t=null;
-  for(let k=0;k<8&&t===null;k++,u*=.9,w*=.9)t=clCarTop(o,o.x+s*u+c*w,o.z+c*u-s*w);
+  const n=Math.hypot(u,w)||1,su=u/n*.02,sw=w/n*.02;
+  for(let k=0;k<20&&t===null;k++,u-=su,w-=sw)t=clCarTop(o,o.x+s*u+c*w,o.z+c*u-s*w);
   return t!==null&&t<CLB.fa+.05;
 }
 // what stands at x,z: the field where it is over the ground, a car, else the ground g
