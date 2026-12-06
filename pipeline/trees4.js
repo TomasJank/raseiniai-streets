@@ -48,14 +48,14 @@ function t4Bake(slots,A){
   const T=THREE,N=T4.N,rt=new T.WebGLRenderTarget(A,A),sc=new T.Scene(),cam=new T.Camera(),U=t3Shared().U;
   const u={uLeaf:U.uLeaf,uDir:{value:new T.Vector3()},uR:{value:new T.Vector3()},uU:{value:new T.Vector3()},uRb:{value:new T.Vector2()},uD:{value:new T.Vector3()},uS:{value:1},uK:{value:0},uC:{value:1}};
   const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
-    vertexShader:`uniform vec3 uDir,uR,uU,uD;uniform vec2 uRb;uniform float uS;varying vec3 vP,vN;varying vec2 vUv;
-void main(){vP=position;vN=normal;vUv=uv;vec3 b=position*uS*uD;gl_Position=vec4(dot(b,uR)/uRb.x,dot(b,uU)/uRb.y,-dot(b,uDir)/uRb.y*.5,1.);}`,
-    fragmentShader:`uniform sampler2D uLeaf;uniform float uK,uC;varying vec3 vP,vN;varying vec2 vUv;
-vec2 oct(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z>=0.?n.xy:(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);}
+    vertexShader:`uniform vec3 uDir,uR,uU,uD;uniform vec2 uRb;uniform float uS;attribute float aPh;varying vec3 vP,vN;varying vec2 vUv;varying float vPh3;
+void main(){vPh3=aPh;vP=position;vN=normal;vUv=uv;vec3 b=position*uS*uD;gl_Position=vec4(dot(b,uR)/uRb.x,dot(b,uU)/uRb.y,-dot(b,uDir)/uRb.y*.5,1.);}`,
+    fragmentShader:`uniform sampler2D uLeaf;uniform float uK,uC;varying vec3 vP,vN;varying vec2 vUv;varying float vPh3;
+${T3GL.rf}vec2 oct(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z>=0.?n.xy:(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);}
 void main(){float sh;
   if(uK>2.5)sh=uC;else if(uK>1.5)sh=(.55+.45*smoothstep(-1.,.9,vP.y))*${T3.coreSh}*(.82+.3*fract(sin(dot(floor(vP*34.),vec3(12.9,78.2,37.7)))*43758.5));
-  else{vec4 l=texture2D(uLeaf,vUv);float a=uK>.5?l.g:l.r,s=uK>.5?l.a:l.b;if(a<.3)discard;
-    sh=(.68+.32*smoothstep(-1.,.9,vP.y))*mix(.8,1.,smoothstep(.1,.85,length(vP)))*(.72+.42*s)*(.86+.2*smoothstep(.3,1.,a));}
+  else{vec2 vU3=vUv;vec4 l=texture2D(uLeaf,uK>.5?${T3GL.uvN}:vUv);float a=uK>.5?l.g:l.r,s=uK>.5?l.a:l.b;if(a<.3)discard;
+    sh=(.68+.32*smoothstep(-1.,.9,vP.y))*mix(.8,1.,smoothstep(.1,.85,length(vP)))*(.72+.42*s)*(.86+.2*smoothstep(.3,1.,a));if(uK>.5)sh*=mix(${T3.depth[0].toFixed(3)},${T3.depth[1].toFixed(3)},smoothstep(.2,.95,t3Rf(vP)))*(.88+.24*fract(vPh3*3.7));}
   gl_FragColor=vec4(min(sh/1.3,1.),oct(normalize(vN))*.5+.5,1.);}`});
   const mesh=new T.Mesh(undefined,mat);mesh.frustumCulled=false;sc.add(mesh);
   const ac=renderer.autoClear,cc=renderer.getClearColor(new T.Color()),ca=renderer.getClearAlpha(),prt=renderer.getRenderTarget();
@@ -92,12 +92,12 @@ function t4Mesh(n,bake,D){
   const u={uAtl:{value:bake.tx},uSl:{value:bake.info.map(a=>new T.Vector4(...a)).concat(Array(8-bake.info.length).fill(0).map(()=>new T.Vector4()))},uE:{value:bake.info.map(a=>a[4]).concat(Array(8-bake.info.length).fill(1))},
     uD:{value:D.map(a=>new T.Vector3(...a)).concat(Array(8-D.length).fill(0).map(()=>new T.Vector3(1,1,1)))}};
   u.uSM4={value:sun.shadow.matrix};
-  const add=sh=>{Object.assign(sh.uniforms,u);for(const k of['uCam3','uF3','uL3','uTr3','uSnow'])sh.uniforms[k]=U[k];};
+  const add=sh=>{Object.assign(sh.uniforms,u);for(const k of['uCam3','uF3','uL3','uTr3','uSnow','uSn3'])sh.uniforms[k]=U[k];};
   const mat=new T.MeshLambertMaterial({side:T.DoubleSide});
   mat.onBeforeCompile=sh=>{add(sh);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+T4GL.pars+'varying vec3 vN0,vN1,vN2,vS4,vOff4;')
       .replace('#include <begin_vertex>',T4GL.vert('cameraPosition-c3')+'\nmat3 nm4=normalMatrix*im4;vS4=vec3(dot(im4[0],im4[0]),dot(im4[1],im4[1]),dot(im4[2],im4[2]));vN0=nm4[0]/vS4.x;vN1=nm4[1]/vS4.y;vN2=nm4[2]/vS4.z;vOff4=-(mat3(modelMatrix)*(im4*transformed));');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+T4GL.frag+'uniform float uSnow,uTr3;uniform vec3 uL3;uniform mat4 uSM4;varying vec3 vN0,vN1,vN2,vS4,vOff4;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+T4GL.frag+'uniform float uSnow,uTr3;uniform vec3 uL3,uSn3;uniform mat4 uSM4;varying vec3 vN0,vN1,vN2,vS4,vOff4;')
       .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec4 s4=t4Get();vec3 c4=s4.rgb/s4.a;vec2 e4=c4.gb*2.-1.;vec3 u4=vec3(e4,1.-abs(e4.x)-abs(e4.y));float t4=max(-u4.z,0.);u4.xy+=vec2(u4.x>=0.?-t4:t4,u4.y>=0.?-t4:t4);u4=normalize(u4);\n'+
         'vec3 n4=normalize(vN0*u4.x+vN1*u4.y+vN2*u4.z);float ny4=inverseTransformDirection(n4,viewMatrix).y;\n'+
         // shadows are looked up where the leaf would be, not on the flat quad: out from the crown centre along the baked normal (round
@@ -105,7 +105,7 @@ function t4Mesh(n,bake,D){
         'mat3 V4=mat3(viewMatrix);vec3 w0=(vN0*V4)*vS4.x,w1=(vN1*V4)*vS4.y,w2=(vN2*V4)*vS4.z;\n'+
         'vec3 sh4=uL3*2.+(vX4.z>.5?(w0*u4.x+w2*u4.z)*(.8/max(length(u4.xz),.2)):vOff4+(w0*u4.x+w1*u4.y+w2*u4.z)*.8);')
       .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ] )','vDirectionalShadowCoord[ i ]+uSM4*vec4(sh4,0.) )*'+T4.sun))
-      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=c4.r*1.3*(1.+'+T3.top+'*vX4.y);\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+C(T3.snow)+',uSnow*.9*smoothstep(-.3,.45,ny4));')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=c4.r*1.3*(1.+'+T3.top+'*vX4.y);\ndiffuseColor.rgb=mix(diffuseColor.rgb,'+C(T3.snow)+',uSnow*.9*mix(1.,uSn3.z,vX4.z)*smoothstep(-.3,.45,ny4));')
       .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=n4;vec3 nonPerturbedNormal=normal;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#if NUM_DIR_LIGHTS>0\ndiffuseColor.rgb*=mix('+C(T3.shade)+','+C(T3.sun)+',smoothstep(0.,1.,dot(normal,directionalLights[0].direction)));\n#endif')
       .replace('#include <lights_lambert_pars_fragment>',T3GL.lambert);};
