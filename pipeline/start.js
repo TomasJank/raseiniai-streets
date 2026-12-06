@@ -79,7 +79,7 @@ const TUT_STEPS={
   help:[({n})=>'Spausk '+stK(n?n[9]:'H')+': visi mygtukai ir nustatymai',()=>!$('#help').hidden]};
 if(typeof ACH!=='undefined'){ACH.push(['start','Pirmieji žingsniai','Baik pradžios pamoką',1]);GN.start='Pradžia';}
 
-// the start car parked at the kerb of the road nearest Žemaičių aikštė, the player on the pavement behind it, a clear afternoon
+// the start car parked at the kerb of the road nearest Žemaičių aikštė, the player on the pavement behind it, a clear morning
 function tutBegin(){
   const G=world.graph,[cx,cz]=CENTRE||world.center;let best=null,bd=Infinity;
   for(const e of world.edges){if(e.cls>1)continue;const A=G.get(e.a),B=G.get(e.b);if(!A||!B)continue;
@@ -90,7 +90,7 @@ function tutBegin(){
   const c=best?stPutCar(best.x,best.z,best.h,0x74767a):player.car,fx=Math.sin(c.h),fz=Math.cos(c.h);
   let px=c.x-fx*5.5-fz*1.6,pz=c.z-fz*5.5+fx*1.6;if(world.inBuilding(px,pz)){px=c.x-fx*5.5;pz=c.z-fz*5.5;}
   player.mode='foot';player.car=null;personMesh.visible=true;player.x=px;player.z=pz;player.h=c.h;stLast=c;
-  tod=16;Object.assign(weather,{kind:'clear',amt:0,want:0,force:150});if(typeof W2!=='undefined')W2.cover=0;
+  tod=PACE.start;Object.assign(weather,{kind:'clear',amt:0,want:0,force:PACE.startClear*60});if(typeof W2!=='undefined')W2.cover=0;
   mission=null;fare=null;missionCool=0;beam.visible=ring.visible=false;$('#mission').hidden=true;
   $('#help').hidden=true;camH=player.h;snapCamera();
   const how=tutHow(),steps=Object.keys(TUT_STEPS).filter(k=>!(how.tf&&(k==='job'||k==='help'))&&!(k==='ach'&&!$('#gpanel')));

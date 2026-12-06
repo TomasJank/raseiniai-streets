@@ -3,6 +3,15 @@
 // (what updateEnv used to put in ENV.snow), and melts with weather.temp. Roofs take ENV.roof, a thicker cover.
 ENV.fall={value:0};ENV.roof={value:0};
 const W2={cover:0};
+// pace of the clock and the weather, real minutes unless named otherwise. The light phases are updateEnv's day curve:
+// day 07:30-18:30, dusk 18:30-21:00, night 21:00-05:00, dawn 05:00-07:30; the sun keeps its path, only the clock's speed changes.
+const PACE={day:45,dusk:4,night:9,dawn:4,
+  start:9.5,startClear:15,  // a new game begins at 09:30 (game hour) and stays clear this long
+  wx:1/10,                  // the humidity and cloud drift of wxRules runs at this fraction of real time
+  ramp:4,                   // rain or snow takes this long to come in or die away fully
+  wet:8,dry:12,             // rain or snow, once begun, holds at least `wet`; clear holds at least `dry` after it stops
+  white:4,thaw:10};         // heavy snow whitens the town in `white`; at +5 C the cover is gone in `thaw` (rain melts like 2 C more)
+const todSec=t=>60*(t>=7.5&&t<18.5?PACE.day/11:t>=18.5&&t<21?PACE.dusk/2.5:t>=21||t<5?PACE.night/8:PACE.dawn/2.5);
 // ruts and footprints: 256x256 texels of 0.5 m, addressed by world position mod 128 m; only the window around the player is valid
 const W2T={d:new Uint8Array(65536),i:null,j:null,dec:0,dirty:false,c:{value:new THREE.Vector2(1e6,1e6)},u:{value:null}};
 {const t=W2T.u.value=new THREE.DataTexture(W2T.d,256,256,THREE.RedFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;}
@@ -79,8 +88,7 @@ function w2Wheels(c){
 function w2Feet(p){const q=p.w2f;if(q&&Math.hypot(p.x-q[0],p.z-q[1])<.7)return;p.w2f=[p.x,p.z];if(q)w2Stamp(p.x,p.z,150);}
 function w2Env(dt){
   const T=weather.temp??MONTH_T[new Date().getMonth()],fall=ENV.fall.value=ENV.snow.value;
-  // heavy snow whitens the town in about 2.5 minutes; at +5 C a thaw takes about three game hours, rain speeds it up
-  W2.cover=clamp(W2.cover+dt*(fall/150-Math.max(0,T)/600-ENV.wet.value/300),0,1);
+  W2.cover=clamp(W2.cover+dt*(fall/PACE.white-(Math.max(0,T)+2*ENV.wet.value)/5/PACE.thaw)/60,0,1);
   ENV.snow.value=W2.cover;ENV.roof.value=Math.min(1,W2.cover*1.6);
   if(!dt||!world)return;
   const px=player.x,pz=player.z;w2Recentre(px,pz);

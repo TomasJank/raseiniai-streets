@@ -30,7 +30,7 @@ const ctxA=await b.newContext({viewport:{width:1100,height:640}});await open(ctx
 const t0=Date.now();
 await check('firstVisitOnboarding',()=>{const T=__t.TUT,P=__t.player,c=T&&T.car,tip=document.getElementById('stTip');
   return{ok:!!T&&P.mode==='foot'&&!tip.hidden&&/W A S D/.test(tip.textContent)&&Math.hypot(P.x-c.x,P.z-c.z)<8&&Math.hypot(c.x-__t.CENTRE[0],c.z-__t.CENTRE[1])<120
-    &&__t.tod>15.5&&__t.tod<17&&__t.weather.kind==='clear'&&!__t.mission,steps:T&&T.steps,tip:tip.textContent,toCar:c&&Math.hypot(P.x-c.x,P.z-c.z),toSquare:c&&Math.hypot(c.x-__t.CENTRE[0],c.z-__t.CENTRE[1]),tod:__t.tod};});
+    &&__t.tod>9&&__t.tod<10.5&&__t.weather.kind==='clear'&&!__t.mission,steps:T&&T.steps,tip:tip.textContent,toCar:c&&Math.hypot(P.x-c.x,P.z-c.z),toSquare:c&&Math.hypot(c.x-__t.CENTRE[0],c.z-__t.CENTRE[1]),tod:__t.tod};});
 await p.screenshot({path:shots+'01_walk.png'});
 await p.keyboard.down('KeyW');await p.waitForTimeout(1500);await p.keyboard.up('KeyW');
 await until(()=>__t.TUT.steps[__t.TUT.i]==='enter'&&!document.getElementById('stTip').hidden,5000);
