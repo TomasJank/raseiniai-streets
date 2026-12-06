@@ -6,7 +6,7 @@
 // thinning near the camera and the player) with the twig atlas sampled instead; over the band the branches shrink onto the
 // trunk's axis while trees2's trunk cylinder grows back. Past it one impostor mesh as trees4's, baked from these models (their
 // trunk and branches in bark colour) plus trees4's willow and cone looks, takes over. Willow, spruce and thuja stay on cards;
-// phones and the other levels keep trees3/trees4.
+// phones and levels 3-5 keep trees3/trees4.
 // R: the models' own range (not trees3's T3.R): past it these kinds are impostors, on their own band (uF5); willow, spruce
 // and thuja keep trees3's cards to T3.R. A model and its impostor outline agree better the farther the hand-over (eye-level
 // silhouette overlap .85 at 45 m, .87 at 55 m, .88 past 70 m: perspective and views from below the crown, which a hemisphere of
@@ -14,7 +14,11 @@
 // blocky and flat against the lacy model; at 90 m with 4096 (170 texels) it is 0.9-1.4 times (work/v93/popin-trees-2026-12-03/):
 // 14% more triangles and 0.35 ms in the densest stand, 84 MB more texture and 0.5 s more bake at load, so a weak GPU (perf3)
 // keeps 2048. The twig cards cast shadows only to sh m, the impostor beyond (band uS5).
-const T5={on:[1,0,0,0,0,0],R:[90,0,0,0,0,0],sh:40,cap:2048,atlas:4096,
+// Levels 1 and 2 keep the models to 20 m, their impostors past it (to 45 m those cost 0.9-1.0 ms of GPU at 1440p x .7 over
+// cards and trees4's impostors, and level 1 saved only 9-14% of the frame; to 20 m 0.3-0.5 ms, and it saves 15-20% against
+// 19-25% before). Levels 3-4 are for vertex-bound and software GPUs: a model is 3,000-3,700 triangles (141k within 15 m of the
+// densest stand against 19k of cards to 35 m), so they keep cards (work/v93/leaftrees2-2026-12-05/cost/)
+const T5={on:[1,1,1,0,0,0],R:[90,20,20,0,0,0],sh:40,cap:2048,atlas:4096,
   // twig turn in radians per unit of trees3's wind (its cards turn .55)
   wind:.2,
   // a model's impostor against the model, in brightness (1.06 at 2048 and 60 m; at 4096 and 90 m it is .94-1.09 of the model at
