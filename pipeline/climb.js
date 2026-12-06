@@ -387,7 +387,11 @@ function clPose(e,m){
   for(const[n,l]of[['l',.12],['r',-.12]])leg(n,at(m.d-.1,l,Math.max(cbG(m.x0,m.z0)+an,hy-.75)),f,wf);
   // the right knee comes up onto the top in the knee phase, the foot stays on it while he stands, then under him
   const wk=smooth(p1-.05,p1+.1,t)*(1-smooth(T-.1,T,t)),kn=at(m.d+.25,-.12,0),st=at(s1,-.1,Y+an);
-  kn.y=clTop(kn.x,kn.z,cbG(kn.x,kn.z))+.1;leg('r',kn.lerp(st,smooth(k1,T-.05,t)),f.clone().addScaledVector(up,.5),wk);
+  kn.y=clTop(kn.x,kn.z,cbG(kn.x,kn.z))+.1;
+  // onto a car the foot goes up outside its edge first, to over the highest top it crosses, then in (not through the nose)
+  if(m.car){let h=kn.y;for(let s=m.d-.05;s<=m.d+.25;s+=.05){const q=at(s,-.12,0);h=Math.max(h,clTop(q.x,q.z,cbG(q.x,q.z))+.1);}
+    kn.y=h;kn.copy(at(m.d-.12,-.12,h).lerp(kn,smooth(p1+.05,k1,t)));}
+  leg('r',kn.lerp(st,smooth(k1,T-.05,t)),f.clone().addScaledVector(up,.5),wk);
   const wl=smooth(k1,k1+.12,t)*(1-smooth(T-.1,T,t)),fl=P(B.foot_l||B.pelvis);
   leg('l',fl.lerp(at(s1,.1,Y+an),smooth(k1+.05,T-.05,t)),f,wl);
 }
