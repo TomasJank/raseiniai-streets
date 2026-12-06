@@ -28,7 +28,9 @@ const FS={hold:true,cap:window.__FS_CAP??2500,pending:new Set(),ms:0},fsRender=g
   for(const k of['load','bytes']){const f=ASSETS[k];ASSETS[k]=function(){const p=f.apply(this,arguments);
     if(!seen.has(p)){seen.add(p);if(FS.hold){FS.pending.add(p);const d=()=>FS.pending.delete(p);p.then(d,d);}else p.then(fsLate,()=>{});}return p;};}}
 function fsCompile(sync){const S=gfxState;renderer.setRenderTarget(S.comp&&(GFX.ao||GFX.tone)?S.comp.readBuffer:null);
-  const r=sync?renderer.compile(scene,camera):renderer.compileAsync(scene,camera);renderer.setRenderTarget(null);return r;}
+  // the player's looks L switches to are not in the scene until worn
+  const pl=MH.pl.map(v=>v.scene).filter(o=>!o.parent);for(const o of pl)scene.add(o);
+  const r=sync?renderer.compile(scene,camera):renderer.compileAsync(scene,camera);for(const o of pl)scene.remove(o);renderer.setRenderTarget(null);return r;}
 // after its loader has added it, whatever uses a program still linking leaves layer 0 (beauty, AO and shadow passes) until it is ready
 let fsQ=0;
 function fsLate(){if(fsQ)return;fsQ=1;setTimeout(()=>{fsQ=0;const R=renderer.properties,ready=m=>{const q=R.get(m).currentProgram;return!q||q.isReady();};
