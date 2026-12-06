@@ -373,7 +373,8 @@ function clPose(e,m){
   // (onto a car, once they are over its top: she does not hang from a bonnet)
   if(m.rel==null&&t>g1&&(past>.05||m.car&&m.hp&&hip.y>Math.max(m.hp[0].y,m.hp[1].y)+.1))m.rel=t;
   const wa=smooth(0,g1,t)*(m.rel==null?1:1-smooth(m.rel,m.rel+.15,t));
-  lean(t<g1?.15*t/g1:t<p1?.15+.75*smooth(g1,p1,t):t<k1?.9+.25*smooth(p1,k1,t):1.15*(1-smooth(k1,T,t)));
+  // (onto a car she leans in to it at once: its edge is out in front of her, not over her head)
+  const l0=m.car?.9:.15;lean(t<g1?l0*t/g1:t<p1?l0+(.9-l0)*smooth(g1,p1,t):t<k1?.9+.25*smooth(p1,k1,t):1.15*(1-smooth(k1,T,t)));
   // each hand on the highest point of the top within 0.25 m of the face and not over the top he lands on (a car's roof edge, not
   // the shoulder under it; not a branch over a wall)
   // (onto a car: the point of its top round the edge nearest where her shoulder is as the hands take hold, on it)
