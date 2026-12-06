@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;fs.mkdirSync(shots,{recursive:tr
 const o='function drawMini(){';
 const api=`window.__t={get world(){return world},get player(){return player},get weather(){return weather},get ENV(){return ENV},get W4(){return typeof W4==='undefined'?null:W4},get w4Ponds(){return w4Ponds},
   get W2(){return typeof W2==='undefined'?null:W2},get W2T(){return typeof W2T==='undefined'?null:W2T},get SURF(){return SURF},get sinkS(){return sinkS},get w3Foot(){return w3Foot},get grass(){return grass},
-  get GY(){return GY},get CENTRE(){return CENTRE},get cam(){return camera},get waterMesh(){return water2Mesh},KEY,w3Body,syncCar,renderer,get inWater(){return inWater},get driveCar(){return driveCar},get walk(){return walk},get updateEnv(){return updateEnv},get updateGrass(){return updateGrass},
+  get GY(){return GY},get CENTRE(){return CENTRE},get cam(){return camera},get waterMesh(){return water2Mesh},KEY,w3Body,syncCar,renderer,get inWater(){return inWater},get driveCar(){return driveCar},get walk(){return walk},get updateEnv(){return updateEnv},get tod(){return tod},get updateGrass(){return updateGrass},
   get inWater0(){return typeof inWater0==='undefined'?null:inWater0},get w2Ice(){return typeof w2Ice==='undefined'?null:w2Ice},get w2Env(){return typeof w2Env==='undefined'?null:w2Env},
 prog(m){const pr=renderer.properties.get(m.material).currentProgram;if(!pr)return '';const gl=renderer.getContext();return gl.getAttachedShaders(pr.program).map(x=>gl.getShaderSource(x)).join('');},
 uni(m){return renderer.properties.get(m.material).uniforms;},
@@ -76,7 +76,7 @@ for(const [tag,file] of [['before',base],['after',out]]){
     r.cover=await p.evaluate(()=>{const T=__t,E=T.ENV,o={};T.W2.cover=0;
       T.env({kind:'snow',amt:1,temp:-2});let s=0;while(E.snow.value<.95&&s<2000){T.updateEnv(.5);s++;}o.toWhiteS=s*.5;o.fall=E.fall.value;
       T.env({kind:'clear',temp:-2});for(let i=0;i<240;i++)T.updateEnv(.5);o.after2minCold=+E.snow.value.toFixed(2);o.fallAfter=E.fall.value;
-      T.env({kind:'clear',temp:5});s=0;while(E.snow.value>0&&s<4000){T.updateEnv(.5);s++;}o.thawGameH=+(s*.5/40).toFixed(2);return o;});
+      T.env({kind:'clear',temp:5});const h0=T.tod;s=0;while(E.snow.value>0&&s<4000){T.updateEnv(.5);s++;}o.thawS=s*.5;o.thawGameH=+((T.tod-h0+24)%24).toFixed(2);return o;});
     r.patchy=await p.evaluate(V=>{const o={};for(const c of[0,.25,.45,.7,1]){__t.env({kind:'clear',temp:-2,tod:13,cover:c});__t.look(...V.town);o[c]=__t.px();}return o;},V);
     // ruts: drive across the square on a full cover, then look down at the tracks; footprints from a walk
     r.ruts=await p.evaluate(V=>{const T=__t,P=T.player;T.env({kind:'clear',temp:-4,tod:13,cover:1});
