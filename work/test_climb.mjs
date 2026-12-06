@@ -185,6 +185,28 @@ await check('on a parked car the feet rest on its drawn bonnet, roof and boot',a
         out[k+'_'+n]=+(g*100).toFixed(1);if(!(Math.abs(g)<=.05)||JUMP.air||CLB.mv)ok=false;}}
     return JSON.stringify({ok,...out});`));
   return r;});
+// climbing onto a standing car (her; front, side and rear of three models): walked 1 s into it, then Space, no joint of hers comes
+// nearer the drawn body than the body's own radius round it less 3 cm (rays along the car's axes onto it; v93: legs through the nose)
+await check('climbing onto a car: her body stays out of the bodywork',async()=>{
+  await look(1);
+  const r=JSON.parse(await run(`${OPEN}const P=player,M=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),RC=new THREE.Raycaster(),out={};let ok=true,spot=null;RC.far=8;
+    for(let k=0;k<4000&&!spot;k++){const a=k*2.399+2,r=20+k*.25,x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(open(x,z,6)&&!world.trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<9))spot=[x,z];}
+    const PTS=[['pelvis',.13],['spine_03',.13],['hand_l',.05],['hand_r',.05],['calf_l',.065],['calf_r',.065],['foot_l',.06],['foot_r',.06],['thigh_l|calf_l',.08],['thigh_r|calf_r',.08],['calf_l|foot_l',.055],['calf_r|foot_r',.055]];
+    const bp=(B,n)=>{const[a,b]=n.split('|'),v=B[a].getWorldPosition(new THREE.Vector3());return b?v.lerp(B[b].getWorldPosition(new THREE.Vector3()),.5):v;};
+    for(const key of['p206_2000','w210','v70']){const F=CARS4.models[key],c=newCar(spot[0],spot[1],.7,0x8d9196,F);c.ai=null;if(F.hi)c.g.userData.body.children[0].geometry=F.hi.paint;syncCar(c);c.g.updateMatrixWorld(true);
+      const b0=c.g.userData.body.children[0],mesh=new THREE.Mesh(b0.geometry,M);mesh.matrixAutoUpdate=false;mesh.matrixWorld.copy(b0.matrixWorld);
+      const s=Math.sin(c.h),co=Math.cos(c.h),D=[[s,0,co],[-s,0,-co],[co,0,-s],[-co,0,s],[0,1,0],[0,-1,0]].map(v=>new THREE.Vector3(...v));
+      const pen=(p,r)=>{const d=D.map(v=>{RC.set(p,v);const h=RC.intersectObject(mesh,false);return h.length?h[0].distance:Infinity;});return d.slice(0,5).every(x=>x<Infinity)?Math.min(...d.slice(0,5))+r:Math.max(0,r-Math.min(...d));};
+      const B=b0.geometry.boundingBox||(b0.geometry.computeBoundingBox(),b0.geometry.boundingBox);
+      for(const[side,u,w]of[['front',B.max.z+2,0],['side',(B.max.z+B.min.z)/2,B.max.x+2],['rear',B.min.z-2,0]]){
+        P.x=c.x+s*u+co*w;P.z=c.z+co*u-s*w;P.h=camH=Math.atan2(c.x-P.x,c.z-P.z);P.speed=0;clReset();Object.assign(JUMP,{air:false,y:0,vy:0,pre:0,land:0,feet:0});CLB.lx=P.x;CLB.lz=P.z;snapCamera();J.step(20);
+        let worst=0,part='';const take=()=>{const e=MH.on[PLAYER_I];for(const[n,rr]of PTS){const v=pen(bp(e.bone,n),rr);if(v>worst){worst=v;part=n;}}};
+        let wk=0;J.step(60,['KeyW'],()=>{if(++wk>30)take();});J.step(6);press('Space');const up=!!CLB.mv;
+        for(let n=0;CLB.mv&&n<240;n++){J.step(1);take();}J.step(30);
+        out[key+'_'+side]={cm:+(worst*100).toFixed(1),part,up,on:CLB.car===c};if(worst>.03||!up||CLB.car!==c)ok=false;}
+      worldGroup.remove(c.g);world.cars.splice(world.cars.indexOf(c),1);}
+    return JSON.stringify({ok,...out});`));
+  return r;});
 console.log('errors',JSON.stringify(errs.slice(0,6)));
 await b.close();
 if(errs.length)fails++;

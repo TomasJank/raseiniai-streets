@@ -51,27 +51,49 @@ const cbK=(x,z)=>{const i=Math.floor(x/CLB.C)-CLB.i0,j=Math.floor(z/CLB.C)-CLB.j
 const clIn=(x,z,m)=>CLB.w===world&&!!CLB.H&&cbK(x-m,z-m)>=0&&cbK(x+m,z+m)>=0;
 const clF=(x,z)=>{const k=CLB.w===world&&CLB.H?cbK(x,z):-1;return k<0?-1e9:CLB.H[k];};
 function clEnsure(x,z,y){if(!clIn(x,z,3.5)||y+3>CLB.cap||y+6<CLB.cap)clBake(x,z,y);}
-// a fleet model's top every 5 cm from its rear to its front: the higher of two lines 15 cm either side of the middle (an aerial or
-// a badge on the centre line is left out) of the body drawn close up, the police light bar's top over it
+// a fleet model's drawn body seen from above, every 5 cm across and along (p: the top of each cell, 0 where there is none), the
+// police light bar over it, and ow: the half width of its sides at 0.3-0.9 m (bumpers, doors) every 5 cm along, from the side view
 function clProf(F){
   const g=F.hi?F.hi.paint:F.paint;if(F.cp&&F.cp.g===g)return F.cp;
   const P=g.attributes.position.array,I=g.index.array;if(!g.boundingBox)g.computeBoundingBox();
-  const bb=g.boundingBox,z0=bb.min.z,p=new Float32Array(Math.ceil((bb.max.z-z0)/.05)+1);
-  for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,d=(P[b+2]-P[c+2])*(P[a]-P[c])+(P[c]-P[b])*(P[a+2]-P[c+2]);
-    if(!d||Math.min(P[a],P[b],P[c])>.15||Math.max(P[a],P[b],P[c])<-.15)continue;
-    for(let i=Math.ceil((Math.min(P[a+2],P[b+2],P[c+2])-z0)/.05),z;(z=z0+i*.05)<=Math.max(P[a+2],P[b+2],P[c+2]);i++)for(const x of[-.15,.15]){
-      const l=((P[b+2]-P[c+2])*(x-P[c])+(P[c]-P[b])*(z-P[c+2]))/d,m=((P[c+2]-P[a+2])*(x-P[c])+(P[a]-P[c])*(z-P[c+2]))/d;
-      if(l>=-1e-6&&m>=-1e-6&&l+m<=1+1e-6)p[i]=Math.max(p[i],l*P[a+1]+m*P[b+1]+(1-l-m)*P[c+1]);}}
-  if(F.police)for(let i=0;i<p.length;i++)if(Math.abs(z0+i*.05-F.roofZ)<=.13)p[i]=Math.max(p[i],F.roof+.12);
-  return F.cp={g,p,hw:bb.max.x,zf:bb.max.z,zb:z0,H:Math.max(...p)};
+  const bb=g.boundingBox,hw=bb.max.x,zb=bb.min.z,nx=Math.ceil(2*hw/.05),nz=Math.ceil((bb.max.z-zb)/.05),p=new Float32Array(nx*nz),ow=new Float32Array(nz);
+  // c at the point (x,y) of the triangle's projection on axes i,j (0 x, 1 y, 2 z): its k, or null
+  const tri=(a,b,c,i,j,k,x,y)=>{const d=(P[b+j]-P[c+j])*(P[a+i]-P[c+i])+(P[c+i]-P[b+i])*(P[a+j]-P[c+j]);if(!d)return null;
+    const l=((P[b+j]-P[c+j])*(x-P[c+i])+(P[c+i]-P[b+i])*(y-P[c+j]))/d,m=((P[c+j]-P[a+j])*(x-P[c+i])+(P[a+i]-P[c+i])*(y-P[c+j]))/d;
+    return l>=-1e-6&&m>=-1e-6&&l+m<=1+1e-6?l*P[a+k]+m*P[b+k]+(1-l-m)*P[c+k]:null;};
+  for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,mn=q=>Math.min(P[a+q],P[b+q],P[c+q]),mx=q=>Math.max(P[a+q],P[b+q],P[c+q]);
+    const cy=(P[c+2]-P[a+2])*(P[b]-P[a])-(P[b+2]-P[a+2])*(P[c]-P[a]);
+    if(cy)for(let i=Math.max(0,Math.ceil((mn(0)+hw)/.05-.5));i<nx&&(i+.5)*.05-hw<=mx(0);i++)
+      for(let j=Math.max(0,Math.ceil((mn(2)-zb)/.05-.5));j<nz&&(j+.5)*.05+zb<=mx(2);j++){const y=tri(a,b,c,0,2,1,(i+.5)*.05-hw,(j+.5)*.05+zb);if(y!==null&&y>p[i*nz+j])p[i*nz+j]=y;}
+    if(mx(1)>=.3&&mn(1)<=.9)for(let j=Math.max(0,Math.ceil((mn(2)-zb)/.05-.5));j<nz&&(j+.5)*.05+zb<=mx(2);j++)for(let y=.3;y<=.9+1e-6;y+=.1){
+      const x=tri(a,b,c,2,1,0,(j+.5)*.05+zb,y);if(x!==null&&Math.abs(x)>ow[j])ow[j]=Math.abs(x);}}
+  // a cell over all four of its neighbours by 10 cm (an aerial's spike) comes down to the highest of them; one no face covers between
+  // covered ones of about its height (a seam) takes their mean
+  const q=p.slice(),at=(i,j)=>i<0||j<0||i>=nx||j>=nz?0:q[i*nz+j],near=(i,j,di,dj)=>{for(let k=1;k<=3;k++){const v=at(i+di*k,j+dj*k);if(v)return v;}return 0;};
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const v=q[i*nz+j],n=Math.max(at(i-1,j),at(i+1,j),at(i,j-1),at(i,j+1));
+    if(v&&n&&v>n+.1)p[i*nz+j]=n;
+    else if(!v){const l=near(i,j,-1,0),r=near(i,j,1,0),f=near(i,j,0,1),b=near(i,j,0,-1);
+      if(l&&r&&Math.abs(l-r)<.1)p[i*nz+j]=(l+r)/2;else if(f&&b&&Math.abs(f-b)<.1)p[i*nz+j]=(f+b)/2;}}
+  if(F.police)for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)if(Math.abs((i+.5)*.05-hw)<=.28&&Math.abs((j+.5)*.05+zb-F.roofZ)<=.13)p[i*nz+j]=Math.max(p[i*nz+j],F.roof+.12);
+  return F.cp={g,p,ow,nx,nz,hw,zf:bb.max.z,zb};
 }
+// the top at local x (across), z (along): between the 4 nearest cells, the nearest alone at an edge; null off the body
+function clCell(d,x,z){
+  const fi=(x+d.hw)/.05-.5,fj=(z-d.zb)/.05-.5,i=clamp(Math.floor(fi),0,d.nx-2),j=clamp(Math.floor(fj),0,d.nz-2),a=clamp(fi-i,0,1),b=clamp(fj-j,0,1),p=d.p,n=d.nz;
+  const q=[p[i*n+j],p[(i+1)*n+j],p[i*n+j+1],p[(i+1)*n+j+1]];
+  if(q.every(v=>v>0))return(q[0]*(1-a)+q[1]*a)*(1-b)+(q[2]*(1-a)+q[3]*a)*b;
+  const v=q[(a>.5?1:0)+(b>.5?2:0)];return v>0?v:null;
+}
+// the half width of a fleet car's sides at local z, 0 past its ends
+function clSide(d,z){const j=Math.floor((z-d.zb)/.05);return j<0||j>=d.nz?0:d.ow[j];}
+const clFleet=o=>{const F=o.g?o.g.userData.car2:CARS4.on&&CARS4.models[(LOT_GEOS[o.k]||0).cars4];return F&&F.cars4?F:null;};
 // top of a car's body at x,z (absolute), or null outside it
 function clCarTop(o,x,z){
-  const F=o.g?o.g.userData.car2:CARS4.on&&CARS4.models[(LOT_GEOS[o.k]||0).cars4];
-  // a fleet model: where the vertical through x,z meets its profile in the car's own tilted frame (o.q: a parked car's)
-  if(F&&F.cars4){const d=clProf(F),q=CLB.q.copy(o.g?o.g.quaternion:o.q).invert(),v=CLB.v.set(x-o.x,0,z-o.z).applyQuaternion(q),n=CLB.up.set(0,1,0).applyQuaternion(q);
-    let t=0;for(let i=0;i<3;i++){const u=v.z+n.z*t,w=Math.abs(v.x+n.x*t);if(w>d.hw||u>d.zf||u<d.zb)return null;
-      const f=(u-d.zb)/.05,j=Math.min(d.p.length-2,f|0);let y=d.p[j]+(d.p[j+1]-d.p[j])*(f-j);if(w>d.hw*.8)y=Math.min(y,d.H*.7);t=(y-v.y)/n.y;}
+  const F=clFleet(o);
+  // a fleet model: where the vertical through x,z meets its top in the car's own tilted frame (o.q: a parked car's)
+  if(F){const d=clProf(F),q=CLB.q.copy(o.g?o.g.quaternion:o.q).invert(),v=CLB.v.set(x-o.x,0,z-o.z).applyQuaternion(q),n=CLB.up.set(0,1,0).applyQuaternion(q);
+    let t=0;for(let i=0;i<3;i++){const u=v.z+n.z*t,w=v.x+n.x*t;if(Math.abs(w)>d.hw||u>d.zf||u<d.zb)return null;
+      const y=clCell(d,w,u);if(y===null)return null;t=(y-v.y)/n.y;}
     return(o.g?o.g.position.y:o.y)+t;}
   const d=o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=Math.abs(dx*c-dz*s);
   if(w>d.hw||u>d.zf||u<d.zb)return null;
@@ -81,6 +103,16 @@ function clCarTop(o,x,z){
   if(w>d.hw*.8&&k>.7)k=.7;
   return(o.g?o.g.position.y:o.y)+d.H*k;
 }
+// on the ground, she stays r outside a fleet car's sides and ends (the walk's 1.3 m capsule lets her into the corners of most and
+// into both ends of a long one)
+function clOut(x,z,r){
+  for(const L of[world.cars,CLB.pn(x,z)])for(const o of L){if((o.x-x)**2+(o.z-z)**2>16)continue;const F=clFleet(o);if(!F)continue;
+    const d=clProf(F),s=Math.sin(o.h),c=Math.cos(o.h),dx=x-o.x,dz=z-o.z,u=dx*s+dz*c,w=dx*c-dz*s;
+    if(u>=d.zf+r||u<=d.zb-r)continue;const side=clSide(d,clamp(u,d.zb,d.zf-.01))+r-Math.abs(w);if(side<=0)continue;
+    const end=u>0?d.zf+r-u:u-d.zb+r;
+    if(side<end){const k=side*Math.sign(w||1);x+=c*k;z-=s*k;}else{const k=u>0?end:-end;x+=s*k;z+=c*k;}}
+  return[x,z];
+}
 function clCarAt(x,z){
   let r=null,y=-1e9;
   for(const L of[world.cars,CLB.pn(x,z)])for(const o of L){if((o.x-x)**2+(o.z-z)**2>9)continue;const t=clCarTop(o,x,z);if(t!==null&&t>y){y=t;r=o;}}
@@ -88,7 +120,7 @@ function clCarAt(x,z){
 }
 // a car whose body is all below the feet: the capsule push lets him stand on it
 function clUnder(o){
-  const P=player,d=o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=P.x-o.x,dz=P.z-o.z;
+  const P=player,F=clFleet(o),d=F?clProf(F):o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=P.x-o.x,dz=P.z-o.z;
   const u=clamp(dx*s+dz*c,d.zb,d.zf),w=clamp(dx*c-dz*s,-d.hw,d.hw),t=clCarTop(o,o.x+s*u+c*w,o.z+c*u-s*w);
   return t!==null&&t<CLB.fa+.05;
 }
@@ -167,7 +199,7 @@ function clPlan(air){
   if(d){for(let s=d;s<=d+.3+1e-6;s+=.05)te=Math.max(te,at(s)[2]);
     if(te-y>(air?CLB_REACH-.2:CLB_REACH))return null;
     for(let s=d+.3;s<=d+.65+1e-6;s+=.05){const[x,z,t]=at(s),k=cbK(x,z),flat=t!==clF(x,z)||k>=0&&CLB.Ny[k]>.6;
-      if(t>te-.35&&t<te+.45&&flat&&clStand(x,z,t)&&!clBlocked(x,z,t+CLB_UP))return{k:'up',d,x,z,y:t,y0:y};}
+      if(t>te-.35&&t<te+.45&&flat&&clStand(x,z,t)&&!clBlocked(x,z,t+CLB_UP)){const[cx,cz,ct]=at(d),c=clCarAt(cx,cz);return{k:'up',d,x,z,y:t,y0:y,car:!!c&&c.y>=ct-.01};}}
   }else if(!air){const w=clWallHit(P.x,P.z,fx,fz,1.15);if(w){d=w[0];te=y+clFence(w[1],w[2],fx,fz,y);}}
   if(air||!d||te-y<.45||te-y>CLB_OVER)return null;
   // the vault ends .5 m past the edge with the feet .3 under the top (clStart): not inside what it crosses (a well's roof, a car)
@@ -183,12 +215,22 @@ function clStart(p){
   J.air=false;J.pre=J.land=J.y=J.vy=J.feet=0;CLB.land=0;P.speed=P.gait=0;
   if(typeof CE!=='undefined')CE.v=CE.vv=CE.w=CE.wv=0;
   const up=p.k==='up',s1=Math.hypot(p.x-P.x,p.z-P.z),Y=p.y,d=p.d;
-  const K=!up?null:dy<CLB_STEP?[[0,0,p.y0],[.5,s1,Y]]
+  const K=!up?null:dy<CLB_STEP?[[0,0,p.y0],[.5,s1,Y]]:p.car?clCarK(p,dy,s1)
     :(()=>{const tp=.2+.2*Math.min(2,dy),g=p.y0+Math.max(0,dy-1.7);return[[0,0,p.y0],[.25,Math.max(0,d-.25),g],[.25+tp,Math.max(0,d-.18),Math.max(g,Y-.95)],[.45+tp,d+.15,Math.max(g,Y-.72)],[.8+tp,s1,Y]];})();
   const ta=up?(K.length>2?K[1][0]:0):0,tb=up?K[K.length-1][0]-ta:.32+.16*Math.max(0,dy-.9);
   CLB.mv=Object.assign(p,{t:0,ta,tb,K,fx,fz,x0:P.x,z0:P.z,
     x1:up?p.x:P.x+fx*(p.d+.5),z1:up?p.z:P.z+fz*(p.d+.5),y1:up?p.y:p.y-.3});
   jumpSnd(1);
+}
+// onto a car: she rises 0.35 m outside its edge, hands on it, until her hips are over it (feet 0.75 m under the top), then the feet go
+// in over the edge at the height of the highest top on the way to the landing: their path stays 3 cm over every top under it, so
+// nothing goes through the nose, a door or the boot lid
+function clCarK(p,dy,s1){
+  const P=player,fx=Math.sin(P.h),fz=Math.cos(P.h),top=s=>{const x=P.x+fx*s,z=P.z+fz*s;return clTop(x,z,cbG(x,z))+.03;},d=p.d,tp=.2+.2*Math.min(2,dy);
+  let e=-1e9;for(let s=d-.05;s<=s1+1e-6;s+=.05)e=Math.max(e,top(s));
+  const a=Math.max(0,d-.35),b=d+.15;let ya=Math.max(p.y0,e-.78);
+  for(let s=d-.05;s<b;s+=.05){const f=(s-a)/(b-a);if(f>0&&f<.95)ya=Math.max(ya,(top(s)-e*f)/(1-f));}
+  return[[0,0,p.y0],[.25,a,p.y0],[.25+tp,a,Math.min(ya,e)],[.45+tp,b,e],[.8+tp,s1,p.y]];
 }
 function clStep(dt){
   const P=player,J=JUMP,m=CLB.mv;m.t+=dt;
@@ -236,7 +278,7 @@ function clReset(){CLB.mv=null;CLB.e=0;CLB.car=null;CLB.land=0;}
   try{w0(dt);}finally{world.cars=wc;CLB.cf=CLB.cr=0;}
   CLB.lx=P.x;CLB.lz=P.z;CLB.land=Math.max(0,CLB.land-dt);
   if(P.mode!=='foot'||fight.pDown>0)return clReset();
-  if(!up&&!J.air){CLB.e=0;CLB.car=null;return;}
+  if(!up&&!J.air){CLB.e=0;CLB.car=null;[P.x,P.z]=clOut(P.x,P.z,.3);personMesh.position.x=P.x;personMesh.position.z=P.z;return;}
   const lim=s0+(J.air?J.feet+.1:CLB_UP);
   if((P.x!==x0||P.z!==z0)&&clBlocked(P.x,P.z,lim,up)&&!clBlocked(x0,z0,lim,up)){
     const x1=P.x,z1=P.z;
@@ -338,7 +380,8 @@ function clPose(e,m){
   for(let k=0;k<2;k++){m.hp.forEach((h,i)=>arm(i?'r':'l',h,wa));
     // out of reach, the body hangs from the hands: it moves by what they miss
     const miss=m.hp.reduce((v,h,i)=>v.add(h.clone().sub(P(B[i?'hand_r':'hand_l']))),_cv()).multiplyScalar(wa/2);
-    if(miss.lengthSq()<1e-6)break;e.o.position.add(miss);e.o.updateMatrixWorld(true);}
+    // (not onto a car: that would pull her into its body)
+    if(miss.lengthSq()<1e-6||m.car)break;e.o.position.add(miss);e.o.updateMatrixWorld(true);}
   // pulling up the feet walk up the face under him, knees bent
   const wf=smooth(g1,g1+.15,t)*(1-smooth(p1,k1,t)),hy=P(B.pelvis).y;
   for(const[n,l]of[['l',.12],['r',-.12]])leg(n,at(m.d-.1,l,Math.max(cbG(m.x0,m.z0)+an,hy-.75)),f,wf);
