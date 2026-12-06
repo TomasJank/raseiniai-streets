@@ -118,13 +118,16 @@ function clCarAt(x,z){
   for(const L of[world.cars,CLB.pn(x,z)])for(const o of L){if((o.x-x)**2+(o.z-z)**2>9)continue;const t=clCarTop(o,x,z);if(t!==null&&t>y){y=t;r=o;}}
   return r&&{o:r,y};
 }
+// a car's top at x,z, else (a fleet car's top ends inside its outline) at the first point of it 2 cm at a time in toward its middle,
+// 0.4 m at most; null where there is none
+function clEdge(o,x,z){
+  const n=Math.hypot(o.x-x,o.z-z)||1,sx=(o.x-x)/n*.02,sz=(o.z-z)/n*.02;let t=null;
+  for(let k=0;k<20&&t===null;k++,x+=sx,z+=sz)t=clCarTop(o,x,z);return t;
+}
 // a car whose body is all below the feet: the capsule push lets him stand on it
 function clUnder(o){
   const P=player,F=clFleet(o),d=F?clProf(F):o.g?susOf(o):CLB_CAR,s=Math.sin(o.h),c=Math.cos(o.h),dx=P.x-o.x,dz=P.z-o.z;
-  // (a fleet car's top ends inside its outline: from the nearest point of the outline, in toward its middle to where the top is)
-  let u=clamp(dx*s+dz*c,d.zb,d.zf),w=clamp(dx*c-dz*s,-d.hw,d.hw),t=null;
-  const n=Math.hypot(u,w)||1,su=u/n*.02,sw=w/n*.02;
-  for(let k=0;k<20&&t===null;k++,u-=su,w-=sw)t=clCarTop(o,o.x+s*u+c*w,o.z+c*u-s*w);
+  const u=clamp(dx*s+dz*c,d.zb,d.zf),w=clamp(dx*c-dz*s,-d.hw,d.hw),t=clEdge(o,o.x+s*u+c*w,o.z+c*u-s*w);
   return t!==null&&t<CLB.fa+.05;
 }
 // what stands at x,z: the field where it is over the ground, a car, else the ground g
@@ -156,8 +159,8 @@ function clObjTop(o,px,pz,wall){
   const g=cbG(qx,qz),t=CLB.jt(o);if(t<Infinity)return g+t;if(!a&&o.tree)return Infinity;
   const R=a?.15:Math.max(.15,o.r||0);let m=-1e9;
   if(clIn(qx,qz,R))for(let x=qx-R;x<=qx+R+1e-6;x+=CLB.C)for(let z=qz-R;z<=qz+R+1e-6;z+=CLB.C)m=Math.max(m,clF(x,z));
-  // (a parked car's wall box stands a little outside its body: there the body's top 0.3 m in, toward px,pz)
-  const dd=Math.hypot(px-qx,pz-qz)||1,c=clCarAt(qx,qz)||clCarAt(qx+(px-qx)/dd*.3,qz+(pz-qz)/dd*.3);if(c)m=Math.max(m,c.y);
+  // (a parked car's wall box stands a little outside its body: there the top of the body's edge)
+  for(const L of[world.cars,CLB.pn(qx,qz)])for(const o of L)if((o.x-qx)**2+(o.z-qz)**2<9){const t=clEdge(o,qx,qz);if(t!==null)m=Math.max(m,t);}
   return m>g+.2?m:a&&wall?g+CLB_OVER:Infinity;
 }
 // collideCar0 up high: props and walls whose top is under his feet (CLB.fa) are walked over; buildings and cars are clBlocked's
