@@ -19,7 +19,7 @@ const MH_PART=['hips','top','skin','skin','hair','hair','uarm','fore','skin','ua
 const MH_DYE=[[.62,.7,.86],[.9,.8,.62],[.66,.8,.68],[.88,.66,.66],[.55,.56,.6],[.8,.72,.86],[.95,.9,.8],[.5,.58,.74]];
 // Every mesh of one body in its bind pose: area and mean drawn colour (after the lift) per region, sampled at triangle centres,
 // how low it hangs on the legs (hem) and how far down the arm it reaches (0 shoulder, 1 wrist).
-function mhMeasure(root){
+function mhMeasure(root,raw){
   root.updateMatrixWorld(true);
   const J={};root.traverse(n=>{if(n.isBone){const p=n.getWorldPosition(new THREE.Vector3());p.x=Math.abs(p.x);J[n.name.toLowerCase()]=p;}});
   const hip=J.thigh_l.y,knee=J.calf_l.y,ankle=J.foot_l.y,S=J.upperarm_l,W=J.hand_l.clone().sub(S),W2=W.lengthSq(),navel=hip+.25*(J.neck_01.y-hip),side=.55*S.x,fwd=Math.sign(J.ball_l.z-J.foot_l.z)||1,chest=J.spine_03.z*fwd;
@@ -43,9 +43,9 @@ function mhMeasure(root){
       if(px){uv.set((UV.getX(a)+UV.getX(b)+UV.getX(c))/3,(UV.getY(a)+UV.getY(b)+UV.getY(c))/3).applyMatrix3(map.matrix);
         const k=((((uv.y%1)+1)%1*N|0)*N+(((uv.x%1)+1)%1*N|0))*4;
         if(px[k+3]<128){clear+=ar;continue;}
-        R=MH_LIN[px[k]];G=MH_LIN[px[k+1]];B=MH_LIN[px[k+2]];}
+        if(raw){R=px[k]/255;G=px[k+1]/255;B=px[k+2]/255;}else{R=MH_LIN[px[k]];G=MH_LIN[px[k+1]];B=MH_LIN[px[k+2]];}}
       if(low)hem=Math.min(hem,y);else if(reg[a]>2)reach=Math.max(reach,v.set(Math.abs(pos[a*3]),pos[a*3+1],pos[a*3+2]).sub(S).dot(W)/W2);
-      R=Math.pow(R*col.r,.6)*1.5;G=Math.pow(G*col.g,.6)*1.5;B=Math.pow(B*col.b,.6)*1.5;A[r]+=ar;
+      if(raw){R*=col.r;G*=col.g;B*=col.b;}else{R=Math.pow(R*col.r,.6)*1.5;G=Math.pow(G*col.g,.6)*1.5;B=Math.pow(B*col.b,.6)*1.5;}A[r]+=ar;
       // the top's colour is the front's: a bib, an open jacket or a print is what a passer-by sees
       if(r===2&&(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])/3*fwd<chest)continue;
       const q=(Math.min(7,R/.1875|0)*8+Math.min(7,G/.1875|0))*8+Math.min(7,B/.1875|0),h=Hs[r][q]||(Hs[r][q]=[0,0,0,0]);h[0]+=ar;h[1]+=R*ar;h[2]+=G*ar;h[3]+=B*ar;}
@@ -114,7 +114,7 @@ const mhF=look=>{const v=MH.vars[look.mh];return v&&v.F||MH.pre[look.mh];};
 async function mhInit(){
   const gs=await Promise.all(MH.meta.map((m,k)=>ASSETS.load(m.id||'mh_'+String(k).padStart(2,'0'))));
   gs.forEach((g,k)=>{
-    const m=MH.meta[k],v={k,meta:m,scene:g.scene,rest:{}},M=mhMeasure(g.scene),F=mhForm(M,m,g.scene,MH.pre[k]);
+    const m=MH.meta[k],v={k,meta:m,scene:g.scene,rest:{}},M=mhMeasure(g.scene,m.player),F=mhForm(M,m,g.scene,MH.pre[k]);
     // the sole: up to 64 of the vertices it stands on in the bind pose, spread over both feet ([mesh, vertex])
     {const lo=Math.min(...M.map(q=>q.y0))+.01,c=[];let n=0;
       g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const P=o.geometry.attributes.position,k=n++;
@@ -137,10 +137,19 @@ async function mhInit(){
       if(!m.player&&tint)o.userData.mhT=tint;
       o.material=mat;o.castShadow=true;o.frustumCulled=false;}
     MH.vars.push(v);
-    if(m.player){mhStripes(g.scene,m.stripes);MH.pl.push(v);}else v.F=F;});
-  MH.player=MH.pl[save.body]||MH.pl[0];PLAYER_LOOK.male=MH.player.meta.sex!=='f';
+    v.F=F;if(m.player){mhStripes(g.scene,m.stripes);MH.pl.push(v);}});
+  MH.player=MH.pl[save.body]||MH.pl[0];PLAYER_LOOK.male=MH.player.meta.sex!=='f';mhPlayerFar();
   MH.ready=true;
   peds.forEach((p,i)=>mhApply(p.look,i));
+}
+// The player's far figure in the colours of the body worn: the tracksuit keeps marozas' colours, the other looks take the palette
+// measured from their body (untinted, raw texels as their maps are drawn), and long hair where the body has it
+function mhPlayerFar(){
+  const v=MH.player;
+  if(v===MH.pl[0]){delete PLAYER_LOOK.long;dress(PLAYER_I,MZ.col);return;}
+  PLAYER_LOOK.long=v.F.long;
+  PARTS.forEach((p,k)=>{const c=v.F.pal[MH_PART[k]||(p.opt==='hat'?'hat':'')];if(c)pedMesh[k].setColorAt(PLAYER_I,_pc.setRGB(c.c[0],c.c[1],c.c[2]));});
+  pedMesh.forEach(m=>{if(m.instanceColor)m.instanceColor.needsUpdate=true;});
 }
 // Three white stripes down the sleeves and trouser legs of the player's tracksuit. Each vertex gets its distance round the
 // limb from the outer line (top of the arm in the A-pose, outside of the leg) and its limb weight; the shader draws the bands.
@@ -556,5 +565,5 @@ randomLook=function(i,age){return mhId(mhLook0(i,age),i);};
 peds.forEach((p,i)=>mhId(p.look,i));
 // L: the player's next body, kept in the save
 {const f=press;press=function(code){if(code!=='KeyL'||!MH.player)return f(code);
-  MH.player=MH.pl[save.body=(MH.pl.indexOf(MH.player)+1)%MH.pl.length];PLAYER_LOOK.male=MH.player.meta.sex!=='f';store();};}
+  MH.player=MH.pl[save.body=(MH.pl.indexOf(MH.player)+1)%MH.pl.length];PLAYER_LOOK.male=MH.player.meta.sex!=='f';mhPlayerFar();store();};}
 $('#help').insertAdjacentHTML('beforeend','<kbd>L</kbd><span>Keisti veikėją</span>');
