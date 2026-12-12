@@ -68,6 +68,9 @@ Read this before starting a task. Add a line when a session wastes time in a new
 
 **Flaky: rerun once before investigating**
 - `test_steps`: "townsfolk: one standing on a stoop" (ped 0's state at that moment). Failed 1 of 2; 2 of 3 on work/build/wheels.html (2026-12-01, the ped had gone to talk or walk), passing on v91 the same evening.
+  Twice more on 2026-12-05 on v93-all, each passed on rerun: `FAIL townsfolk: one standing on a stoop is drawn on its top; walkers sent across the test platform go round it {"ok":false,"stand":{"i":0,"drawnLift":0,"top":0.4364128177967428,"mode":"talk"},"walkers":{"samples":1440,"inside":0}}`; the stand is ped 0 and its `mode` is talk or walk when it fails.
+- `test_doors`: `windowSteady_accord7`, twice on 2026-12-05 on v93-all (the merge runs), each passed on rerun: `windowSteady_accord7 {"ok":false,"flips":0,"jumps":2,"on":false,"frames":60,"lum":[0,75],"state":"false,false,1,MeshLambertMaterial1"}` and `{"ok":false,"flips":0,"jumps":1,"on":false,"frames":60,"lum":[45,72],...}` (passing: jumps 0, lum [75,75]); the first frames of the window read dark.
+- `test_carentry`: `noJumpInOut` (one row of the car/side table reads the player moved by hundreds of metres or one limb past the allowance). 2026-12-05 on v93-all, 1 of 9 alone and 1 of 9 with a picture browser beside it, each passed on rerun: `noJumpInOut {"ok":false,"bad":["m audi80-1 hips","m audi80-1 head","m audi80-1 hand","m audi80-1 foot","m audi80-1 onEdge", ...` (row `m audi80 pass`: hips "197.4 in in:0.00") and `{"ok":false,"bad":["m zafira_a1 hips","m zafira_a1 head","m zafira_a1 hand"],...`.
 - `test_carentry`: `headUnderRoof` (a sample sits on the zone edge, about 1.05 m to the side). Failed 1 of 2.
 - `test_carentry`: `doorNeverThroughBody` (w124, 279 vertices on the passenger side getting in; sprinter, 55 vertices on the passenger side; data unchanged). Failed 1 of 6 on the w124; on the sprinter 2 of 4 (2026-12-01, two runs, each passed on rerun).
 - `test_trees5`: "same tree near and far ... 1440p" (IoU 0.829). Failed 1 of 2.
@@ -82,15 +85,20 @@ Read this before starting a task. Add a line when a session wastes time in a new
 - Seen once on 2026-12-01 on v91: `test_grass2` `noTuftsInProps_gvhouse` ("tuft px inside 4", passed on rerun); `test_react` `reactionCutsOwnTalkLine` (said held another line, groupSayAfter 2.3, passed on rerun).
 - Seen on 2026-12-02 on the swim/climb builds: `test_mhchars` `legColourMatches` once (body 8 over its allowance by 62, passed on rerun); `test_fight3` `lockOnAndFightCamera` once (passed on rerun); `test_kick` `proceduralFallbackWithoutClip` (TypeError reading 'uuid' after the check sets `CHAR.clips.kick` undefined) on HEAD 12f4f02's own build and once on the swim/climb build, passed on the next run; `test_chars` `nearUseGlbFarDoNot` once (a far person at 78.8 m instead of 120, passed on rerun).
 - `test_talk` "4 nearby groups all get a bubble" (`live` false for one group): the check takes the first two free townsfolk, and a kid among them has no guard, so people2's guard rule hides it on the next step and its group ends; not the pond rule (no shore within reach of the four spots). 2026-12-02, suite: 2 of 4 on v91, 4 of 4 on work/build/wheels.html (12f4f02, before the pond rule), 2 of 3 on HEAD 03a4d3d; in-page repeats of the check: 5 of 10 on v91 and 4 of 10 on work/build/pedwater_fix.html, every failure a talk member hidden by that rule. "talk 60-80 m"/"95-130 m, run N" ending at once with one member (`s` 0, `mem` 1) is likely the same; the soak and "no group ends on a timeout" failed once on wheels.html (a group cut at line 6 of 9).
+- `test_slim`: the three "frame as before" checks (square, park, night) failed together once on 2026-12-12 on v93-all and passed 18/18 on rerun.
+- `test_ambient` `blobsPhoneEverywhere`: failed 2 of 12 on v93-all (2026-12-12; `near` 0, `n` 9, the player back at the spawn point [-121.5,-87.2] instead of the parked block), 0 of 6 on v92; not looked into. `birdsSummer` once on v92 (17 calls covered 5 of 6 clips).
 - QA bot model "floats": vertical edges whose foot is on the ground are reported from the upper vertex (tower, lmstation,
   lmvil3a, lmmaxx), and the bus, goals and bushes are not buildings.
 
 **Failing every run: not flaky, do not rerun** (each is an open line in `CLAIMS.md`)
 - `test_mhchars`: `topColourMatches`: the far figure has no midriff for crop tops (bodies 4, 6), and body 7's print depends on the run's tint.
 - `test_chars` `clipSwitches` (no `getup` clip name after `death`: fight3 plays the get-up as a layer) and `test_marozas` `stripesEveryPose` (every stripe count 0), both on HEAD 12f4f02's own build as well; `test_fight` `heatWithWitness` and `playerKnockedOut` on v91 and on 12f4f02 + the swim/climb fix (seen 2026-12-02, not looked into).
+- `test_ambient` `streamByWater`: fails on v92 and v93-all alike.
 
 **Limits moved** (the game measured right, the check sat on the old number)
 - `test_fun` `jumpAirTimeBySpeed` slow-run air `< .5` -> `< .55` s (2026-12-02): since 03a4d3d the wheels read the road as drawn, and at ramp s2 (Rytų g.) the drawn road under the kicker's crest is a 6 m ribbon chord sagging 4-5 cm under the old GY+10.6 cm (a round-join disc's rim stands 4.5 cm proud of it at u -1.25 m); the ramp is drawn on that road on both builds, so its crest is 4 cm lower, the rear wheels leave it 2 frames sooner and the hop goes 0.47 -> 0.50 s (landing frame unchanged). Slow runs v91/v92, s0-s7: .32/.33 .38/.40 .47/.50 .40/.40 .38/.38 .37/.37 .40/.37 .37/.35; fast 0.92-1.40 / 1.03-1.38 (limit >= .8). Margin left: 3 frames. Evidence `work/v92/funjump-2026-12-02/`.
+- `test_perf3` phone clock check ("game time advances at real time") now measures game time by the page's own clock (`todSec` since daypace, else 40 s an hour); daypace runs 245 s by day, so the old fixed 40 s read 0.16 (d8c3b5c).
+- `test_ambient` `blobFollowsMovingCar` now places the player and camera 150 m from a traffic car: perfTick draws only cars within 400 m of the camera, which earlier checks leave up to 950 m away (1e3b5a9).
 
 **What the runner supplies**
 - `test_nature`: base `work/build/v88.html`. `test_water4`: base `work/build/v86.html`.
@@ -103,13 +111,26 @@ Read this before starting a task. Add a line when a session wastes time in a new
 A broken check filed as flaky hides real regressions: `test_cars4` `wheelsTurnAndSteer` was listed here as flaky while the test
 was reading a traffic car that perf.js had hidden.
 
-## 8. Run one browser at a time
-- Another job's `pkill` or memory pressure kills headless Chrome mid-run (`Target page closed`, exit 144). Run tests in the foreground, one at a time.
+## 8. Two browser slots: suites and timings in one, pictures in the other
+- Another job's `pkill` or memory pressure kills headless Chrome mid-run (`Target page closed`, exit 144). Run tests in the foreground, one at a time per slot.
 - `sleep` is blocked: wait on a condition instead.
 - A wait loop on `pgrep -f <pattern>` matches its own command line and never ends. Run long jobs in the foreground with a timeout.
 - An idle Mac sleeps in 15-minute naps and the suite in progress stalls with it (`pmset -g log`): pedbush took 1010 s and gvpoker
   failed two timed checks. `work/runtests.sh` holds `caffeinate` for its run; do the same for any other long job.
 - Do not edit a shell script while it runs: sh reads it as it goes.
+- On battery with the lid closed the Mac sleeps whatever `caffeinate` holds; a full run needs AC power: check `pmset -g batt | head -1` first. Run 4 (2026-12-11) lost 41 suites to page-load timeouts this way.
+- The page loads three.js from `cdn.jsdelivr.net`; on 2026-12-12 13:08-13:43 its DNS returned NXDOMAIN and every page load timed out (`ERR_NAME_NOT_RESOLVED`, `page.waitForFunction: Timeout`). Before a run and when loads time out, check `curl -sI -m 10 -o /dev/null -w '%{http_code}' https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js` prints 200.
+- `runtests.sh` `base()` links `research` and `refs` from the checkout it runs in, and a worktree lacks the git-ignored `research/assets/**/*.glb`: in a worktree build `work/build/bases/<tree>/snap` by hand with those links pointing at the main repo (edges, grass2 and kit were SKIPped "no base" otherwise).
+- **Slot 1, `work/.browserlock`:** test suites and every timing or frame-cost measurement. Take it in its own simple command, only if the file is absent: `echo <name> > work/.browserlock`. Delete it when done. If it exists, do not wait, poll or sleep: prepare your scripts and hand back with the first line "ready for the browser".
+- **`quiet`:** a holder that needs the machine to itself (perf suites, frame-cost or any other timing measurement) writes `<name> quiet` into the lock. A `quiet` run must not start while `work/.shotlock` exists.
+- **Slot 2, `work/.shotlock`:** one picture-only browser at a time: screenshots, pose and position measurements, film frames, nothing that judges timing. Take and release it the same way. It may run while `.browserlock` is held, unless the lock says `quiet`, and must not start if it does. If it cannot start, hand back with the first line "ready for a picture slot".
+- **What stays valid:** anything proven by pictures taken beside a suite. Any timing number taken while the other slot was in use is not valid.
+- **Measured 2026-12-05** (v93-all 2f81eb5; picture load = a second headless Chrome with real rendering at 1280x720 cycling the park, a street with traffic and a close car, flat out, 341 shots a minute alone; machine load average 1.4-3 at the start of each block):
+  - Eight suites (steps, doors, wheels, people, start, climb, carentry, swim) x3 each way. Alone: 24 of 24 runs passed every check. With the picture load: 22 of 24; the two failures were the stoop check of steps (listed in rule 7, 1 of 3 with load, 0 of 3 alone) and `noJumpInOut` of carentry (1 of 9 with load, and 1 of 9 alone, so it is flaky either way; now in rule 7). No check failed that does not fail alone.
+  - Wall time, mean of 3, alone to with load: steps 80 to 82 s, swim 43 to 45, doors 46 to 52, start 90 to 98, climb 56 to 69, wheels 114 to 138, carentry 61 to 89 (73-108), people 133 to 177. Timings move, results do not.
+  - perf3 passed 20 of 20 all six times; its numbers did not move: desktop cadence 60.0-60.1 fps both ways, phone median 33.3-33.4 ms, p95 35.4-47.6 alone and 36.4-49.6 with load, wall 63 to 66 s. They are capped at the display rate, so perf3 cannot show a cost change. A direct probe (step, render and GPU wait of one frame, 300 frames, three runs each way) gave a median of 24.3 ms alone and 24.0 ms with the load, runs spread over 22.6-25.0. Both stay in slot 1 anyway: the load ran on a mostly idle machine, and the suites it slowed by 3 to 46 percent are the ones that judge timing.
+  - The picture work itself slowed by 14 percent while a suite ran: 295 shots a minute on average (230-358) against 341 alone.
+  - Exclusive list from this test: none beyond perf3 and timing measurements.
 
 ## 9. Read less up front
 - **Read:** `ARCHITECTURE.md` and the part of the round brief for your step, then only the reports your task names.
