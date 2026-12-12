@@ -137,14 +137,15 @@ async function mhInit(){
       if(!m.player&&tint)o.userData.mhT=tint;
       o.material=mat;o.castShadow=true;o.frustumCulled=false;}
     MH.vars.push(v);
-    if(m.player){mhStripes(g.scene);MH.pl.push(v);}else v.F=F;});
+    if(m.player){mhStripes(g.scene,m.stripes);MH.pl.push(v);}else v.F=F;});
   MH.player=MH.pl[save.body]||MH.pl[0];PLAYER_LOOK.male=MH.player.meta.sex!=='f';
   MH.ready=true;
   peds.forEach((p,i)=>mhApply(p.look,i));
 }
 // Three white stripes down the sleeves and trouser legs of the player's tracksuit. Each vertex gets its distance round the
 // limb from the outer line (top of the arm in the A-pose, outside of the leg) and its limb weight; the shader draws the bands.
-function mhStripes(root){
+// A look's JSON can set their grey (white) and widen them (width: a factor on every band edge)
+function mhStripes(root,S={}){
   root.updateMatrixWorld(true);
   const bp={};root.traverse(n=>{if(n.isBone)bp[n.name.toLowerCase()]=n.getWorldPosition(new THREE.Vector3());});
   const box=new THREE.Box3().setFromObject(root),U=(box.max.y-box.min.y)/1.8;
@@ -165,12 +166,12 @@ function mhStripes(root){
       // and the inner sleeve: no stripe there
       const t=Math.atan2(rad.dot(side),rad.dot(ref));out[i*2]=t*rad.length()/U;if(Math.abs(t)>2.4)out[i*2+1]=0;}
     g.setAttribute('mhs',new THREE.BufferAttribute(out,2));
-    const m=o.material,lift=m.onBeforeCompile;
+    const m=o.material,lift=m.onBeforeCompile,wh=(S.white??.92).toFixed(2),e=a=>(a*(S.width??1)).toFixed(4);
     m.onBeforeCompile=sh=>{lift(sh);
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 mhs;varying vec2 vMhs;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMhs=mhs;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vMhs;')
-        .replace('#include <map_fragment>','#include <map_fragment>\n{float d=abs(vMhs.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92),step(.5,vMhs.y)*(1.-smoothstep(.0085,.0095,d)+smoothstep(.0225,.0235,d)*(1.-smoothstep(.0405,.0415,d))));}');};
-    m.customProgramCacheKey=()=>'mhstripes';});
+        .replace('#include <map_fragment>','#include <map_fragment>\n{float d=abs(vMhs.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+wh+'),step(.5,vMhs.y)*(1.-smoothstep('+e(.0085)+','+e(.0095)+',d)+smoothstep('+e(.0225)+','+e(.0235)+',d)*(1.-smoothstep('+e(.0405)+','+e(.0415)+',d))));}');};
+    m.customProgramCacheKey=()=>'mhstripes'+wh+e(1);});
 }
 const _mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion(),_mv=new THREE.Vector3(),_ms=new THREE.Vector3();
 // rest pose of the UAL rig a person uses, relative to its root object. Inverse bind matrices only give bones relative to each
