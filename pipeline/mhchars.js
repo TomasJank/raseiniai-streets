@@ -278,7 +278,8 @@ function mhAttach(st,i){
 }
 function mhDrop(i){const e=MH.on[i];e.o.removeFromParent();for(const m of e.mats)m.dispose();MH.on[i]=null;}
 const _mw={};
-const MH_POSE=window.MH_POSE={on:1,pelvisTilt:18,lumbar:18,thorax:0,head:2,feet:.26,knee:4,toe:8,armIn:.2,thumb:1,clear:.035,elbow:.45,hipRoll:6,hipYaw:6,narrow:4,armSwing:.5,runElbow:25,hand:.8,pron:20};
+const MH_POSE=window.MH_POSE={on:1,pelvisTilt:18,lumbar:18,thorax:0,head:2,feet:.26,knee:4,toe:8,armIn:.2,thumb:1,clear:.035,elbow:.45,hipRoll:6,hipYaw:6,narrow:4,armSwing:.5,runElbow:25,hand:.8,pron:20,
+  male:{on:1,pelvisTilt:12,lumbar:-6,thorax:-13,head:10}};
 // the climb, jump, fight and kick layers pose in a mixer pass of their own and zero their weights after it, leaving st.clip as it was:
 // the largest share any action other than charAnim's base clips had in a pass since mhPosture last read it
 function mhLayer(st){
@@ -304,17 +305,20 @@ function mhPosture(e){
     // a narrower track walking
     for(const s of['l','r']){const t=B['thigh_'+s];if(t)turn(t,f,-Math.sign(pos(t).sub(pos(B.pelvis)).dot(side))*P.narrow*moving);}}
   // her back: the pelvis tips forward and the spine over it is laid out afresh from the side, a small hollow at the waist, the upper back
-  // straight, the head up and looking where it did; standing her shoulders come over her hips, moving the clip's own lean (pelvis to neck) is kept
-  const ch=[B.pelvis,B.spine_01,B.spine_02,B.spine_03,B.neck_01,B.Head];
-  if(fem&&ch.every(b=>b)){const ang=(a,b)=>{const d=pos(b).sub(pos(a));return Math.atan2(d.dot(f),d.y);},len=i=>pos(ch[i+1]).distanceTo(pos(ch[i])),lean=ang(ch[0],ch[4])*moving,
+  // straight, the head up and looking where it did; standing her shoulders come over her hips, moving the clip's own lean (pelvis to neck) is kept.
+  // His the same with his own angles (MH_POSE.male): the clips bend his upper back 17-19 degrees standing and walking, 44 running. His upper
+  // arms keep the clip's direction in the world while the chest under them straightens (else they swing forward with it)
+  const ch=[B.pelvis,B.spine_01,B.spine_02,B.spine_03,B.neck_01,B.Head],Q=fem?P:P.male&&P.male.on?P.male:null;
+  if(Q&&ch.every(b=>b)){const ua0=fem?[]:['l','r'].map(s=>B['upperarm_'+s]).filter(b=>b).map(b=>[b,b.getWorldQuaternion(new THREE.Quaternion())]);const ang=(a,b)=>{const d=pos(b).sub(pos(a));return Math.atan2(d.dot(f),d.y);},len=i=>pos(ch[i+1]).distanceTo(pos(ch[i])),lean=ang(ch[0],ch[4])*moving,
       gaze=B.Head.getWorldQuaternion(new THREE.Quaternion());
-    turn(B.pelvis,side,P.pelvisTilt);for(const n of['thigh_l','thigh_r'])turn(B[n],side,-P.pelvisTilt);
-    const dl=[-P.lumbar*d2r,0,P.thorax*d2r],L=[len(1),len(2),len(3)],L0=len(0),
+    turn(B.pelvis,side,Q.pelvisTilt);for(const n of['thigh_l','thigh_r'])turn(B[n],side,-Q.pelvisTilt);
+    const dl=[-Q.lumbar*d2r,0,Q.thorax*d2r],L=[len(1),len(2),len(3)],L0=len(0),
       c=((L0+L[0]+L[1]+L[2])*lean-L0*ang(ch[0],ch[1])-L[0]*dl[0]-L[1]*dl[1]-L[2]*dl[2])/(L[0]+L[1]+L[2]);
     const lay=(i,th)=>{const s=pos(ch[i+1]).sub(pos(ch[i])).normalize().dot(side),k=Math.sqrt(1-s*s);
       mhAim(ch[i],ch[i+1],up.clone().multiplyScalar(k*Math.cos(th)).addScaledVector(f,k*Math.sin(th)).addScaledVector(side,s),w);};
-    for(let i=1;i<4;i++)lay(i,c+dl[i-1]);lay(4,P.head*d2r+lean/2);
-    mhTurn(B.Head,gaze.multiply(B.Head.getWorldQuaternion(new THREE.Quaternion()).invert()),w);}
+    for(let i=1;i<4;i++)lay(i,c+dl[i-1]);lay(4,Q.head*d2r+lean/2);
+    mhTurn(B.Head,gaze.multiply(B.Head.getWorldQuaternion(new THREE.Quaternion()).invert()),w);
+    for(const[b,q]of ua0)mhTurn(b,q.multiply(b.getWorldQuaternion(new THREE.Quaternion()).invert()),w);}
   // the idle clip stands her braced wide with one foot well ahead: standing, her feet go side by side under her hips, toes a little out,
   // the hips rise until the knees are near straight, and each leg is solved to its foot
   if(fem&&moving<1){const s0=w*(1-moving),legs=[];
