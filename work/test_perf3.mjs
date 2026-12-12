@@ -86,14 +86,15 @@ const open=async({gfx,w=1280,ht=720,ctx:co={},init}={})=>{const ctx=await b.newC
 // phone: 30 fps presentation, the game clock keeps real time, no level changes
 {const {p,ctx,e}=await open({w:844,ht:390,ctx:{deviceScaleFactor:3,isMobile:true,hasTouch:true}});
   await p.waitForTimeout(8000);
-  const r=await e(`new Promise(res=>{const I=[],L=new Set(),t0=performance.now(),td0=tod;let last=0;
-    const g0=gfxRender;gfxRender=function(){const n=performance.now();if(last)I.push(n-last);last=n;L.add(PERF.level+'/'+P3.sc);return g0.apply(this,arguments);};
-    setTimeout(()=>{gfxRender=g0;I.sort((a,b)=>a-b);const s=(performance.now()-t0)/1000;
-      res({phone:PHONE,med:+I[I.length>>1].toFixed(1),p95:+I[Math.floor(I.length*.95)].toFixed(1),fps:+(I.length/s).toFixed(1),levels:[...L],todRate:+((tod-td0+24)%24*40/s).toFixed(2),
+  // game time in real seconds, frame by frame by the page's own clock: 40 s a game hour, or todSec(tod) by light phase (daypace)
+  const r=await e(`new Promise(res=>{const I=[],L=new Set(),t0=performance.now(),td0=tod,sec=t=>typeof todSec==='function'?todSec(t):40;let last=0,lt=tod,g=0;
+    const g0=gfxRender;gfxRender=function(){const n=performance.now();if(last)I.push(n-last);last=n;L.add(PERF.level+'/'+P3.sc);g+=(tod-lt+24)%24*sec(lt);lt=tod;return g0.apply(this,arguments);};
+    setTimeout(()=>{gfxRender=g0;I.sort((a,b)=>a-b);const s=(performance.now()-t0)/1000;g+=(tod-lt+24)%24*sec(lt);
+      res({phone:PHONE,med:+I[I.length>>1].toFixed(1),p95:+I[Math.floor(I.length*.95)].toFixed(1),fps:+(I.length/s).toFixed(1),levels:[...L],todRate:+(g/s).toFixed(2),td0:+td0.toFixed(3),hourSec:+sec(td0).toFixed(1),
         buf:renderer.domElement.width*renderer.domElement.height});},12000);})`);
   say(r.phone&&r.fps>27&&r.fps<31&&r.med>30&&r.med<37,'phone: presents at 30 fps',r);
   say(r.levels.length===1,'phone: no level changes while it holds 30',r.levels);
-  say(r.todRate>.9&&r.todRate<1.1,'phone: game time advances at real time (the full elapsed time per frame)',r.todRate);
+  say(r.todRate>.9&&r.todRate<1.1,'phone: game time advances at real time (the full elapsed time per frame)',{todRate:r.todRate,td0:r.td0,hourSec:r.hourSec});
   say(r.buf<=1280*720,'phone: drawing buffer at most 1280x720',r.buf);
   await ctx.close();}
 
