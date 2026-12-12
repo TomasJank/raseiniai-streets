@@ -161,7 +161,7 @@ await check('seatedAtTheWheel',()=>{const T=__t,P=T.player,rows={},bad=[];
   T.home();return{ok:!bad.length,bad,rows};});
 
 // the head top 1 cm under the roof whenever the head is over it (to 5 cm outside its edge; there beside the door's header only), the
-// whole way in and out, every model, from both sides, with both bodies
+// whole way in and out, every model, from both sides, with every body the player can have (rows m, f, then m2, f3 for the later looks)
 await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
   const roofer=F=>{const g=F.hi?F.hi.paint:F.paint,V=g.attributes.position.array,I=g.index.array,tr=[];
     for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,m=Math.max(V[a+1],V[b+1],V[c+1]);if(m>1)tr.push([V[a],V[a+2],V[a+1],V[b],V[b+2],V[b+1],V[c],V[c+2],V[c+1]]);}
@@ -169,7 +169,7 @@ await check('headUnderRoof',()=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.
       const l1=((q[4]-q[7])*(x-q[6])+(q[6]-q[3])*(z-q[7]))/d,l2=((q[7]-q[1])*(x-q[6])+(q[0]-q[6])*(z-q[7]))/d,l3=1-l1-l2;
       if(l1>=0&&l2>=0&&l3>=0)y=Math.max(y,l1*q[2]+l2*q[5]+l3*q[8]);}return y;};};
   const head=new T.THREE.Vector3();
-  try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
+  try{for(let i=0;i<(T.MH.pl||[]).length;i++){T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex+(i>1?i:'');T.home();T.steps(10);
   for(const F of[...Object.values(T.CARS4.models),T.CARS4.police]){const roof=roofer(F);let worst=-9,at='';
     for(const side of[1,-1]){
       T.home();T.enterExit();const m0=window.MYCAR;const c=T.newCar(m0.x,m0.z,m0.h,0x8d9196,F);c.speed=0;T.syncCar(c);m0.x-=Math.sin(m0.h)*30;m0.z-=Math.cos(m0.h)*30;T.syncCar(m0);
@@ -234,7 +234,7 @@ await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
     if(Object.values(r).some(q=>q[0]>20||q[1]>0))bad.push(k);}
   T.home();return{ok:!bad.length,bad,rows};});
 
-// in and out stepped frame by frame on a spread of models with both bodies (the driver's door, the passenger's on the Audi): no
+// in and out stepped frame by frame on a spread of models with every body (the driver's door, the passenger's on the Audi): no
 // one-frame move in the car's frame of the hips, head, a hand or a foot over its limit (the step's spin and the leg swing are the
 // fastest real moves); while his hand moves the door, its fingers within 5 cm of the door's rear edge at window height (the shell's
 // side 6 cm ahead of the edge, 30 cm over the belt or 10 cm under the frame's top, turned with the door about its hinge); and E at
@@ -242,7 +242,7 @@ await check('doorNeverThroughBody',()=>{const T=__t,P=T.player,rows={},bad=[];
 const CE_JUMP={hips:.16,head:.15,hand:.27,foot:.37,onEdge:.05};
 await check('noJumpInOut',lim=>{const T=__t,P=T.player,rows={},bad=[],mh0=T.MH.player,look=T.PLAYER_LOOK.male;
   const pts=()=>{const st=T.CHAR.list[T.PLAYER_I],e=T.MH.on&&T.MH.on[T.PLAYER_I],B=e&&e.st===st?e.bone:st.bone;return B;};
-  try{for(const i of[0,1]){if(!T.MH.pl||!T.MH.pl[i])continue;T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex;T.home();T.steps(10);
+  try{for(let i=0;i<(T.MH.pl||[]).length;i++){T.MH.player=T.MH.pl[i];T.PLAYER_LOOK.male=T.MH.player.meta.sex!=='f';const sex=T.MH.player.meta.sex+(i>1?i:'');T.home();T.steps(10);
     for(const[k,side]of[['audi80',1],['audi80',-1],['w210',1],['sprinter',1],['punto1',1],['zafira_a',1],['sedan79',1],['v70',1]]){
       const n=T.seatIn(T.CARS4.models[k]);T.enterExit();const[x,z]=T.ceAt(n,side*1.6,-.9);P.x=x;P.z=z;P.h=Math.atan2(n.x-x,n.z-z);T.steps(3);
       const m={hips:0,head:0,hand:0,foot:0},at={},D=n.g.userData.body.children[0].userData.doors;let last=null,hold=0,onE=0;

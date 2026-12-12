@@ -12,7 +12,7 @@ fs.mkdirSync(shots, {recursive: true});
 const h = fs.readFileSync(file, 'utf8'), o = 'function drawMini(){';
 if (h.split(o).length !== 2) throw new Error('hook');
 const api = `window.__t={get world(){return world},get player(){return player},get peds(){return peds},get CHAR(){return CHAR},get MH(){return typeof MH==='undefined'?null:MH},get phoneMesh(){return typeof MH_PHONE==='undefined'?null:MH_PHONE},get pedPhone(){return pedPhone},
-set tod(v){tod=v},get CE(){return typeof CE==='undefined'?null:CE},walk,ceAt,key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},set cold(v){pedCold=v},set spawn(v){densT=v?0:1e9;if(!v)pedDens=0;},get GY(){return GY},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,pedMesh,PARTS,PED_N,PLAYER_I,FARE_I,PLAYER_LOOK,THREE,
+set tod(v){tod=v},get CE(){return typeof CE==='undefined'?null:CE},walk,ceAt,key(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));},set cold(v){pedCold=v},set spawn(v){densT=v?0:1e9;if(!v)pedDens=0;},get GY(){return GY},press,enterExit,updatePeople,resetToRoad,renderer,scene,camera,pedMesh,PARTS,PED_N,PLAYER_I,FARE_I,PLAYER_LOOK,THREE,get SAVE_KEY(){return SAVE_KEY},get save(){return save},
 look(i,age){return randomLook(i,age)},
 steps(n,dt=.033){for(let i=0;i<n;i++)updatePeople(dt);},
 hideAll(keep){for(const q of peds)if(!keep.includes(q)){q.mode='hide';q.lead=null;}},
@@ -30,14 +30,21 @@ grab(){renderer.render(scene,camera);const c=document.createElement('canvas'),e=
 snap(q,d){const T=this;T.hideAll([q]);T.see(q,d);T.steps(3);T.see(q,d);const A=T.grab(),i=peds.indexOf(q),e=T.MH&&T.MH.on[i],near=!!e,body=e?e.v.k:null,gear=[];let bad=0;
   PARTS.forEach((part,j)=>{if(part.opt&&T.scaleOf(j,i)>1e-6)gear.push(part.opt);});if(e)e.o.traverse(o=>{if(o.isBone&&o.matrixWorld.elements.some(v=>!isFinite(v)))bad++;});
   const x=q.x,z=q.z;q.x+=Math.cos(q.h)*80;q.z-=Math.sin(q.h)*80;T.steps(2);const B=T.grab();q.x=x;q.z=z;T.steps(1);
-  const w=A.width,hh=A.height,a=A.getContext('2d').getImageData(0,0,w,hh).data,b=B.getContext('2d').getImageData(0,0,w,hh).data,M=new Uint8Array(w*hh);
+  return{pic:A,near,body,gear,bad,...T.bands(A,B,d)};},
+// the person's pixels (A against the empty street B): height and the mean colour of belly, chest and thighs
+bands(A,B,d){const w=A.width,hh=A.height,a=A.getContext('2d').getImageData(0,0,w,hh).data,b=B.getContext('2d').getImageData(0,0,w,hh).data,M=new Uint8Array(w*hh);
   let y0=hh,y1=0,n=0;
   for(let p=0;p<w*hh;p++){const k=p*4;if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>36){M[p]=1;n++;const y=p/w|0;if(y<y0)y0=y;if(y>y1)y1=y;}}
   const H=y1-y0,med=v=>{v.sort((p,q)=>p-q);return v[v.length>>1]||0;},avg=v=>Math.round(v.reduce((s,x)=>s+x,0)/(v.length||1));
   const band=(f0,f1,half)=>{const xs=[];for(let y=y0+f0*H|0;y<y0+f1*H;y++)for(let x=0;x<w;x++)if(M[y*w+x])xs.push(x);const cx=med(xs),R=[],G=[],Bl=[];
     for(let y=y0+f0*H|0;y<y0+f1*H;y++)for(let x=0;x<w;x++)if(M[y*w+x]&&Math.abs(x-cx)<=half*H){const k=(y*w+x)*4;R.push(a[k]);G.push(a[k+1]);Bl.push(a[k+2]);}
     return[avg(R),avg(G),avg(Bl)];};
-  return{pic:A,near,body,gear,bad,n,h:+(H/(hh/(2*d*Math.tan(camera.fov*Math.PI/360)))).toFixed(3),top:band(.32,.44,.07),legs:band(.56,.68,1)};},
+  return{n,h:+(H/(hh/(2*d*Math.tan(camera.fov*Math.PI/360)))).toFixed(3),top:band(.32,.44,.07),chest:band(.2,.28,.07),legs:band(.56,.68,1)};},
+// the player alone at d metres, drawn as the near body or (far) as the instanced figure in its place
+psnap(d,far){const T=this,P=player,q={x:P.x,z:P.z,h:P.h},e=()=>MH.on[PLAYER_I],show=v=>{if(e())e().o.visible=v;};T.hideAll([]);T.see(q,d);T.steps(3);T.see(q,d);
+  const up=()=>{for(const m of pedMesh)m.instanceMatrix.needsUpdate=true;};
+  if(far){show(false);CHAR.use[PLAYER_I]=0;poseAt(PLAYER_I,PLAYER_LOOK,P.x,P.z,P.h,0,0,P.walk,0);up();}
+  const A=T.grab();show(false);hidePed(PLAYER_I);up();const B=T.grab();show(true);T.steps(3);return{pic:A,...T.bands(A,B,d)};},
 // give ped i the body k (as a respawn would, by rolling looks until the round robin deals it)
 wear(i,k){const m=MH.meta[k];for(let n=0;n<400;n++){const l=randomLook(i,m.age==='kid'?'kid':undefined);if(l.mh===k){peds[i].look=l;return true;}}return false;},
 // 0 when hidden: scaled to nothing, or parked 10 km under the street as chars.js does
@@ -174,6 +181,26 @@ if (NEW) {
     if (e) e.o.traverse(o => { if (o.isMesh) { if (o.userData.mhT || /mhtint/.test(String(o.material.customProgramCacheKey()))) tinted++; if (o.material.userData.stripes) stripes++; } });
     return {ok: !!e && e.v === T.MH.player && e.k === 1 && !e.mats.length && !tinted && stripes === 2 && T.PLAYER_LOOK.mh === undefined && T.PLAYER_LOOK.s === 1 && c.getHex() === 0x16171b,
       attached: !!e, scale: e && e.k, tinted, stripes, look: {mh: T.PLAYER_LOOK.mh, s: T.PLAYER_LOOK.s}, farColour: c.getHexString()}; });
+  // the four looks in L's order (the first the default; a save from before them holds 0 or 1)
+  await check('playerLooks', () => { const d = __t.MH.pl.map(v => v.meta.desc); return {ok: d.join() === 'male tracksuit,pink crop top,male tank top,gym set', looks: d}; });
+  // stripes per look: the tracksuit's as before (grey .92, the same band edges), the tank top's trousers white and 1.25 times as wide
+  await check('stripesPerLook', () => { const T = __t, band = (c, e) => `vec3(${c}),step(.5,vMhs.y)*(1.-smoothstep(${e[0]},${e[1]},d)+smoothstep(${e[2]},${e[3]},d)*(1.-smoothstep(${e[4]},${e[5]},d)))`, rows = {};
+    const want = {'male tracksuit': [2, band('0.92', ['0.0085', '0.0095', '0.0225', '0.0235', '0.0405', '0.0415'])], 'pink crop top': [0], 'male tank top': [1, band('1.00', ['0.0106', '0.0119', '0.0281', '0.0294', '0.0506', '0.0519'])], 'gym set': [0]};
+    let ok = true;
+    for (const v of T.MH.pl) { const mats = []; v.scene.traverse(o => { if (o.isMesh && o.material.userData.stripes) mats.push(o.material); });
+      const src = mats.map(m => { const sh = {vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>', uniforms: {}}; m.onBeforeCompile(sh); return sh.fragmentShader; });
+      const w = want[v.meta.desc]; rows[v.meta.desc] = {striped: mats.length, keys: [...new Set(mats.map(m => m.customProgramCacheKey()))]};
+      ok = ok && !!w && mats.length === w[0] && src.every(f => f.includes(w[1])); }
+    return {ok, rows}; });
+  // the player's far figure in each look against its near body at the townsfolk's switch distance (the allowance of topColourMatches),
+  // the top taken at the chest (two looks leave the belly bare); after a round of L the tracksuit's far colours are the ones it had
+  await check('playerFarMatchesNear', () => { const T = __t, M = T.MH, v0 = M.player, n = M.pl.length, rows = [], cols = () => T.pedMesh.map(m => { const c = new T.THREE.Color(); m.getColorAt(T.PLAYER_I, c); return c.getHexString(); }).join();
+    const off = x => Math.round(Math.max(...x[0].map((c, j) => Math.abs(c - x[1][j]) - .2 * Math.max(c, x[1][j])))), c0 = cols();
+    for (let k = 0; k < n; k++) { const near = T.psnap(60, false), far = T.psnap(60, true);
+      rows.push({desc: M.player.meta.desc, top: off([far.chest, near.chest]), legs: off([far.legs, near.legs]), h: +(far.h / near.h).toFixed(3), farTop: far.chest, nearTop: near.chest, farLegs: far.legs, nearLegs: near.legs});
+      T.key('keydown', 'KeyL'); T.key('keyup', 'KeyL'); T.steps(3); }
+    const back = M.player === v0 && cols() === c0;
+    return {ok: back && rows.every(r => r.top <= 16 && r.legs <= 16), tracksuitColoursKept: back, rows}; });
   await check('fareUntouched', () => { const T = __t; T.cold = 1; let gear = 0; for (let n = 0; n < 40; n++) { const l = T.look(T.FARE_I); if (l.mh !== undefined) return {ok: false}; if (l.hat || l.coat || l.scarf || l.bag) gear++; } T.cold = 0;
     return {ok: gear > 0 && !T.MH.on[T.FARE_I], looksWithOldGear: gear}; });
 }
@@ -189,7 +216,7 @@ await pic('street', () => { const T = __t, P = T.peds.slice(0, 24); T.hideAll(P)
 await check('frameTime', () => { const T = __t; const s = performance.now(); T.steps(20); const all = (performance.now() - s) / 20; let m = 0; for (let k = 0; k < 20; k++) { T.updatePeople(.033); m += T.MH.ms; }
   return {ok: all < 25, updatePeopleMs: +all.toFixed(2), mhMs: +(m / 20).toFixed(2), mh: T.MH.n}; });
 // L: the player's next body and round to the first; in each one the player walks 1 s and gets into the car by E (seated in that body);
-// one more L, and after a reload the game starts in that body
+// three more L, and after a reload the game starts in that body (the last look)
 await check('lSwitchesBody', () => { const T = __t, P = T.player, M = T.MH, n = (M.pl || []).length, v0 = M.player, rows = [], c = P.car || T.world.cars.reduce((a, b) => Math.hypot(b.x - P.x, b.z - P.z) < Math.hypot(a.x - P.x, a.z - P.z) ? b : a);
   const body = () => { const e = M.on[T.PLAYER_I]; return e && e.st === T.CHAR.list[T.PLAYER_I] ? e.v : null; };
   const step = k => { for (let i = 0; i < k; i++) { if (P.mode !== 'car') T.walk(.016); T.updatePeople(.016); } };
@@ -202,12 +229,17 @@ await check('lSwitchesBody', () => { const T = __t, P = T.player, M = T.MH, n = 
     T.key('keydown', 'KeyE'); T.key('keyup', 'KeyE'); let t = 0; while (t < 500 && !(P.mode === 'car' && !(T.CE && T.CE.ph))) { step(1); t++; } step(5);
     rows.push({desc: M.player && M.player.meta.desc, same: !!want && M.player === want && onFoot === want && walking === want && body() === want, walked: +walked.toFixed(2), inCar: P.mode === 'car' && P.car === c, s: +(t * .016).toFixed(2)}); }
   const ok = n >= 2 && rows.every(r => r.same && r.walked > .8 && r.inCar) && new Set(rows.map(r => r.desc)).size === n && M.player === v0;
-  if (ok) { T.key('keydown', 'KeyL'); T.key('keyup', 'KeyL'); }
+  if (ok) for (let k = 0; k < 3; k++) { T.key('keydown', 'KeyL'); T.key('keyup', 'KeyL'); }
   return {ok, bodies: n, rows, kept: ok && M.player.meta.desc}; });
 const kept = await p.evaluate(() => __t.MH.player && __t.MH.player.meta.desc);
 await p.reload({timeout: 300000});
 await p.waitForFunction(() => window.__t && __t.world && __t.world.cars.length && __t.MH && __t.MH.ready, null, {timeout: 240000, polling: 500}).catch(() => {});
 await check('lBodySurvivesReload', k => ({ok: !!__t.MH.player && __t.MH.player.meta.desc === k && __t.MH.player !== __t.MH.pl[0], kept: k, after: __t.MH.player && __t.MH.player.meta.desc}), kept);
+// a save from before the later looks holds body 0 or 1: 1 still loads the pink crop top (set in the page's save too, which it stores on leaving)
+await p.evaluate(() => { const T = __t; T.save.body = 1; localStorage.setItem(T.SAVE_KEY, JSON.stringify(T.save)); });
+await p.reload({timeout: 300000});
+await p.waitForFunction(() => window.__t && __t.world && __t.world.cars.length && __t.MH && __t.MH.ready, null, {timeout: 240000, polling: 500}).catch(() => {});
+await check('oldSaveKeepsLook', () => ({ok: !!__t.MH.player && __t.MH.player.meta.desc === 'pink crop top', after: __t.MH.player && __t.MH.player.meta.desc}));
 console.log('errors', JSON.stringify(errs.slice(0, 8))); if (errs.length) fails.push('consoleErrors');
 console.log(fails.length ? 'FAIL ' + fails.join(' ') : 'PASS');
 await b.close();
