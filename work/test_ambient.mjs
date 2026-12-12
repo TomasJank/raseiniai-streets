@@ -65,11 +65,16 @@ await check(p,'blobsDesktopBeyondBox',()=>{const T=__t,B=T.BS,P=T.player,cs=T.PA
   return{ok:!T.PHONE&&B.n>20&&near===0&&off===0&&tooHigh===0,n:B.n,pn:B.pn,near,off,tooHigh};});
 await check(p,'blobOpacityByTime',()=>{const T=__t,B=T.BS;const at=(tod,night,kind,amt)=>{T.tod=tod;T.ENV.night.value=night;T.weather.kind=kind;T.weather.amt=amt;T.ambShadow(0);return B.mat.opacity;};
   const noon=at(12,0,'clear',0),eve=at(12,.5,'clear',0),night=at(1,1,'clear',0),rainy=at(12,0,'rain',1);return{ok:noon>eve&&eve>night&&night>0&&night<.2&&rainy<noon*.6,noon,eve,night,rainy};});
-await check(p,'blobFollowsMovingCar',()=>{const T=__t,B=T.BS,P=T.player,W=T.world;const c=W.cars.find(c=>c!==P.car&&c.g.visible);const sx=c.x,sz=c.z;
-  const ox=P.x,oz=P.z;P.x=c.x+150;P.z=c.z;B.t=0;T.ambShadow(.016);const m=new T.THREE.Matrix4(),v=new T.THREE.Vector3();let best=1e9;
+// a traffic car with the player and camera 150 m from it: perfTick draws only cars within 400 m of the camera, and the
+// camera was left wherever earlier checks put it (950 m away on some runs), so no car may be drawn there
+await p.evaluate(()=>{const T=__t,P=T.player,c=T.world.cars.find(c=>c.ai&&c!==P.car&&!c.sunk&&!c.sw);window.__bc={c,o:[P.x,P.z]};
+  P.x=c.x+150;P.z=c.z;T.camera.position.set(P.x,T.GY(P.x,P.z)+5,P.z);});
+await p.waitForTimeout(600);
+await check(p,'blobFollowsMovingCar',()=>{const T=__t,B=T.BS,P=T.player,{c,o:[ox,oz]}=window.__bc,drawn=c.g.visible;const sx=c.x;
+  B.t=0;T.ambShadow(.016);const m=new T.THREE.Matrix4(),v=new T.THREE.Vector3();let best=1e9;
   for(let i=B.pn;i<B.n;i++){B.mesh.getMatrixAt(i,m);v.setFromMatrixPosition(m);best=Math.min(best,Math.hypot(v.x-c.x,v.z-c.z));}
   c.x+=7;c.h=1;T.ambShadow(.016);let best2=1e9;for(let i=B.pn;i<B.n;i++){B.mesh.getMatrixAt(i,m);v.setFromMatrixPosition(m);best2=Math.min(best2,Math.hypot(v.x-c.x,v.z-c.z));}
-  c.x=sx;P.x=ox;P.z=oz;return{ok:best<3&&best2<3,best,best2};});
+  c.x=sx;P.x=ox;P.z=oz;return{ok:drawn&&best<3&&best2<3,drawn,best,best2};});
 
 // cost
 const ms=await p.evaluate(()=>{const T=__t,B=T.BS;T.ENV.night.value=0;T.weather.kind='clear';T.weather.amt=0;const t0=performance.now();for(let i=0;i<300;i++)T.ambUpdate(.016);const a=(performance.now()-t0)/300;
