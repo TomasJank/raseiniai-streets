@@ -70,6 +70,8 @@ function dialogTalk(mem,cx,cz){
   const find=(k,aOf)=>{const ok=b=>{if(b.k!==k||kid&&k!=='bye'&&!b.w.includes('kid')||!unsaid(b))return false;const a=aOf(b),A=mem[a],B=mem[1-a];
       return b.w.every(c=>dlgHas(c,F,A,B))&&tuOk(b,A,B)&&!(k==='topic'&&job&&b.then&&b.then[0]!==job[0]);};
     let L=DLG.blocks.filter(b=>ok(b)&&!DLG.recent.includes(b));if(!L.length)L=DLG.blocks.filter(ok);
+    // speakers keep alternating: a closer whose errand would make the last speaker go on is left out when another fits
+    if(k==='bye'||k==='go'){const M=L.filter(b=>aOf(b)===next());if(M.length)L=M;}
     const N=L.filter(b=>b.news);if(N.length&&Math.random()<.8)L=N;return L.length?dlgPick(L):null;};
   const add=(b,a,filler)=>{
     b.l.forEach((l,i)=>{const s=i&1?1-a:a,t=typeof l==='string'?l:l[(dlgMale(mem[s])?'m':'f')+(dlgMale(mem[1-s])?'m':'f')];out.push([s,t]);last=s;

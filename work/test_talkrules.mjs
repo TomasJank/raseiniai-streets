@@ -96,6 +96,8 @@ export function judge(tk, mem, meta, P) {
   const from = said.map((t, i) => tk.out[i][0] > 1 ? 'f' + i : parts.filter(p => p.at <= i).length);
   const dup = said.find((t, i) => said.some((u, j) => u === t && from[j] !== from[i]));
   if (dup) bad.push(['repeat', dup]);
+  const main = tk.out.filter(o => o[0] < 2);
+  if (!tk.F.has('kid') && main.some((o, i) => i && o[0] === main[i - 1][0])) bad.push(['alternate', main.map(o => o[0]).join('')]);
   const want = tk.F.has('meet') ? ['greet', 'topic', 'bye'] : ['topic', 'go'];
   if (want.join() !== parts.map(p => p.b.k).join()) bad.push(['incomplete', parts.map(p => p.b.k).join('+') || 'nothing']);
   const abouts = parts.map(p => p.m.about).filter(Boolean);
@@ -143,6 +145,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   check('blocksInTheirWindows', Object.keys(count).filter(k => k.startsWith('window:')).concat(['kind']));
   check('noTuFromYoungToOld', ['tu']);
   check('greetingTopicCloser', ['incomplete']);
+  check('speakersAlternate', ['alternate']);
   if (fails) { console.log(fails, 'failed'); process.exit(1); }
   console.log('all passed');
 }
