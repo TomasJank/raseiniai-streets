@@ -22,16 +22,16 @@ CSS = """<style>
     background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;text-shadow:none}
 }
 </style>
-<div id="boot"><b>Raseiniai</b><u><i></i></u><p>Downloading the town…</p></div>
+<div id="boot"><b>Raseiniai</b><u><i></i></u><p>Kraunamas miestas…</p></div>
 <script>(()=>{const B=document.getElementById('boot'),bar=B.querySelector('i'),msg=B.querySelector('p'),T=[__T__],N=__N__;let done=0;
 const tick=()=>{if(done)return;let f=100;const sub=document.getElementById('placeSub');
-  if(sub&&sub.textContent!=='Loading…'){done=1;requestAnimationFrame(()=>requestAnimationFrame(()=>B.remove()));return;}
+  if(sub&&sub.textContent!=='Kraunama…'){done=1;requestAnimationFrame(()=>requestAnimationFrame(()=>B.remove()));return;}
   if(document.readyState==='loading'){const S=document.scripts,n=Math.min(S.length,T.length),s=S[n-1];
     f=Math.floor((T[n-1]+(s.firstChild?s.firstChild.length:0))/N*100);}
   // the game's script blocks the page as soon as the last byte is in, so the last percent already says what comes next
-  if(f>98)f=100;bar.style.width=f+'%';msg.textContent=f<100?'Downloading the town… '+f+'%':'Building the town…';setTimeout(tick,150);};tick();
+  if(f>98)f=100;bar.style.width=f+'%';msg.textContent=f<100?'Kraunamas miestas… '+f+'%':'Statomas miestas…';setTimeout(tick,150);};tick();
 addEventListener('error',e=>{if(done||(e.target!==window&&e.target.tagName!=='SCRIPT'))return;done=1;
-  msg.textContent='The game could not start'+(e.message?' ('+e.message+')':': a file failed to load')+'. Reload the page to try again.';},true);
+  msg.textContent='Žaidimas nepasileido'+(e.message?' ('+e.message+')':': nepavyko įkelti failo')+'. Perkrauk puslapį ir bandyk dar kartą.';},true);
 })();</script>
 """
 CREDIT_JS = "<script>document.getElementById('credit').onclick=e=>e.currentTarget.classList.toggle('open');</script>"

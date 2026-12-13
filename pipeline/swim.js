@@ -56,7 +56,7 @@ function swSplash(x,y,z,imp,h,n){
 const swBar=document.createElement('div');swBar.className='hud';swBar.id='swbar';swBar.hidden=true;swBar.innerHTML='<i></i>';
 document.head.append(Object.assign(document.createElement('style'),{textContent:'#swbar{left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(160px,40vw);height:6px;background:rgba(0,0,0,.45);border-radius:3px;overflow:hidden}#swbar i{display:block;height:100%;background:#8fd0e6;transition:background .3s}#swbar.low i{background:#ff6a5c}'}));
 document.body.append(swBar);
-$('#help').insertAdjacentHTML('beforeend','<kbd>Vanduo</kbd><span>Giliau nei metras plauki: W pirmyn, Shift greičiau (greičiau pavargsti). Iš skęstančios mašinos lipk su E</span>');
+$('#hTips').insertAdjacentHTML('beforeend','<kbd>Vanduo</kbd><span>Giliau nei metras plauki: W, Shift greičiau (pavargsti). Iš skęstančios mašinos – E</span>');
 function swEnter(){
   const P=player;SW.swim=true;SW.v=Math.min(SW_V,Math.abs(P.speed||0)*.4);SW.tread=SW.v>.3?0:1;SW.ex=0;SW.drown=false;
   SW.lv=swLevel(P.x,P.z);const b=w3Body(P.x,P.z);SW.body=b;SW.from=SW.dry?[SW.dry[0],SW.dry[1]]:[P.x,P.z];

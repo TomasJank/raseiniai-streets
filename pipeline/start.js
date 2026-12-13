@@ -38,7 +38,7 @@ function stSettings(){
 function stMission(m){
   mission=m;fare=null;
   if(!m){beam.visible=ring.visible=false;missionCool=.5;return;}
-  $('#mLbl').textContent=m.kind==='taxi'?'Drive passenger to':'Delivery to';$('#mTarget').textContent=m.name;
+  $('#mLbl').textContent=m.kind==='taxi'?'Nuvežk keleivį':'Pristatyk';$('#mTarget').textContent=m.name;
   const gy=GY(m.x,m.z);beam.visible=ring.visible=true;beam.position.set(m.x,gy+23,m.z);ring.position.set(m.x,gy+.15,m.z);showBonus();
 }
 // swap the start car for a given one (the old one never drew, so it has no lamps or doors yet)
@@ -73,7 +73,7 @@ const TUT_STEPS={
   walk:[({tf,n})=>'Paeik: '+(tf?'svirtelė kairėje':n?'kairioji svirtelė':stK('W A S D')+' arba rodyklės'),T=>Math.hypot(player.x-T.x0,player.z-T.z0)>3],
   enter:[({tf,n})=>'Prieik prie mašinos ir '+(tf?'bakstelk '+stK('Sėsti'):'spausk '+stK(n?n[1]:'E'))+': durys atsidarys',()=>player.mode==='car'],
   drive:[({tf,n})=>'Nuvežk siuntą iki geltono žiedo: '+(tf?'svirtelė aukštyn gazas, žemyn stabdis':n?stK(n[7])+' gazas, '+stK(n[6])+' stabdis':stK('W')+' gazas, '+stK('S')+' stabdis, '+stK('A D')+' vairas'),T=>T.m&&mission!==T.m],
-  map:[({tf,n})=>(tf?'Bakstelk '+stK('Map (M)'):'Spausk '+stK(n?'D-pad ↑':'M'))+': miesto žemėlapis',()=>mapOpen],
+  map:[({tf,n})=>(tf?'Bakstelk '+stK('Žemėlapis (M)'):'Spausk '+stK(n?'D-pad ↑':'M'))+': miesto žemėlapis',()=>mapOpen],
   job:[({n})=>'Spausk '+stK(n?'D-pad ↓':'N')+': naujas užsakymas',T=>T.n],
   ach:[({tf,n})=>(tf?'Bakstelk ':'Spausk '+stK('P')+' arba ')+stK('Pasiekimai (P)')+': pasiekimai ir dažai',()=>!$('#gpanel').hidden],
   help:[({n})=>'Spausk '+stK(n?n[9]:'H')+': visi mygtukai ir nustatymai',()=>!$('#help').hidden]};
@@ -151,7 +151,7 @@ body.tv>*:not(#stage):not(#tv):not(#boot){display:none!important}
 #tv h1{position:relative;margin:0;font:900 clamp(40px,min(11vw,17vh),120px)/.86 var(--display);letter-spacing:.02em;text-transform:uppercase;text-align:center;color:var(--amber);text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 28px rgba(0,0,0,.5)}
 #tv button{position:relative;font-size:18px;padding:12px 48px}
 #tv.go{opacity:0;pointer-events:none}`}));
-document.body.insertAdjacentHTML('beforeend','<div id="tv" hidden><i></i><h1>Raseiniai Streets</h1><button class="btn primary" type="button">Start</button></div>');
+document.body.insertAdjacentHTML('beforeend','<div id="tv" hidden><i></i><h1>Raseiniai Streets</h1><button class="btn primary" type="button">Žaisti</button></div>');
 const tvEl=$('#tv'),tvBlack=tvEl.firstChild;
 function tvBegin(){TV={t:0,i:-1,go:null,dxz:0,p0:new THREE.Vector3(),l0:new THREE.Vector3()};tvEl.hidden=false;document.body.classList.add('tv');tvBlack.style.opacity=1;tvEl.lastChild.focus({preventScroll:true});}
 function tvGo(){
@@ -193,8 +193,7 @@ addEventListener('keydown',e=>{if(!TV)return;e.stopImmediatePropagation();if(e.c
 tvEl.addEventListener('pointerdown',tvGo);tvEl.lastChild.addEventListener('click',tvGo);
 
 // ---------- controls panel: quality override and a new game ----------
-// first rows: the panel runs off a short window at the bottom
-$('#help').insertAdjacentHTML('afterbegin','<kbd>Grafika</kbd><span><button class="chip" id="stQ" type="button"></button></span><kbd>Žaidimas</kbd><span><button class="chip" id="stNew" type="button">Naujas žaidimas</button></span>');
+$('#hGame h4').insertAdjacentHTML('afterend','<kbd>Grafika</kbd><span><button class="chip" id="stQ" type="button"></button></span><kbd></kbd><span><button class="chip" id="stNew" type="button">Naujas žaidimas</button></span>');
 function stQLabel(){const L=(window.__GFX||{}).level;$('#stQ').textContent='Kokybė: '+(L==null?'auto':L===0?'geriausia':L===5?'greičiausia':L);}
 stQLabel();
 $('#stQ').addEventListener('click',()=>{const G=window.__GFX=window.__GFX||{},L=G.level==null?0:G.level>=5?null:G.level+1;

@@ -17,9 +17,9 @@ def rep(a, b):
 
 rep("function buildStory(){", js + "function buildStory(){")
 rep("function press(code){\n", "function press(code){\n  if(code==='KeyX'){punch();return;}\n")
-rep('<button class="tb" id="tCam"', '<button class="tb" id="tHit" data-press="KeyX" type="button" aria-label="Punch" style="right:calc(max(16px,env(safe-area-inset-right,0px)) + 128px);'
-    'bottom:calc(98px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:12px;font-weight:600">HIT</button>\n  <button class="tb" id="tCam"')
-rep("<kbd>E</kbd><span>Get out, or take the nearest car</span>\n", "<kbd>E</kbd><span>Get out, or take the nearest car</span>\n    <kbd>X</kbd><span>On foot: punch (or left click)</span>\n")
+rep('<button class="tb" id="tCam"', '<button class="tb" id="tHit" data-press="KeyX" type="button" aria-label="Smūgis" style="right:calc(max(16px,env(safe-area-inset-right,0px)) + 128px);'
+    'bottom:calc(98px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:12px;font-weight:600">SMŪGIS</button>\n  <button class="tb" id="tCam"')
+rep('<section id="hFight"><h4>Kova</h4>\n', '<section id="hFight"><h4>Kova</h4>\n    <kbd>X</kbd><span>Smūgis (ar pelė)</span>\n')
 rep("function walk(dt){waterTick(dt);", "function walk(dt){waterTick(dt);if(fight.pDown>0){player.speed=player.gait=0;return;}")
 rep("poseAt(PLAYER_I,PLAYER_LOOK,player.x,player.z,player.h,0,0,player.walk,player.gait||0)", "posePlayer()")
 rep("}else if(p.mode==='down'){", "}else if(FIGHT_MODES[p.mode]){[rate,gait]=fightStep(p,dt);\n  }else if(p.mode==='down'){")

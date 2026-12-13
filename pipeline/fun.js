@@ -210,13 +210,14 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 body.fph>*:not(#stage):not(#fph){display:none!important}
 #fph{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-size:12.5px;min-width:300px;max-width:92vw}
 #fph.off{opacity:0;pointer-events:none}
-#fph label{display:grid;grid-template-columns:70px 1fr 48px;align-items:center;gap:8px;margin-bottom:6px}#fph input{width:100%}#fph b{text-align:right;font-variant-numeric:tabular-nums}
+#fph label{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:8px;margin-bottom:6px}#fph input{width:100%}#fph b{text-align:right;font-variant-numeric:tabular-nums}
 #fph .h{opacity:.7;margin:4px 0 8px}#fph button{margin-right:8px}`}));
 document.body.insertAdjacentHTML('beforeend',`<div id="fph" class="click" hidden><label>Laikas<input id="fphT" type="range" min="0" max="24" step=".05"><b id="fphTv"></b></label>
 <label>Matymo kampas<input id="fphF" type="range" min="25" max="100" step="1"><b id="fphFv"></b></label>
 <div class="h" id="fphH">WASD judėti · pelė sukti · Space / C aukštyn, žemyn · Shift greičiau · Tab slėpti</div>
 <button class="btn small" id="fphS" type="button">Įrašyti (Enter)</button><button class="btn small" id="fphX" type="button">Išeiti (Esc)</button></div>`);
-$('#help').insertAdjacentHTML('beforeend','<kbd>K</kbd><span>Foto režimas: laisva kamera, laikas, matymo kampas, Enter įrašo PNG</span><kbd>Šuoliai</kbd><span>Oranžiniai ženklai žemėlapyje (M): įsibėgėk ir nusileisk ant ratų</span>');
+$('#hWorld').insertAdjacentHTML('beforeend','<kbd>K</kbd><span>Foto režimas (Enter – nuotrauka)</span>');
+$('#hTips').insertAdjacentHTML('beforeend','<kbd>Šuoliai</kbd><span>Oranžiniai ženklai žemėlapyje: įsibėgėk ir nusileisk ant ratų</span>');
 $(document.getElementById('bAch')?'#bAch':'#bHelp').insertAdjacentHTML('afterend','<button class="chip" id="bFoto" type="button">Foto (K)</button>');
 const PH_HINT=$('#fphH').textContent;
 const phClock=h=>{h=((h%24)+24)%24;return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60)).padStart(2,'0');};

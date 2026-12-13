@@ -27,11 +27,11 @@ def btn(i, label, aria, attr, right, bottom):
             'bottom:calc(%dpx + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:12px;font-weight:600">%s</button>\n' % (i, attr, aria, right, bottom, label))
 
 rep('  <button class="tb" id="tCam"',
-    btn('tKick', 'KICK', 'Kick', 'data-press="KeyZ"', 128, 160) + btn('tBlock', 'BLOCK', 'Hold to block', 'data-k="KeyB"', 64, 160) +
-    btn('tDodge', 'DODGE', 'Dodge', 'data-press="KeyJ"', 0, 160) + '  <button class="tb" id="tCam"')
-rep('    <kbd>X</kbd><span>On foot: punch (or left click)</span>\n',
-    '    <kbd>X</kbd><span>On foot: punch (or left click); press again as you recover to chain jab, cross, hook, uppercut</span>\n'
-    '    <kbd>Z</kbd><span>On foot: kick</span>\n    <kbd>B</kbd><span>On foot: hold to block what comes from the front</span>\n'
-    '    <kbd>J</kbd><span>On foot: dodge sideways (or double-tap A / D)</span>\n    <kbd>A</kbd><span>In a fight: A / D step round the foe you face</span>\n')
+    btn('tKick', 'SPYRIS', 'Spyris', 'data-press="KeyZ"', 128, 160) + btn('tBlock', 'BLOKAS', 'Laikyk – blokas', 'data-k="KeyB"', 64, 160) +
+    btn('tDodge', 'IŠSUKTI', 'Išsisukti', 'data-press="KeyJ"', 0, 160) + '  <button class="tb" id="tCam"')
+rep('    <kbd>X</kbd><span>Smūgis (ar pelė)</span>\n',
+    '    <kbd>X</kbd><span>Smūgis (ar pelė); kartok – serija</span>\n'
+    '    <kbd>Z</kbd><span>Spyris</span>\n    <kbd>B</kbd><span>Laikyk – blokas iš priekio</span>\n'
+    '    <kbd>J</kbd><span>Išsisukti (ar 2× A / D)</span>\n    <kbd>A / D</kbd><span>Ratu aplink priešininką</span>\n')
 open(path, 'w', encoding='utf-8').write(h)
 print('fight2 ok')

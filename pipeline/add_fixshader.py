@@ -10,9 +10,9 @@ path = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
 h = open(path, encoding='utf-8').read()
 
-a = "if(sub&&sub.textContent!=='Loading…'){"
+a = "if(sub&&sub.textContent!=='Kraunama…'){"
 assert h.count(a) == 1, h.count(a)
-h = h.replace(a, "if(sub&&sub.textContent!=='Loading…'&&!B.dataset.hold){")
+h = h.replace(a, "if(sub&&sub.textContent!=='Kraunama…'&&!B.dataset.hold){")
 
 a = '// ---------- boot ----------'
 assert h.count(a) == 1, h.count(a)

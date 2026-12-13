@@ -566,4 +566,4 @@ peds.forEach((p,i)=>mhId(p.look,i));
 // L: the player's next body, kept in the save
 {const f=press;press=function(code){if(code!=='KeyL'||!MH.player)return f(code);
   MH.player=MH.pl[save.body=(MH.pl.indexOf(MH.player)+1)%MH.pl.length];PLAYER_LOOK.male=MH.player.meta.sex!=='f';mhPlayerFar();store();};}
-$('#help').insertAdjacentHTML('beforeend','<kbd>L</kbd><span>Keisti veikėją</span>');
+$('#hWorld').insertAdjacentHTML('beforeend','<kbd>L</kbd><span>Keisti veikėją</span>');

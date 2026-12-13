@@ -4,7 +4,7 @@ const PADN={st:null,th:null,bk:null,mx:null,my:null};
 const PG={pad:null,id:'',v:[],prev:[],hold:{},sup:[],x:0,y:0,th:0,bk:0,type:'xbox'},PT={on:false,id:null,x:0,y:0};
 const PAD_FF={10:{t:[3,4],h:9},7:{t:[4,5],h:6}};
 const PAD_HAT=[[-1,-.7142857,1],[-.1428571,.1428571,.4285714],[.4285714,.7142857,1],[-.7142857,-.4285714,-.1428571]];
-const PAD_NAMES={xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menu'],ps:['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options']};
+const PAD_NAMES={xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menu'],ps:['✕','○','□','△','L1','R1','L2','R2','Create','Options']};
 // standard index -> [in a car, on foot]; every one goes through a keydown/keyup on window, the same path as the keyboard
 const PAD_KEYS={0:['Space','Space'],1:['KeyE','KeyE'],2:['KeyQ','KeyX'],3:['KeyC','KeyZ'],4:[null,'KeyJ'],5:[null,'KeyB'],8:['KeyR','KeyR'],9:['KeyH','KeyH'],12:['KeyM','KeyM'],13:['KeyN','KeyN']};
 const padDead=x=>{const a=Math.abs(x);return a<.18?0:Math.min(1,(a-.18)/.82)*Math.sign(x);};
@@ -19,13 +19,14 @@ function padVals(p){
 }
 function padKeyEv(type,code){dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));}
 function padHelp(on){
-  document.querySelectorAll('#help .padh').forEach(e=>e.remove());
+  $('#hPad')?.remove();
   if(!on)return;
-  const n=PAD_NAMES[PG.type],h=$('#help');
-  for(const[k,t]of[['Left stick','Steer, or walk (analog)'],[n[7]+' / '+n[6],'Car: gas / brake and reverse'],[n[0],'Car: handbrake · On foot: jump'],
-    [n[1],'Get out or in (hold to stop the car first) · closes the map'],[n[2],'Car: horn · On foot: punch'],[n[3],'Car: camera · On foot: kick'],
-    [n[5],'On foot: hold to block'],[n[4],'On foot: dodge'],['D-pad up / down','Map / new job'],[n[9],'This panel'],[n[8],'Put the car back on the road']]){
+  const n=PAD_NAMES[PG.type],h=document.createElement('section');h.id='hPad';h.innerHTML='<h4>Valdiklis</h4>';
+  for(const[k,t]of[['Kairioji svirtelė','Vairuoti, eiti'],[n[7]+' / '+n[6],'Dujos / stabdys, atbulinė'],[n[0],'Rankinis · pėsčiomis: šuolis'],
+    [n[1],'Išlipti ar sėsti (laikyk – sustos) · uždaro žemėlapį'],[n[2],'Signalas · pėsčiomis: smūgis'],[n[3],'Kamera · pėsčiomis: spyris'],
+    [n[5],'Pėsčiomis: laikyk – blokas'],[n[4],'Pėsčiomis: išsisukti'],['D-pad ↑ / ↓','Žemėlapis / naujas darbas'],[n[9],'Šis langas'],[n[8],'Atgal į kelią']]){
     const a=document.createElement('kbd'),b=document.createElement('span');a.className=b.className='padh';a.textContent=k;b.textContent=t;h.append(a,b);}
+  $('#hTips').before(h);
 }
 function padPoll(){
   let p=null;

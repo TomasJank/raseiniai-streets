@@ -19,8 +19,8 @@ def rep(a, b):
 
 raw = open(os.path.join(here, '..', 'research', 'assets', 'characters', 'clips_move.glb'), 'rb').read()
 rep('</body>', '<script type="application/octet-stream" id="agz_move_clips">%s</script>\n</body>' % base64.b64encode(zlib.compress(raw, 9)).decode())
-rep('<span>On foot: jump, clears low things like benches, bins and bollards</span>',
-    '<span>On foot: jump; at a wall, car, fence or low roof: climb up or vault over</span>')
+rep('<span>Šokti per žemas kliūtis</span>',
+    '<span>Šokti; prie sienos, tvoros ar mašinos – užlipti</span>')
 rep('// ---------- boot ----------', open(os.path.join(here, 'climb.js'), encoding='utf-8').read() + '\n// ---------- boot ----------')
 open(path, 'w', encoding='utf-8').write(h)
 print('climb ok: clips %d B' % len(raw))

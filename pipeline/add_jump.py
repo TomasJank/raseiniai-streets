@@ -13,10 +13,10 @@ def rep(a, b):
     h = h.replace(a, b)
 
 
-a = '<kbd>Space</kbd><span>Handbrake: hold while steering to drift</span>\n'
-rep(a, a + '    <kbd>Space</kbd><span>On foot: jump, clears low things like benches, bins and bollards</span>\n')
+a = '<kbd>Shift</kbd><span>Bėgti</span>\n'
+rep(a, a + '    <kbd>Space</kbd><span>Šokti per žemas kliūtis</span>\n')
 a = '  <button class="tb" id="tCam"'
-rep(a, '  <button class="tb" id="tJump" data-press="Space" type="button" aria-label="Jump" style="right:calc(max(16px,env(safe-area-inset-right,0px)) + 192px);bottom:calc(98px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:12px;font-weight:600">JUMP</button>\n' + a)
+rep(a, '  <button class="tb" id="tJump" data-press="Space" type="button" aria-label="Šuolis" style="right:calc(max(16px,env(safe-area-inset-right,0px)) + 192px);bottom:calc(98px + env(safe-area-inset-bottom,0px));width:52px;height:52px;font-size:12px;font-weight:600">ŠUOLIS</button>\n' + a)
 rep('// ---------- boot ----------', js + '\n// ---------- boot ----------')
 open(path, 'w', encoding='utf-8').write(h)
 print('jump ok')

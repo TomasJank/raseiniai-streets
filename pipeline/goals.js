@@ -87,13 +87,13 @@ toast=function(big,small){
 
 // ---------- achievements ----------
 function goalsToast(t){
-  if(t.startsWith('Delivered +')||t.startsWith('Fare paid +'))aAdd('jobs',1);
-  else if(t==='Lost the police'&&aPeak>=3)aAdd('chase',1);
-  else if(t==='Busted')aAdd('busted',1);
-  else if(t==='Drowned')aAdd('drown',1);
-  else if(t==='Car taken')aAdd('taken',1);
-  else if(t==='Every landmark found')confetti();
-  else if(t==='Repaired and resprayed')respray();
+  if(t.startsWith('Pristatyta +')||t.startsWith('Kelionė apmokėta +'))aAdd('jobs',1);
+  else if(t==='Pabėgai nuo policijos'&&aPeak>=3)aAdd('chase',1);
+  else if(t==='Policija sugavo')aAdd('busted',1);
+  else if(t==='Nuskendai')aAdd('drown',1);
+  else if(t==='Mašina paimta')aAdd('taken',1);
+  else if(t==='Visi ženklai rasti')confetti();
+  else if(t==='Suremontuota ir perdažyta')respray();
 }
 function aCheck(){
   const n=ACH.length;
@@ -185,7 +185,7 @@ function panelFill(){
   el.innerHTML=h;swatches($('#gpanelSw'));
 }
 function togglePanel(v){panel.open=v===undefined?!panel.open:v;$('#gpanel').hidden=!panel.open;if(panel.open)panelFill();}
-$('#help').insertAdjacentHTML('beforeend','<kbd>P</kbd><span>Pasiekimai ir automobilio dažai</span>');
+$('#hWorld').insertAdjacentHTML('beforeend','<kbd>P</kbd><span>Pasiekimai ir automobilio dažai</span>');
 $('#bHelp').insertAdjacentHTML('afterend','<button class="chip" id="bAch" type="button">Pasiekimai (P)</button>');
 $('#bAch').addEventListener('click',()=>togglePanel());
 {const f=press;press=function(code){if(code==='KeyP'){togglePanel();return;}if(code==='Escape'&&panel.open){togglePanel(false);return;}return f(code);};}
@@ -246,7 +246,7 @@ function buildDaily(){
     if(races.some(r=>Math.hypot(r.x-s.x,r.z-s.z)<250))continue;
     const cps=raceRoute(k,rnd);if(cps.length<6)continue;
     const r=ringOf(0xf2b705,7);r.position.set(s.x,GY(s.x,s.z)+.3,s.z);worldGroup.add(r);
-    races.push({x:s.x,z:s.z,name,cps,ring:r,daily:true,sp:sign('Race · '+name,'race',s.x,s.z,5)});return;
+    races.push({x:s.x,z:s.z,name,cps,ring:r,daily:true,sp:sign('Lenktynės · '+name,'race',s.x,s.z,5)});return;
   }
 }
 {const f=buildMore;buildMore=function(){f();aDailyHint=false;buildDaily();};}
