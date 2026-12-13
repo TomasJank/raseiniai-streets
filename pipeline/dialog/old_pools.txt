@@ -1,0 +1,379 @@
+# The older pools in the page: TALKS (add_talk.py, add_fixtalk2.py), street flavour (streets/*.json), TALK_BYE and TALK_GO.
+# A block here names an entry by its first line (key:) and replaces the kind and conditions its tag gave it; it has no lines
+# of its own. Entries not named keep their tag ('' none, cops wanted, kid kid, street:<slug>, any other tag as the condition,
+# a third element 1 adds meet).
+
+# ---------- TALKS ----------
+== topic kid date:0901-0620
+key: Kaip mokykloj sekasi?
+
+== topic kid !warm !snow
+key: Nebėk prie kelio!
+
+== greet B=adult
+key: Labas! Seniai nesimatėm!
+tu: AB
+
+== topic shop
+key: Buvai Maximoj?
+tu: A
+
+== topic shop
+key: Ką pirkai?
+tu: A
+
+== topic stop h:5-21
+key: Kada autobusas į Kauną?
+then: bus A
+tu: B
+
+== topic stop
+key: Vėl vėluoja autobusas.
+tu: B
+
+== topic cold date:1015-0331
+key: Šalta šiandien.
+tu: B
+about: cold
+
+== topic wanted
+key: Matei tą durnių su mašina?
+then: cops AB
+tu: A
+
+== topic wanted
+key: Kas čia per sirenos?
+about: sirens
+
+== topic date:0901-0620 A=adult B=adult
+key: Kaip vaikams mokykloj?
+
+== topic workday !winter
+key: Važiuosi prie Dubysos?
+then: deal AB
+tu: A
+
+== topic !sat
+key: Turguj buvai šeštadienį?
+tu: A
+
+== topic date:1001-0531
+key: Žiūrėjai vakar Žalgirį?
+tu: A
+
+== topic !B=old
+key: Kaip mama?
+tu: A
+about: mama
+
+== topic meet B=adult
+key: Girdėjau, naują darbą radai?
+then: work B
+tu: A
+
+== topic
+key: Degalai vėl pabrango.
+tu: A
+about: fuel
+
+== topic day !sun
+key: Eisi sekmadienį į bažnyčią?
+then: church AB
+tu: A
+
+== topic date:1201-1230 B=old
+key: Anūkai atvažiuos per šventes?
+
+== topic
+key: Kaip tavo mašina?
+then: bus B
+tu: AB
+about: carservice
+
+== topic comp h:20-24 !fri !sat !A=old B=adult
+key: Einam į L klubą?
+
+== bye night
+key: Vėlu jau.
+about: late
+
+== topic date:0901-1231
+key: Girdėjai apie Petrą?
+tu: AB
+
+== topic meet workday h:7-17
+key: Kur skubi?
+then: doctor B
+tu: A
+about: hurry
+
+== topic day date:0901-0620 !fri !sat !sun B=adult
+key: Gimnazijoj penktadienį koncertas.
+
+== topic date:1102-1120
+key: Per Vėlines kapinėse buvai?
+tu: A
+
+== topic date:0916-1031
+key: Rugsėjį į Šilines važiavai?
+tu: A
+
+== topic comp !warm
+key: Einam prie tvenkinio pasivaikščiot?
+tu: B
+
+== topic day
+key: Vilniaus gatvėj vėl kamštis.
+tu: B
+
+== topic B=adult
+key: Tavo mažasis dar Kalno mokykloj?
+tu: A
+
+== topic comp shop h:8-21
+key: Į Maximą prie parko ar į Norfą?
+
+== topic stop h:5-19.5
+key: Iš stoties į Vilnių kada?
+then: bus A
+
+== topic h:8-17 !winter !rain !snow A=young B=young
+key: Parke krepšinį žaisim?
+then: deal AB
+tu: A
+
+== topic
+key: Važiuoji į Kauną magistrale?
+tu: A
+
+== topic comp h:11-17 !A=old !B=old
+key: Gal trenkiam po bokalą?
+
+== topic h:12-22 !fri !sat A=m B=m !A=old B=adult
+key: Gal į klubą šiandien?
+then: club AB
+tu: AB
+
+== topic meet A=m B=m !A=old !B=old
+key: Ką tu, velnias, čia veiki?
+tu: AB
+
+== topic
+key: Matei, kaip tas su Pasatu parkavosi?
+tu: A
+
+== topic A=m B=m !A=old !B=old
+key: Paskolink dešimt eurų.
+tu: AB
+
+== topic night meet B=young
+key: Vėl iš klubo?
+
+== topic B=adult
+key: Ko čia šypsaisi?
+tu: AB
+
+== topic
+key: Girdėjai, dar vieną šviesoforą pastatė?
+tu: A
+
+== topic !B=young
+key: Kur tavo mašina?
+tu: A
+
+# ---------- street flavour ----------
+== topic street:boksto meet
+key: Ar šitas posūkis į Saulės gatvę?
+
+== topic street:boksto comp
+key: Beržai pakelėj gražūs, tik šaligatvio nėra.
+
+== topic street:dominikonu workday h:8-17
+key: Swedbanke prie aikštės vėl eilė.
+then: shop A
+tu: B
+
+== topic street:dominikonu !sat !sun !A=old !B=old
+key: Šeštadienį į L klubą eini?
+then: deal AB
+tu: A
+
+== topic street:dominikonu !rain !snow
+key: Nuo aikštės pučia kaip lauke.
+
+== topic street:dubysos h:17-23 A=adult
+key: Vėl kažkas mano vietą prie laiptinės užstatė.
+
+== topic street:dubysos h:7-21
+key: Einu į Lidlą, tau nieko nereikia?
+then: shop A
+tu: A
+
+== topic street:dubysos date:0801-1031
+key: Obuolių šiemet tiek, kad nėra kur dėti.
+then: deal AB
+tu: B
+
+== topic street:dubysos workday date:0415-1015
+key: Savaitgalį važiuojam prie Dubysos su meškerėm?
+then: deal AB
+
+== topic street:dubysos day
+key: Prie šviesoforo vėl eilė iki pat Dariaus ir Girėno.
+
+== topic street:gintaro !A=young
+key: Autobusas pro mus taip ir nevažiuoja.
+tu: B
+
+== topic street:gintaro date:0801-1015
+key: Jūsų obelys šiemet lūžta nuo obuolių.
+
+== topic street:gintaro h:17-23 !A=young !B=young
+key: Kas čia prie Aivaro vartų vėl stovi?
+
+== topic street:gintaro workday
+key: Kapinėse seniai buvot?
+
+== topic street:jurbarko date:0501-0930
+key: Tujas jau apkirpai?
+tu: A
+
+== topic street:jurbarko !winter
+key: Gal dviračiu iki Jurbarko kada numinam?
+
+== topic street:kalno date:0401-1031
+key: Vėl Kalno gatvėj duobes lopo.
+
+== topic street:kalno
+key: Į kalną pėsčiom ar autobusu?
+tu: A
+
+== topic street:kalno comp
+key: Kiek čia iki Kauno?
+
+== topic street:kalno date:0301-0430
+key: Gražios alyvos prie tos tvoros.
+
+== topic street:kalno date:0501-0930
+key: Kaimynų paparčiai vėl per tvorą lenda.
+tu: A
+
+== topic street:kestucio h:6-21
+key: Autobusas į centrą dar nepravažiavo?
+tu: B
+
+== topic street:kestucio
+key: Matei tuos drožinius prie kelio?
+tu: A
+
+== topic street:kestucio !warm
+key: Vėl vėjas iš laukų, net stotelėj nepasislėpsi.
+
+== topic street:maironio h:8-19
+key: Į Moki-veži užsuksi?
+then: shop B
+tu: AB
+
+== topic street:maironio !A=young !B=young
+key: Parke vakarais vėl jaunimas sėdi.
+
+== topic street:maironio !sat !sun
+key: Maximoj kiaušiniai vėl pabrango.
+
+== topic street:maironio meet
+key: Ar čia autobusas į Kauną sustoja?
+then: bus A
+
+== topic street:stonu !summer
+key: Vėl Stonų gatvę perkasė.
+
+== topic street:stonu h:7-21
+key: Į Lidlą eini?
+then: shop B
+tu: AB
+
+== topic street:stonu
+key: Autobusas į Stonų sodus dar važiuoja?
+then: bus A
+tu: B
+
+== topic street:stonu workday h:9-20
+key: Sunkvežimiai nuo ryto zuja pro langus.
+
+== topic street:stonu date:1101-0315
+key: Raseika prie Molynės pavasarį vėl išsilies.
+
+== topic street:vaizganto
+key: Prie komisariato vėl stovi su radaru.
+tu: B
+
+== topic street:vaizganto !sat !sun A=old
+key: Eisi šeštadienį į kultūros centrą?
+then: deal AB
+tu: A
+
+== topic street:vaizganto
+key: Kultūros centrą kada nors dažys?
+tu: B
+
+== topic street:vilniaus comp h:11-22
+key: Gal užeinam į kebabinę prie IKI?
+
+== topic street:vilniaus h:6-21
+key: Kada tavo autobusas į Kauną?
+then: bus B
+tu: A
+
+== topic street:vilniaus
+key: Matei, kiek dyzelis dabar kainuoja?
+tu: A
+about: fuel
+
+== topic street:vilniaus h:8-19
+key: Eini pro veterinarijos vaistinę?
+then: shop B
+tu: A
+
+== topic street:vytauto-didziojo !A=old
+key: BENU rytoj dirba?
+about: mama
+
+== topic street:vytauto-didziojo comp
+key: Einam per parką iki Žemaičio?
+tu: A
+
+== topic street:zemaiciu date:1001-0430
+key: Katilinė vėl rūksta.
+tu: B
+
+== topic street:kalno
+key: Tos liepos pakelėj senesnės už mus.
+tu: A
+
+== topic street:zemaiciu date:0401-1031
+key: Kaimynas vėl tujas sodina palei tvorą.
+
+== topic street:zemaiciu comp
+key: Iki centro pėsčiom eini?
+tu: AB
+
+== topic street:zemaiciu date:0415-1015
+key: Kaimyno katinas vėl mano lysvėj.
+tu: B
+
+== topic street:zemaiciu workday
+key: Autoservisas šeštadieniais dirba?
+
+== topic street:zvyryno h:7-21
+key: Į Maximą prie stoties eisi?
+then: shop B
+tu: AB
+
+== topic street:zvyryno day
+key: Tavo šuo vėl visą naktį lojo.
+tu: AB
+
+# ---------- TALK_BYE ----------
+== bye
+key: Nu, laikykis.
+tu: AB

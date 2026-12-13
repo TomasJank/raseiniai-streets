@@ -9,12 +9,21 @@ usage: add_dialog.py page.html          (edits in place; last step, after voice 
 
 File format (one block per '==' header, '#' starts a comment line):
   == topic shop morning !rain       kind, then conditions that must all hold ('!' negates)
-  then: bus                         topic only: the closer prefers blocks with condition c:bus
+  then: bus B                       topic or greet: whose errand it is (A, B or AB, either); the closer prefers c:bus.
+                                    After a greeting's then:, a topic with a then: must share its concept
+  by: own                           closer with a c: condition: its A has the errand (own), lets the other go (other), any
+  tu: B                             who says tu-forms (A, B, AB): never a young speaker to an old one
+  about: lunch                      a talk plays at most one block per about-word; picks share weight within one
   set: petras 900                   when the block plays, f:petras holds town-wide for 900 s
   A: Labas, ar dar į Maximą?        A and B alternate, A first, 2..8 lines, at most 64 characters
   B: Jau grįžtu, viską nupirk<au|au>.
 Kinds: greet (people who meet), topic, bye (closer for people who met), go (closer for companions and a parent with a kid).
 In a line {m|f} agrees with the person spoken to, <m|f> with the speaker (Sveik{as|a}! / Pavarg<ęs|usi> esu.).
+Who: A=kid, young (school-leaver to student: no work, spouse, own children), adult (working age, not young), old, m, f.
+Time and calendar: h:11.5-14 (hour window, wraps past midnight), date:1201-1224 (inclusive, wraps past New Year), mon..sun,
+jan..dec, workday (Mon-Fri, not a public holiday), lunch (workday 11:30-14:00), school (a school day), easter (the week
+before Easter Sunday). frost: below -5 C. seen: something happened within sight. Snow falling drops warm and summer.
+old_pools.txt has blocks with key: <first line> instead of lines: they set kind, conditions and tags of an older pool entry.
 """
 import base64, glob, json, os, re, subprocess, sys
 
@@ -23,9 +32,14 @@ sys.path.insert(0, HERE)
 
 KINDS = {'greet', 'topic', 'bye', 'go'}
 EVENTS = {'theft', 'busted', 'escaped', 'redlight', 'runover', 'fight', 'clubfight', 'sunk'}
-CONCEPTS = {'hurry', 'bus', 'shop', 'work', 'home', 'kids', 'doctor', 'church', 'late', 'club', 'cops', 'weather', 'later'}
+CONCEPTS = {'hurry', 'bus', 'shop', 'work', 'home', 'kids', 'doctor', 'church', 'late', 'club', 'cops', 'weather', 'later',
+            'deal'}
+DAYS = {'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'}
+MONTHS = {'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'}
 PLAIN = {'morning', 'afternoon', 'evening', 'night', 'day', 'rain', 'snow', 'cold', 'warm', 'clear', 'winter', 'spring',
-         'summer', 'autumn', 'shop', 'stop', 'center', 'club', 'meet', 'comp', 'kid', 'wanted', 'weekend'}
+         'summer', 'autumn', 'shop', 'stop', 'center', 'club', 'meet', 'comp', 'kid', 'wanted', 'weekend', 'workday', 'lunch',
+         'school', 'easter', 'frost', 'seen'} | DAYS | MONTHS
+ROLES = {'A', 'B', 'AB'}
 WHO = {'kid', 'young', 'adult', 'old', 'm', 'f'}
 MAXLEN = 64
 
@@ -47,6 +61,12 @@ def cond_ok(c, S, flags):
         return bool(re.fullmatch(r'[a-z0-9_]+', v)) and (flags.add(v) or True)
     if k == 'street':
         return v in S
+    if k == 'h':
+        m = re.fullmatch(r'(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)', v)
+        return bool(m) and m[1] != m[2] and float(m[1]) < 24 and float(m[2]) <= 24
+    if k == 'date':
+        m = re.fullmatch(r'(\d\d)(\d\d)-(\d\d)(\d\d)', v)
+        return bool(m) and all(1 <= int(m[i]) <= 12 and 1 <= int(m[i + 1]) <= 31 for i in (1, 3))
     k, _, v = c.partition('=')
     return k in ('A', 'B') and v in WHO
 
@@ -80,10 +100,26 @@ def parse(files):
             elif b is None:
                 errs.append('%s: text before the first == header' % at)
             elif line.startswith('then:'):
-                b['then'] = line[5:].strip()
-                if b['k'] != 'topic' or b['then'] not in CONCEPTS:
-                    errs.append('%s: then: only on a topic, one of %s' % (at, sorted(CONCEPTS)))
-                used.add(b['then'])
+                b['then'] = line[5:].split()
+                if b['k'] not in ('topic', 'greet') or len(b['then']) != 2 or b['then'][0] not in CONCEPTS or b['then'][1] not in ROLES:
+                    errs.append('%s: want "then: concept A|B|AB" on a topic or greet, concept one of %s' % (at, sorted(CONCEPTS)))
+                used.add(b['then'][0])
+            elif line.startswith('by:'):
+                b['by'] = line[3:].strip()
+                if b['by'] not in ('own', 'other', 'any'):
+                    errs.append('%s: want "by: own|other|any"' % at)
+            elif line.startswith('tu:'):
+                b['tu'] = line[3:].strip()
+                if b['tu'] not in ROLES:
+                    errs.append('%s: want "tu: A|B|AB"' % at)
+            elif line.startswith('about:'):
+                b['about'] = line[6:].strip()
+                if not re.fullmatch(r'[a-z]+', b['about']):
+                    errs.append('%s: want "about: word"' % at)
+            elif line.startswith('key:'):
+                b['key'] = line[4:].strip()
+                if name != 'old_pools.txt':
+                    errs.append('%s: key: only in old_pools.txt' % at)
             elif line.startswith('set:'):
                 p = line[4:].split()
                 if len(p) != 2 or not re.fullmatch(r'[a-z0-9_]+', p[0]) or not p[1].isdigit():
@@ -103,8 +139,17 @@ def parse(files):
             else:
                 errs.append('%s: not a header, then:, set: or "A: "/"B: " line' % at)
     for b in blocks:
-        if not 2 <= len(b['l']) <= 8:
+        if 'key' in b:
+            if b['l']:
+                errs.append('%s: a key: block has no lines of its own' % b['at'])
+        elif not 2 <= len(b['l']) <= 8:
             errs.append('%s: %d lines, want 2..8' % (b['at'], len(b['l'])))
+        closer = b['k'] in ('bye', 'go') and any(c.startswith('c:') for c in b['w'])
+        if closer != ('by' in b):
+            errs.append('%s: by: on every closer with a c: condition and nowhere else' % b['at'])
+    keys = [b['key'] for b in blocks if 'key' in b]
+    for k in sorted({k for k in keys if keys.count(k) > 1}):
+        errs.append('key: %s named twice' % k)
     for c in sorted(used):
         if sum(1 for b in blocks if b['k'] == 'bye' and 'c:' + c in b['w']) < 2:
             errs.append('then: %s is used but fewer than 2 bye blocks have c:%s' % (c, c))
@@ -113,6 +158,8 @@ def parse(files):
     seen = {}
     for b in blocks:
         k = json.dumps(b['l'], ensure_ascii=False)
+        if 'key' in b:
+            continue
         if k in seen:
             errs.append('%s: same lines as %s' % (b['at'], seen[k]))
         seen[k] = b['at']
@@ -139,8 +186,9 @@ def main():
         sys.exit('dialog: %d errors\n  %s' % (len(errs), '\n  '.join(errs)))
     from voice import EDGE, clip, make
     if sys.argv[1] == '--check':
-        n = {k: sum(b['k'] == k for b in blocks) for k in sorted(KINDS)}
-        print('dialog ok: %d blocks %s, %d lines' % (len(blocks), n, len(texts(blocks))))
+        n = {k: sum(b['k'] == k and 'key' not in b for b in blocks) for k in sorted(KINDS)}
+        print('dialog ok: %d blocks %s, %d lines, %d older entries set' % (sum('key' not in b for b in blocks), n, len(texts(blocks)),
+                                                                           sum('key' in b for b in blocks)))
         return
     if sys.argv[1] == '--voice':
         from concurrent.futures import ThreadPoolExecutor
@@ -196,9 +244,14 @@ def main():
         added += len(V['clips'][i][0])
     h = h[:a] + json.dumps(V, sort_keys=True, ensure_ascii=False, separators=(',', ':')) + h[z:]
 
-    data = [{k: b[k] for k in ('k', 'w', 'l', 'then', 'set') if k in b} for b in blocks]
+    for b in blocks:
+        if 'key' in b:
+            assert h.count("['%s'," % b['key']) + h.count('["%s",' % b['key']) == 1, ('old_pools.txt key not found once', b['key'])
+    data = [{k: b[k] for k in ('k', 'w', 'l', 'then', 'set', 'by', 'tu', 'about') if k in b} for b in blocks if 'key' not in b]
+    old = [{k: b[k] for k in ('key', 'k', 'w', 'then', 'by', 'tu', 'about') if k in b} for b in blocks if 'key' in b]
     js = open(os.path.join(HERE, 'dialog.js'), encoding='utf-8').read()
-    rep('// ---------- boot ----------', 'const DIALOG=%s;\n%s\n// ---------- boot ----------' % (json.dumps(data, ensure_ascii=False, separators=(',', ':')), js))
+    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    rep('// ---------- boot ----------', 'const DIALOG=%s,DIALOG_OLD=%s;\n%s\n// ---------- boot ----------' % (j(data), j(old), js))
     # a timeout skips to the closer, not into the middle of it; longer talks get a longer budget
     rep('if(g.end<=0&&g.i<g.script.length-2){g.i=g.script.length-3;g.sw=0;g.end=15;}',
         'if(g.end<=0&&g.i<(g.script.bye??g.script.length-2)-1){g.i=(g.script.bye??g.script.length-2)-1;g.sw=0;g.end=25;}')
@@ -207,7 +260,7 @@ def main():
     open(path, 'w', encoding='utf-8').write(h)
     if missing:
         print('dialog: %d lines without a clip only show a bubble (run add_dialog.py --voice): %s' % (len(missing), ' | '.join(missing[:20])))
-    print('dialog ok: %d blocks, %d lines, %d B of audio added' % (len(blocks), len(texts(blocks)), added))
+    print('dialog ok: %d blocks, %d older entries set, %d lines, %d B of audio added' % (len(data), len(old), len(texts(blocks)), added))
 
 
 if __name__ == '__main__':
