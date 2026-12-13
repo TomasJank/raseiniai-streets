@@ -185,6 +185,7 @@ for a, b in [
     ("toast(all?'Every landmark found':'Landmark '+n+' of '+landmarks.length,", "toast(all?'Visi ženklai rasti':'Ženklas '+n+' / '+landmarks.length,"),
     ("toast(up<0?'On its roof':'On its side','Press R to put it back on the road.')", "toast(up<0?'Ant stogo':'Ant šono','Spausk R ir grįši į kelią.')"),
     ("toast('Roadblock ahead','Find another way round.')", "toast('Priekyje užtvara','Ieškok kito kelio.')"),
+    ("(n>1?'Aivaras laimėjo jau '+n+' kartus iš eilės.':'Gal kitą kartą.')", "(n>1?'Aivaro pergalių iš eilės: '+n+'.':'Gal kitą kartą.')"),
     ("toast('Ran a red light','The police saw it.')", "toast('Važiavai per raudoną','Policija matė.')"),
     ("toast(mission&&mission.kind==='taxi'?'New fare':'New delivery',mission&&mission.name)", "toast(mission&&mission.kind==='taxi'?'Naujas keleivis':'Naujas pristatymas',mission&&mission.name)"),
     ("toast(muted?'Sound off':'Sound on')", "toast(muted?'Garsas išjungtas':'Garsas įjungtas')"),

@@ -65,6 +65,15 @@ const ev=await p.evaluate(()=>{const T=__t;T.toast('Mašina paimta');const m0=T.
     for(let k=0;k<400&&!flag;k++){T.dialogTalk(m,m[0].x,m[0].z);flag=T.DLG.flags.size>0;}}
   return{facts:[...F].filter(f=>/theft/.test(f)),hit,setters:T.DLG.blocks.filter(b=>b.set).length,flag};});
 check('theft heard and seen, the next talk nearby is mostly about it',ev.facts.length===2&&ev.hit>=14,ev);
+// every pop-up the town talks about starts with its DLG_TOAST key, as the game writes it
+const popEv={'Mašina paimta':'theft','Policija sugavo':'busted','Pabėgai nuo policijos':'escaped','Važiavai per raudoną':'redlight',
+  'Kažkas skambina policijai':'fight','Muštynės prie L klubo':'clubfight','Nuskendo':'sunk','Nuskendai':'sunk'};
+const popWritten=Object.keys(popEv).filter(t=>new RegExp("toast\\([^;]*'"+t).test(h));
+// later steps queue pop-ups behind the one showing, so wait for each to reach dialog's wrapper
+const popGot=await p.evaluate(async E=>{const miss=[];for(const [t,k] of Object.entries(E)){const n=__t.DLG.ev.length;__t.toast(t,'x');
+  const t0=performance.now();while(__t.DLG.ev.length===n&&performance.now()-t0<9000)await new Promise(r=>setTimeout(r,100));
+  const e=__t.DLG.ev[__t.DLG.ev.length-1];if(!(e&&e.k===k&&__t.DLG.ev.length>n))miss.push(t);}return miss;},popEv);
+check('pop-ups to town events',popWritten.length===8&&popGot.length===0,{written:popWritten.length,missed:popGot});
 check('a set: block leaves a town fact',ev.setters>0&&ev.flag,ev);
 
 // 7. a talk plays out to the end of its closer, and a timeout jumps to the start of the closer, not into it
