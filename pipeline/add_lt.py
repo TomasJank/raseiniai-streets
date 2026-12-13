@@ -81,16 +81,16 @@ rep('''  <div id="placeSub">Loading…</div>
     <kbd>Y</kbd><span>Keisti orą</span>
     </section>
     <section id="hGame"><h4>Žaidimas</h4>
-    <kbd>V</kbd><span>Garsas įjungti / išjungti</span>
+    <kbd>V</kbd><span>Įjungti / išjungti garsą</span>
     <kbd>OSM</kbd><span><button class="chip" id="bLoad" type="button">Įkelti žemėlapį</button></span>
     </section>
     <section id="hTips"><h4>Patarimai</h4>
-    <kbd>Žiedai</kbd><span>Geltonas – darbas · mėlynas – servisas: taiso ir nusikrato policiją · rožinis – lenktynės</span>
+    <kbd>Žiedai</kbd><span>Geltonas – darbas · mėlynas – servisas: sutaiso mašiną, atsikratai policijos · rožinis – lenktynės</span>
     </section>
   </div></div>
 ''')
 
-rep('<div class="lbl" id="mLbl">Delivery to</div>', '<div class="lbl" id="mLbl">Pristatyk</div>')
+rep('<div class="lbl" id="mLbl">Delivery to</div>', '<div class="lbl" id="mLbl">Pristatymas</div>')
 rep('<small>KM/H</small>', '<small>km/h</small>')
 
 for a, b in [('aria-label="Steer left"', 'aria-label="Sukti kairėn"'), ('aria-label="Steer right"', 'aria-label="Sukti dešinėn"'),
@@ -114,8 +114,8 @@ rep('id="bCopy" type="button">Copy<', 'id="bCopy" type="button">Kopijuoti<')
 rep('<li><div>Click <b>Export</b>, then <b>Download</b> next to “raw OSM data”. You get a file called <span',
     '<li><div>Spausk <b>Export</b>, tada <b>Download</b> prie „raw OSM data“. Gausi failą <span')
 rep('<li><div>Drop that file below. Any OpenStreetMap <span style="font-family:var(--mono);font-size:12.5px">.osm</span> export works, including the <a href="https://www.openstreetmap.org/export#map=16/55.3800/23.1200" target="_blank" rel="noopener">Export button on openstreetmap.org</a> for a smaller area.</div></li>',
-    '<li><div>Numesk tą failą žemiau. Tinka bet koks OpenStreetMap <span style="font-family:var(--mono);font-size:12.5px">.osm</span> eksportas, ir iš <a href="https://www.openstreetmap.org/export#map=16/55.3800/23.1200" target="_blank" rel="noopener">openstreetmap.org mygtuko Export</a> mažesniam plotui.</div></li>')
-rep('<strong>Drop export.osm here</strong>', '<strong>Numesk export.osm čia</strong>')
+    '<li><div>Nutempk tą failą žemiau. Tinka bet koks OpenStreetMap <span style="font-family:var(--mono);font-size:12.5px">.osm</span> eksportas, ir iš <a href="https://www.openstreetmap.org/export#map=16/55.3800/23.1200" target="_blank" rel="noopener">openstreetmap.org mygtuko Export</a> mažesniam plotui.</div></li>')
+rep('<strong>Drop export.osm here</strong>', '<strong>Nutempk export.osm čia</strong>')
 rep('id="fileLbl">Choose file<', 'id="fileLbl">Pasirinkti failą<')
 rep('id="bDemo" type="button">Back to Raseiniai<', 'id="bDemo" type="button">Atgal į Raseinius<')
 rep('<p class="fine">The built-in map is OpenStreetMap data from 19 October 2026. A file you load stays in this browser.</p>',
@@ -138,7 +138,7 @@ rep("showErr(e.message||'This file could not be read.')", "showErr(e.message||'�
 rep("showErr('That file is over 120 MB. Export a smaller area around the town.')",
     "showErr('Failas didesnis nei 120 MB. Eksportuok mažesnį plotą aplink miestą.')")
 rep("$('#drop strong').textContent='Building '+f.name+'…';", "$('#drop strong').textContent='Kuriamas miestas: '+f.name+'…';")
-rep("$('#drop strong').textContent='Drop export.osm here';", "$('#drop strong').textContent='Numesk export.osm čia';")
+rep("$('#drop strong').textContent='Drop export.osm here';", "$('#drop strong').textContent='Nutempk export.osm čia';")
 rep("showErr('The browser could not read that file.')", "showErr('Naršyklė negalėjo perskaityti šio failo.')")
 
 # pop-ups, prompts and the job panel
@@ -177,12 +177,12 @@ for a, b in [
     ("$('#mLbl').textContent='Race · checkpoint '+(race.i+1)+'/'+race.cps.length", "$('#mLbl').textContent='Lenktynės · taškas '+(race.i+1)+'/'+race.cps.length"),
     ("toast('Passenger in','“'+mission.name+', please.”')", "toast('Keleivis įlipo','„'+mission.name+', prašau.“')"),
     ("toast('You need a car','Pull up next to the passenger.')", "toast('Reikia mašinos','Privažiuok prie keleivio.')"),
-    ("toast('The passenger gave up',streak?'Streak lost.':'')", "toast('Keleivis nelaukė',streak?'Serija nutrūko.':'')"),
-    ("toast('Too hot','Lose the police nearby first.')", "toast('Per karšta','Pirma atsikratyk policijos.')"),
+    ("toast('The passenger gave up',streak?'Streak lost.':'')", "toast('Keleivis nesulaukė',streak?'Serija nutrūko.':'')"),
+    ("toast('Too hot','Lose the police nearby first.')", "toast('Policija per arti','Pirma atsikratyk policijos.')"),
     ("toast(near.name+' garage','Nothing to fix.')", "toast('Servisas · '+near.name,'Nėra ką taisyti.')"),
     ("toast(near.name+' garage','Repair and respray cost €'+cost+'.')", "toast('Servisas · '+near.name,'Remontas ir dažai kainuoja €'+cost+'.')"),
     ("toast('Repaired and resprayed','−€'+cost+(stars()?'':' · the police lost you'))", "toast('Suremontuota ir perdažyta','−€'+cost+(stars()?'':' · policija tave pametė'))"),
-    ("toast(all?'Every landmark found':'Landmark '+n+' of '+landmarks.length,", "toast(all?'Visi ženklai rasti':'Ženklas '+n+' / '+landmarks.length,"),
+    ("toast(all?'Every landmark found':'Landmark '+n+' of '+landmarks.length,", "toast(all?'Visos lankytinos vietos rastos':'Lankytina vieta '+n+' / '+landmarks.length,"),
     ("toast(up<0?'On its roof':'On its side','Press R to put it back on the road.')", "toast(up<0?'Ant stogo':'Ant šono','Spausk R ir grįši į kelią.')"),
     ("toast('Roadblock ahead','Find another way round.')", "toast('Priekyje užtvara','Ieškok kito kelio.')"),
     ("(n>1?'Aivaras laimėjo jau '+n+' kartus iš eilės.':'Gal kitą kartą.')", "(n>1?'Aivaro pergalių iš eilės: '+n+'.':'Gal kitą kartą.')"),
@@ -191,15 +191,15 @@ for a, b in [
     ("toast(muted?'Sound off':'Sound on')", "toast(muted?'Garsas išjungtas':'Garsas įjungtas')"),
     ("toast(grassOn?'Grass on':'Grass off','G switches it.')", "toast(grassOn?'Žolė įjungta':'Žolė išjungta','Perjungi su G.')"),
     ("`Landmarks found: ${landmarks.filter(m=>m.found).length} of ${landmarks.length} · Blue: garage · Pink: race`",
-     "`Rasta ženklų: ${landmarks.filter(m=>m.found).length} / ${landmarks.length} · Mėlyna: servisas · Rožinė: lenktynės`"),
+     "`Rasta vietų: ${landmarks.filter(m=>m.found).length} / ${landmarks.length} · Mėlyna: servisas · Rožinė: lenktynės`"),
     ("pr.innerHTML='<kbd>E</kbd> '+(c.ai?'Take this car':'Get in')", "pr.innerHTML='<kbd>E</kbd> '+(c.ai?'Paimti šią mašiną':'Sėsti')"),
 ]:
     rep(a, b)
 rep("$('#mLbl').textContent=mission.kind==='taxi'?(mission.stage==='pickup'?'Pick up a passenger':'Drive passenger to'):'Delivery to'",
-    "$('#mLbl').textContent=mission.kind==='taxi'?(mission.stage==='pickup'?'Paimk keleivį':'Nuvežk keleivį'):'Pristatyk'")
+    "$('#mLbl').textContent=mission.kind==='taxi'?(mission.stage==='pickup'?'Paimk keleivį':'Nuvežk keleivį'):'Pristatymas'")
 rep("$('#mLbl').textContent='Pick up a passenger'", "$('#mLbl').textContent='Paimk keleivį'")
 rep("$('#mLbl').textContent='Drive passenger to'", "$('#mLbl').textContent='Nuvežk keleivį'")
-rep("$('#mLbl').textContent='Delivery to'", "$('#mLbl').textContent='Pristatyk'")
+rep("$('#mLbl').textContent='Delivery to'", "$('#mLbl').textContent='Pristatymas'")
 
 # best times are saved under the race's name
 rep("try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}",

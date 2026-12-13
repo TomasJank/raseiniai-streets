@@ -80,7 +80,7 @@ await check('resetToCheckpoint',()=>{
 await check('noRaceResetNormal',()=>{const t=__t,c=t.player.car;c.x+=300;t.player.x=c.x;const x0=c.x;t.resetToRoad();return{ok:!t.race&&Math.abs(c.x-x0)<300&&c.speed===0};});
 await check('dailySeed',()=>{const t=__t,sig=()=>{const d=t.races.find(r=>r.daily);return d&&d.name+':'+d.x+':'+d.z+':'+d.cps.map(q=>q.x.toFixed(1)).join(',');};
   const a=sig();t.buildMore();const b=sig();return{ok:!!a&&a===b&&t.races.filter(r=>r.daily).length===1,a:a&&a.slice(0,60)};});
-await check('confettiHides',()=>{const t=__t;t.goalsTick(.6);t.cf.visible=false;t.toast('Visi ženklai rasti','x');return{ok:t.cf.visible};});
+await check('confettiHides',()=>{const t=__t;t.goalsTick(.6);t.cf.visible=false;t.toast('Visos lankytinos vietos rastos','x');return{ok:t.cf.visible};});
 await wait(3600);
 await check('confettiGone',()=>({ok:!__t.cf.visible}));
 await check('respawnPaint',()=>{const t=__t;t.save.paint=null;const c=t.player.car;t.toast('Suremontuota ir perdažyta','x');return{ok:!document.querySelector('#gpaint').hidden&&document.querySelectorAll('#gpaintSw .gsw').length===11};});

@@ -1,15 +1,15 @@
 // ---------- goals: achievements and paint unlocks, race splits, ghost and daily race, toast queue, respawn fade, confetti (research/reports/goals.md) ----------
 // save.ach holds group progress only (a number, or an array of ids for unique groups); titles and totals can be retuned freely
 save.ach=save.ach||{};save.rsp=save.rsp||{};save.achT=save.achT||[0,0];
-const GN={km:'Kilometrai',tokens:'Ženklai',church:'Bažnyčios',races:'Lenktynės',par:'Lenktynės',daily:'Lenktynės',rec:'Lenktynės',streak:'Užsakymai',jobs:'Užsakymai',snow:'Oras ir laikas',rain:'Oras ir laikas',night:'Oras ir laikas',
+const GN={km:'Kilometrai',tokens:'Lankytinos vietos',church:'Bažnyčios',races:'Lenktynės',par:'Lenktynės',daily:'Lenktynės',rec:'Lenktynės',streak:'Užsakymai',jobs:'Užsakymai',snow:'Oras ir laikas',rain:'Oras ir laikas',night:'Oras ir laikas',
   chase:'Policija',busted:'Policija',fight:'Muštynės',fast:'Vairavimas',jump:'Vairavimas',taken:'Vairavimas',drown:'Vairavimas',poker:'Istorijos',cash:'Pinigai'};
 const ACH=[
   ['km','Pirmas kilometras','Nuvažiuok 1 km',1],
   ['km','Aplink miestą','Nuvažiuok 10 km',10],
   ['km','Raseinių vilkikas','Nuvažiuok 100 km',100],
-  ['tokens','Pirmas radinys','Surask pirmą ženklą',1,true],
-  ['tokens','Miesto žvalgas','Surask 10 ženklų',10,true],
-  ['tokens','Visi Raseiniai','Surask visus ženklus',()=>landmarks.length,true],
+  ['tokens','Pirmas radinys','Surask pirmą lankytiną vietą',1,true],
+  ['tokens','Miesto žvalgas','Surask 10 lankytinų vietų',10,true],
+  ['tokens','Visi Raseiniai','Surask visas lankytinas vietas',()=>landmarks.length,true],
   ['church','Šventoriaus svečias','Aplankyk visas Raseinių bažnyčias',()=>churches().length,true],
   ['races','Starto linija','Baik lenktynes',1,true],
   ['races','Visos trasos','Baik visas lenktynių trasas',()=>races.filter(r=>!r.daily).length,true],
@@ -92,7 +92,7 @@ function goalsToast(t){
   else if(t==='Policija sugavo')aAdd('busted',1);
   else if(t==='Nuskendai')aAdd('drown',1);
   else if(t==='Mašina paimta')aAdd('taken',1);
-  else if(t==='Visi ženklai rasti')confetti();
+  else if(t==='Visos lankytinos vietos rastos')confetti();
   else if(t==='Suremontuota ir perdažyta')respray();
 }
 function aCheck(){

@@ -38,7 +38,7 @@ function stSettings(){
 function stMission(m){
   mission=m;fare=null;
   if(!m){beam.visible=ring.visible=false;missionCool=.5;return;}
-  $('#mLbl').textContent=m.kind==='taxi'?'Nuvežk keleivį':'Pristatyk';$('#mTarget').textContent=m.name;
+  $('#mLbl').textContent=m.kind==='taxi'?'Nuvežk keleivį':'Pristatymas';$('#mTarget').textContent=m.name;
   const gy=GY(m.x,m.z);beam.visible=ring.visible=true;beam.position.set(m.x,gy+23,m.z);ring.position.set(m.x,gy+.15,m.z);showBonus();
 }
 // swap the start car for a given one (the old one never drew, so it has no lamps or doors yet)
