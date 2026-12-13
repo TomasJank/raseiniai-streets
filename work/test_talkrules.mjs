@@ -34,7 +34,7 @@ ${helpers}
 ${h.slice(da, db)}
 dlgInit();
 return {dialogTalk,dlgFacts,dlgHas,DLG,STREETS,set(S){tod=S.T;weather={kind:S.kind,temp:S.temp};NOW.v=S.date;pedClock=S.clock;STAR=S.wanted?1:0;
-  world={labels:S.shop?[{text:'Maxima',x:0,z:0}]:[],street:()=>0};CENTRE=S.center?[0,0]:[1e6,1e6];club=S.club?{x:0,z:0}:{x:1e6,z:1e6};STREET_SLUG=[S.slug];
+  world={labels:S.shop?[{text:'Maxima',x:0,z:0}]:[],street:()=>0};bus={at:S.stop?[{st:{x:0,z:0}}]:[]};CENTRE=S.center?[0,0]:[1e6,1e6];club=S.club?{x:0,z:0}:{x:1e6,z:1e6};STREET_SLUG=[S.slug];
   DLG.ev=S.ev.map(e=>({k:e.k,t:S.clock,x:e.near?0:300,z:0}));}};`;
   const P = new Function('Date', 'NOW', body)(FakeDate, NOW);
   // one talk: the script plus the blocks it was built from, each with the member who said its A lines; the facts as they

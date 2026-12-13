@@ -83,6 +83,7 @@ tu: A
 
 == topic date:1201-1230 B=old
 key: Anūkai atvažiuos per šventes?
+then: kids B
 
 == topic
 key: Kaip tavo mašina?

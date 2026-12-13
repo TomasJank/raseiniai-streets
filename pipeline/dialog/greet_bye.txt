@@ -199,6 +199,7 @@ B: Tai kad nesimiega. O tu?
 A: Ir man tas pats.
 
 == greet night
+then: late AB
 about: late
 A: Labas. Vėlu gi jau.
 B: Vėlu. Bet naktį miestas ramus, gera paeit.
