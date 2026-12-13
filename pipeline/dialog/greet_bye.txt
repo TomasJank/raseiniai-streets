@@ -186,7 +186,7 @@ A: O, labas vakaras.
 B: Labas. Ir tu dar ne namie?
 A: Nu va, dar ne.
 
-== greet evening date:1120-0120
+== greet h:19-22 date:1120-0120
 A: Labas vakaras. Ketvirtą jau tamsu.
 B: Žiema gi. Kitaip nebūna.
 
