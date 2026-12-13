@@ -20,8 +20,10 @@ const voice=JSON.parse(h.slice(h.indexOf('>',h.indexOf('id="rasVoice"'))+1,h.ind
 
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:640,height:400}});
-// a fixed day, Wednesday 18 November 2026 (a workday in November, so the nov tag and every street's entries can play); the clock runs from there
-await p.addInitScript(()=>{const D=Date,off=new D(2026,10,18,12).getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+off);}static now(){return D.now()+off;}};});
+// fixed days, not the real date: the sweep below walks 2-20 November 2026 (workdays and weekends, all inside the nov window);
+// other code sees 18 November; the clock runs from noon
+await p.addInitScript(()=>{const D=Date,t0=D.now(),at=()=>new D(2026,10,window.__day||18,12).getTime()+D.now()-t0;
+  window.Date=class extends D{constructor(...a){a.length?super(...a):super(at());}static now(){return at();}};});
 await p.addInitScript(()=>{let s=4242;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+dir+'_talk3.html');
@@ -34,7 +36,7 @@ const R=await p.evaluate(()=>{const T=__t,G=T.world.graph;
   const spots=[...T.STREETS.map(s=>T.LL(...s.views[0].ll)),...T.world.labels.map(l=>[l.x,l.z])];
   const KINDS=['s2','s3','c2','c3','kid','ck','sk'],picks=[];
   for(let n=0;n<1400;n++){const kind=KINDS[n%KINDS.length],[x,z]=spots[n%spots.length];
-    T.tod=[3,8,13,17,21,23][n%6];T.weather.temp=[-3,4,15][n%3];T.weather.kind=['clear','rain','snow'][(n>>2)%3];T.heat=n%11==0?1:0;
+    window.__day=2+n%19;T.tod=[3,8,13,17,21,23][n%6];T.weather.temp=[-3,4,15][n%3];T.weather.kind=['clear','rain','snow'][(n>>2)%3];T.heat=n%11==0?1:0;
     const mem=adults.slice(0,kind.endsWith('3')||kind==='ck'||kind==='sk'?3:2).map(q=>{const c=Object.assign(Object.create(Object.getPrototypeOf(q)),q);c.look={...q.look};c.lead=null;c.stop=n%13==0;return c;});
     if(kind==='kid')mem[1].look.age='kid';
     if(kind==='ck')mem[2].look.age='kid';
@@ -45,6 +47,7 @@ const R=await p.evaluate(()=>{const T=__t,G=T.world.graph;
       ck=(T.DLG.blocks.find(b=>(b.k==='bye'||b.k==='go')&&b.l.length===c.length&&c.every(t=>b.l.some(l=>txt(l).includes(t))))||{}).k,
       known=T.DLG.blocks.some(b=>b.k==='topic'&&b.l.every(l=>sc.some(s=>txt(l).includes(s[1])))),k=T.TALKS.findIndex(t=>t[1].every((l,i)=>sc.some(s=>s[1]===l))&&sc.filter(s=>t[1].includes(s[1])).length===t[1].length);
     picks.push({kind,comp:kind[0]==='c'||kind==='kid',kid:kind==='kid',n:mem.length,sc,k,tag:k>=0?T.TALKS[k][0]:null,meet:k>=0&&!!T.TALKS[k][2],ck,known});}
+  window.__day=0;
   // real conversations through tickGroups: who actually speaks each line
   const runs=[],led=()=>new Set(T.peds.map(q=>q.lead).filter(Boolean));
   for(let c=0;c<14;c++){const [x,z]=spots[(c*5)%spots.length];T.player.x=x;T.player.z=z;T.player.car.x=x;T.player.car.z=z;T.resetToRoad();T.tod=13;T.steps(60);
@@ -79,7 +82,7 @@ check('companions (and a parent with a kid) end with a let\'s-go block',Q.filter
 check('kid talks only and always when the kid is the second speaker',P.every(x=>(x.tag==='kid')===x.kid),P.filter(x=>(x.tag==='kid')!==x.kid).slice(0,3).map(x=>[x.kind,x.tag]));
 check('meet talks never for people walking together',P.filter(x=>x.comp).every(x=>!x.meet),P.filter(x=>x.comp&&x.meet).map(x=>x.sc[0]));
 const used=new Set(P.map(x=>x.tag));
-check('every tag actually gets picked (on the fixed November day)',tags.filter(t=>!used.has(t)).length===0,tags.filter(t=>!used.has(t)));
+check('every tag actually gets picked (2-20 November)',tags.filter(t=>!used.has(t)).length===0,tags.filter(t=>!used.has(t)));
 const rAlt=r=>r.who.every((w,i)=>!i||w[0]!==r.who[i-1][0]);
 check('14 real conversations: finish, nobody speaks twice in a row',R.runs.every(r=>r.done&&r.who.length===r.n&&rAlt(r)),R.runs.filter(r=>!r.done||!rAlt(r)).map(r=>r.who));
 const all=[...new Set([...TALKS.flatMap(t=>t[1]),...BYE.flat(),...HM,...GO.flat()])];
