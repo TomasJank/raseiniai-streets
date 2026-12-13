@@ -36,7 +36,7 @@ function pwWanted(dt){
   const n=stars();if(!n){PW.n=0;return;}
   if(n!==PW.n){PW.n=n;PW.decay=PW_DECAY[n-1];}
   if(PW.seen||!PW.last){PW.last=pwHere();if(PW.seen)PW.decay=PW_DECAY[n-1];}
-  else if((PW.decay-=dt)<=0){heat=n-1;PW.n=n-1;PW.decay=n>1?PW_DECAY[n-2]:0;if(n===1)toast('Lost the police','They gave up the chase.');showWanted();}
+  else if((PW.decay-=dt)<=0){heat=n-1;PW.n=n-1;PW.decay=n>1?PW_DECAY[n-2]:0;if(n===1)toast('Pabėgai nuo policijos','Jie nustojo vytis.');showWanted();}
 }
 function pwPatrol(dt){
   let c=PW.patrol;

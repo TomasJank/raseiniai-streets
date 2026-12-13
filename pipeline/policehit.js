@@ -29,11 +29,11 @@ function phTow(c){
   player.hp=2;fight.hurtT=pedClock;
   heat=0;bustT=0;streak=0;showBonus();showWanted();while(cops.length)removeCop(cops[0]);clearBlocks();store();
   // the swap happens behind black: fadeT only starts fading in from the next frame
-  fade(1);fadeT=.8;snapCamera();toast('Car towed',fee?`Police wrecked it. Impound €${fee}, −3 HP.`:'Police wrecked it. −3 HP.');
+  fade(1);fadeT=.8;snapCamera();toast('Mašina nutempta',fee?`Policija ją sudaužė. Aikštelė €${fee}, −3 HP.`:'Policija ją sudaužė. −3 HP.');
 }
 // hurtCar runs inside driveCar's wrappers, which still read player.car: tow after the frame's driving, in updatePolice
 {const up0=updatePolice,hc0=hurtCar;
   updatePolice=function(dt){up0(dt);const c=PH.tow;PH.tow=null;if(c&&c===player.car)phTow(c);phFoot(dt);};
   hurtCar=function(c,v){const tow=!c.dead&&c===player.car&&phChase();if(!tow)return hc0(c,v);
-    // a car about to be towed gets 'Car towed' only, not 'Engine dead, get out (E)' first
+    // a car about to be towed gets 'Mašina nutempta' only, not 'Variklis neveikia' first
     const t=toast;toast=()=>{};try{hc0(c,v);}finally{toast=t;}if(c.dead)PH.tow=c;};}

@@ -3,8 +3,8 @@
 // hold right now, weighted towards the most specific; a topic's `then` concept steers the closer so the talk winds down from
 // what was said. Fresh news outweighs everything else, so the first talks after an event are about it. Town memory: what the player did lately (DLG.ev) and facts set by earlier talks (DLG.flags).
 const DLG={blocks:null,ev:[],flags:new Map(),recent:[]};
-const DLG_TOAST={'Car taken':'theft','Busted':'busted','Lost the police':'escaped','Ran a red light':'redlight',
-  'Kažkas skambina policijai':'fight','Muštynės prie L klubo':'clubfight','Sunk':'sunk','Drowned':'sunk'};
+const DLG_TOAST={'Mašina paimta':'theft','Policija sugavo':'busted','Pabėgai nuo policijos':'escaped','Važiavai per raudoną':'redlight',
+  'Kažkas skambina policijai':'fight','Muštynės prie L klubo':'clubfight','Nuskendo':'sunk','Nuskendai':'sunk'};
 function dlgEvent(k){const P=player.mode==='car'&&player.car?player.car:player;DLG.ev.push({k,t:pedClock,x:P.x,z:P.z});if(DLG.ev.length>40)DLG.ev.shift();}
 {const t0=toast,r0=runOver;
   toast=function(big,small){for(const s in DLG_TOAST)if(String(big).startsWith(s)){dlgEvent(DLG_TOAST[s]);break;}return t0(big,small);};

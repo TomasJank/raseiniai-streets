@@ -325,7 +325,7 @@ function gvpCops(dt){
   const press0=press;
   press=function(code){if(GVP.cine&&code!=='KeyV')return;press0(code);};
   const toast0=toast;
-  toast=function(big,small){if((big==='Busted'||big==='Car towed')&&GVP.stage==='escape')GVP.busted=true;return toast0(big,small);};
+  toast=function(big,small){if((big==='Policija sugavo'||big==='Mašina nutempta')&&GVP.stage==='escape')GVP.busted=true;return toast0(big,small);};
 }
 // ---- Gvidas reacts to the driving while he rides along. One line at a time, never over another of his lines, at most one every
 // 6 s and the same kind every 20 s, so he comments rather than nags. The check runs before gvpUpdate, whose chase branch returns early.
@@ -346,5 +346,5 @@ function gvpReactTick(dt){
 {const ci0=carImpact,ro0=runOver,t0=toast,gu0=gvpUpdate;
   carImpact=function(c,n,closing){const r=ci0(c,n,closing);if(c===player.car&&closing>6)gvpReact('crash');return r;};
   runOver=function(p){const was=p.mode;ro0(p);if(was!=='down'&&p.mode==='down')gvpReact('ped');};
-  toast=function(big,small){if(String(big).startsWith('Ran a red light'))gvpReact('redlight');return t0(big,small);};
+  toast=function(big,small){if(String(big).startsWith('Važiavai per raudoną'))gvpReact('redlight');return t0(big,small);};
   gvpUpdate=function(dt){gvpReactTick(dt);return gu0(dt);};}

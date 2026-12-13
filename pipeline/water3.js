@@ -154,7 +154,7 @@ function w3Splash(x,y,z){
   walk=function(dt){
     walk3(dt);const d=w3Foot;
     if(d){d.t+=dt;if(d.t>1.5)fade(Math.min(1,(d.t-1.5)/.7));
-      if(d.t>W3_SINK){w3Foot=null;fight.pDown=0;[player.x,player.z]=w3Home();heat=0;showWanted();while(cops.length)removeCop(cops[0]);snapCamera();fadeT=.8;toast('Drowned','You wake up on the bank.');}return;}
+      if(d.t>W3_SINK){w3Foot=null;fight.pDown=0;[player.x,player.z]=w3Home();heat=0;showWanted();while(cops.length)removeCop(cops[0]);snapCamera();fadeT=.8;toast('Nuskendai','Pabudai ant kranto.');}return;}
     if(player.mode!=='foot'||fight.pDown>0)return;
     if(!inWater(player.x,player.z)){w3Dry=[player.x,player.z,player.h];return;}
     if(water3Depth(player.x,player.z)<=W3_BAND)return;
