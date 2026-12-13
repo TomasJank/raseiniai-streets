@@ -168,3 +168,6 @@ was reading a traffic car that perf.js had hidden.
 
 ## 16. Everything in index.html is public
 - **Rule:** the page embeds its assets, so anything built into it ships on the next push. Keep trial assets in an ignored folder and patch a copy of index.html instead. Check licences before embedding.
+
+## 17. Settled owner decisions
+- On-screen text is Lithuanian everywhere (owner, 2026-12-12); the name, credits line, key caps and place names excepted. New player-facing text is written in Lithuanian at its source; no translation layer.
