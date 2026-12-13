@@ -5,9 +5,9 @@ The player's bodies (`pipeline/add_mhchars.py` embeds them as `asset_ubc_<look>`
 | File | Look | Made from |
 |---|---|---|
 | `m_track.glb` (364 KB, sha256 20fcd9ef99e2af7bc0321af8f780a4b38c36477c3eaeedfb48d6f639c371bb4b) | male tracksuit | UBC `Superhero_Male_FullBody` body, `Hair_Buzzed`, brows; Fantasy outfits `Male_Ranger_Legs` as the trousers; jacket, zip and stripes made in Blender; trainers |
-| `f_crop_pink.glb` (390 KB, sha256 ecdbd04987e2e05fc4440c605c0457d395c4465879b02e0939eae0b0c1e7ef3f) | pink crop top | UBC `Superhero_Female_FullBody` body made fuller in Blender (hips +6 %, bust +1.5 cm), `Hair_Long`, brows; crop top and tights made in Blender from the body; trainers |
-| `m_tank.glb` (362 KB, sha256 e69f37182fe8b4d2eff3c436fd87c88ecfb560fc10889aeb9cf1dd27fc3318f2) | male tank top | the tracksuit's body, hair, brows and trainers; tank top made in Blender from the body; Fantasy outfits `Male_Ranger_Legs` as the light blue trousers (the game draws their stripes) |
-| `f_gym.glb` (386 KB, sha256 86c264a9b709604fc97bfd2123b1fcb570b6bc7db6e0a22b29fb79d83c435a42) | gym set | the pink crop top's fuller body, hair and brows; sports top, under-band, cycling shorts and waistband made in Blender from the body; trainers |
+| `f_crop_pink.glb` (399 KB, sha256 ecdbd04987e2e05fc4440c605c0457d395c4465879b02e0939eae0b0c1e7ef3f) | pink crop top | UBC `Superhero_Female_FullBody` body made fuller in Blender (hips +6 %, bust +1.5 cm), `Hair_Long`, brows; crop top and tights made in Blender from the body; trainers |
+| `m_tank.glb` (371 KB, sha256 e69f37182fe8b4d2eff3c436fd87c88ecfb560fc10889aeb9cf1dd27fc3318f2) | male tank top | the tracksuit's body, hair, brows and trainers; tank top made in Blender from the body; Fantasy outfits `Male_Ranger_Legs` as the light blue trousers (the game draws their stripes) |
+| `f_gym.glb` (396 KB, sha256 86c264a9b709604fc97bfd2123b1fcb570b6bc7db6e0a22b29fb79d83c435a42) | gym set | the pink crop top's fuller body, hair and brows; sports top, under-band, cycling shorts and waistband made in Blender from the body; trainers |
 
 The `.json` beside each is the metadata `mhchars.js` reads (sex, height, credits; `stripes` sets the grey and width of a look's drawn stripes).
 
