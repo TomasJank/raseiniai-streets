@@ -58,7 +58,7 @@ const sex=await p.evaluate(()=>{const T=__t,bad=[];let n=0;for(let k=0;k<80;k++)
 check('gendered lines agree with speaker and listener',sex.bad.length===0,sex);
 
 // 6. town memory: a stolen car makes theft gossip likely nearby, and a block's set: fact is seen by later talks
-const ev=await p.evaluate(()=>{const T=__t;T.toast('Car taken');const m0=T.pair('meet'),F=T.dlgFacts(m0,T.player.car.x,T.player.car.z);let hit=0;
+const ev=await p.evaluate(()=>{const T=__t;T.toast('Mašina paimta');const m0=T.pair('meet'),F=T.dlgFacts(m0,T.player.car.x,T.player.car.z);let hit=0;
   for(let k=0;k<20;k++){T.DLG.recent=[];const m=T.pair('meet',undefined,T.player.car.x+3,T.player.car.z+3),s=T.dialogTalk(m,m[0].x,m[0].z);
     if(s.some(([,t])=>T.blockOf(t).some(b=>b.w.some(c=>/^(ev|saw):theft$/.test(c)))))hit++;}
   const setter=T.DLG.blocks.find(b=>b.set);let flag=false;if(setter){T.DLG.flags.clear();const m=T.pair('meet');

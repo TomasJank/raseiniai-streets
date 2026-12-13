@@ -96,7 +96,7 @@ await check('firefoxPS5Table',()=>{const T=__t,c=T.home();const ax=Array(10).fil
   mk({1:1},ax);__keys.length=0;T.steps(1);const cross=[...__keys];mk({},ax);T.steps(1);
   const a3=ax.slice();a3[9]=-1;mk({},a3);__keys.length=0;T.steps(1);const up=[...__keys];mk({},ax);T.steps(1);
   const rows=[...document.querySelectorAll('#help .padh')].map(e=>e.textContent);const ty=T.PG.type;GP=null;T.steps(1);
-  return{ok:gas===1&&sp>3&&cross.join()==='Space'&&up.join()==='KeyM'&&ty==='ps'&&rows.includes('Cross')&&rows.includes('R2 / L2'),gas,cross,up,ty,rows:rows.length};});
+  return{ok:gas===1&&sp>3&&cross.join()==='Space'&&up.join()==='KeyM'&&ty==='ps'&&rows.includes('✕')&&rows.includes('R2 / L2'),gas,cross,up,ty,rows:rows.length};});
 
 await check('disconnectCleans',()=>{const T=__t;T.home();gp({},[0,0,0,0]);T.steps(1);gp({0:1,7:1},[.8,0,0,0]);T.steps(5);const was=T.KEY.Space;GP=null;T.steps(2);
   return{ok:was&&!T.KEY.Space&&!T.KEY.ArrowUp&&T.PADN.st===null&&T.PADN.th===null&&!document.querySelector('#help .padh')};});

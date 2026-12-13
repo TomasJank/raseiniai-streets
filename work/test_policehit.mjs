@@ -41,7 +41,7 @@ await check('towWithNoCash',()=>{__t.foot();__t.heat=2;__t.cash=40;const P=__t.p
   __t.hurtCar(c,2);__t.updatePolice(.016);return{ok:P.mode==='foot'&&__t.cash===0,cash:__t.cash};});
 
 // fixdead: a tow in real frames keeps the fleet's headlamp pair in the scene (walk() re-parented it into the towed body: every lit
-// material relinked, a long freeze on the tow frame), shows 'Car towed' only, swaps behind black, and draws the mannequin at once
+// material relinked, a long freeze on the tow frame), shows 'Mašina nutempta' only, swaps behind black, and draws the mannequin at once
 await check('towInRealFrames',()=>new Promise(res=>{__t.foot();while(__t.cops.length)__t.removeCop(__t.cops[0]);
   const P=__t.player,c=__t.newCar(P.x,P.z,0,0x74767a),spots=()=>{let n=0;__t.scene.traverseVisible(o=>{if(o.isSpotLight)n++;});return n;};
   P.mode='car';P.car=c;let n=0,n0,fig,fade,at;
@@ -50,7 +50,7 @@ await check('towInRealFrames',()=>new Promise(res=>{__t.foot();while(__t.cops.le
     if(n>5&&fig===undefined&&P.mode==='foot'){const e=__t.pedMesh[1].instanceMatrix.array,o=__t.PLAYER_I*16;fig=__t.CHAR.use[__t.PLAYER_I]===1&&(Math.abs(e[o])+Math.abs(e[o+5])<1e-3||e[o+13]<-100);fade=+(__t.fadeEl&&__t.fadeEl.style.opacity);}
     if(n<16)return requestAnimationFrame(f);
     const T=__t.TQ,said=[...(T?T.q.map(a=>a[0]):[]),...(!T||T.at!==at?[document.querySelector('#toast').firstChild.textContent]:[])];
-    res({ok:P.mode==='foot'&&spots()===n0&&n0>0&&fig&&fade>.9&&said.includes('Car towed')&&!said.includes('Engine dead'),spots:[n0,spots()],fig,fade,said});};
+    res({ok:P.mode==='foot'&&spots()===n0&&n0>0&&fig&&fade>.9&&said.includes('Mašina nutempta')&&!said.includes('Variklis neveikia'),spots:[n0,spots()],fig,fade,said});};
   requestAnimationFrame(f);}));
 
 await p.waitForTimeout(300);

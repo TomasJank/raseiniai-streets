@@ -100,7 +100,7 @@ await check('directCallStaysInstant',()=>{const T=__t,P=T.player,c=T.foot(1.6,0)
 
 await check('holdEBrakesThenExits',()=>{const T=__t,P=T.player,c=T.home();c.speed=8;const x0=c.x,z0=c.z;T.key('keydown','KeyE');let t=0,toast='';
   T.steps(300,.016,()=>{t+=.016;return P.mode==='foot';});T.key('keyup','KeyE');toast=document.querySelector('#toast').textContent;
-  return{ok:P.mode==='foot'&&c.speed===0&&T.CE.ph==='out'&&!/Slow down/.test(toast),t:+t.toFixed(2),dist:+Math.hypot(c.x-x0,c.z-z0).toFixed(1)};});
+  return{ok:P.mode==='foot'&&c.speed===0&&T.CE.ph==='out'&&!/Pirma sulėtink/.test(toast),t:+t.toFixed(2),dist:+Math.hypot(c.x-x0,c.z-z0).toFixed(1)};});
 
 await check('tapLatchesStop',()=>{const T=__t,P=T.player,c=T.home();c.speed=8;T.tap('KeyE');let t=0;T.steps(300,.016,()=>{t+=.016;return P.mode==='foot';});
   return{ok:P.mode==='foot'&&c.speed===0,t:+t.toFixed(2)};});

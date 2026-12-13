@@ -106,7 +106,7 @@ const ctxG=await b.newContext({viewport:{width:1100,height:640}});
 await ctxG.addInitScript(()=>{const v=Array.from({length:17},()=>({pressed:false,value:0}));navigator.getGamepads=()=>[{id:'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c)',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:v}];});
 await open(ctxG);
 await check('padWording',async()=>{const tip=document.getElementById('stTip');let a=tip.textContent;__t.TUT.i=1;__t.TUT.shown=false;await new Promise(r=>setTimeout(r,300));
-  return{ok:/kairioji svirtelė/.test(a)&&/Circle/.test(tip.textContent),a,b:tip.textContent};});
+  return{ok:/kairioji svirtelė/.test(a)&&/○/.test(tip.textContent),a,b:tip.textContent};});
 await ctxG.close();
 
 // ---- title: asked for with #title (automated browsers skip it otherwise) ----

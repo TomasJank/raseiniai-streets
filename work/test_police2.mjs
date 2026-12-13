@@ -55,7 +55,7 @@ await check('starsDecayOnlyUnseen',()=>{const T=__t;T.reset();T.stub(true);T.hea
   T.police(600,.1);const seenStars=T.stars(),seenFlash=document.getElementById('stars').classList.contains('unseen');
   c.x+=600;let t=0,to1=null,to0=null,flash=false;while(t<70&&T.stars()>0){T.police(1,.1);t+=.1;if(T.stars()===1&&to1==null)to1=+t.toFixed(1);if(document.getElementById('stars').classList.contains('unseen'))flash=true;}
   to0=+t.toFixed(1);const toast=T.toastText();T.stub(false);T.reset();
-  return{ok:seenStars===2&&!seenFlash&&flash&&Math.abs(to1-40)<.3&&Math.abs(to0-60)<.4&&/Lost the police/.test(toast),seenStarsAfter60s:seenStars,toOneStarS:to1,toNoStarsS:to0,flashedWhileUnseen:flash,toast};});
+  return{ok:seenStars===2&&!seenFlash&&flash&&Math.abs(to1-40)<.3&&Math.abs(to0-60)<.4&&/Pabėgai nuo policijos/.test(toast),seenStarsAfter60s:seenStars,toOneStarS:to1,toNoStarsS:to0,flashedWhileUnseen:flash,toast};});
 
 await check('hideBehindBuilding',()=>{const T=__t;T.reset();T.stub(true);T.heat=1.5;T.showWanted();const s=T.spot(25,true);const c=T.cop(s[0],s[1]);T.police(3,.05);
   const was=T.PW.seen,P=T.player,x0=P.x,z0=P.z;let hide=null;
@@ -64,7 +64,7 @@ await check('hideBehindBuilding',()=>{const T=__t;T.reset();T.stub(true);T.heat=
   T.at(hide[0],hide[1]);T.police(1,.05);const oneMiss=T.PW.seen;T.police(1,.05);const twoMiss=T.PW.seen;
   T.drawMini();const L=T.PW.last,lastAt=L&&+Math.hypot(L.x-hide[0],L.z-hide[1]).toFixed(2);T.police(20,.05);const kept=T.PW.last===L;
   let t=.1;while(t<30&&T.stars()>0){T.police(1,.1);t+=.1;}const toast=T.toastText();T.stub(false);T.reset();
-  return{ok:was&&oneMiss&&!twoMiss&&lastAt<.01&&kept&&Math.abs(t+1-20)<.4&&/Lost the police/.test(toast),seenBefore:was,afterOneMiss:oneMiss,afterTwoMisses:twoMiss,lastSeenAtLastSeenFrameM:lastAt,lastKeptWhileUnseen:kept,lostAfterUnseenS:+(t+1).toFixed(1),copToHideM:+Math.hypot(c.x-hide[0],c.z-hide[1]).toFixed(1)};});
+  return{ok:was&&oneMiss&&!twoMiss&&lastAt<.01&&kept&&Math.abs(t+1-20)<.4&&/Pabėgai nuo policijos/.test(toast),seenBefore:was,afterOneMiss:oneMiss,afterTwoMisses:twoMiss,lastSeenAtLastSeenFrameM:lastAt,lastKeptWhileUnseen:kept,lostAfterUnseenS:+(t+1).toFixed(1),copToHideM:+Math.hypot(c.x-hide[0],c.z-hide[1]).toFixed(1)};});
 
 await check('searchFollowsHeading',()=>{const T=__t;T.reset();T.stub(true);const P=T.player,x0=P.x,z0=P.z,H=.7;T.heat=1.5;T.showWanted();
   T.PW.last={x:x0,z:z0,h:H,t:T.PW.t};T.at(x0+400,z0);const c=T.cop(x0+4,z0);T.pwSight();const legs=[];

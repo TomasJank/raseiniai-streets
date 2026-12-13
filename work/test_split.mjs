@@ -30,7 +30,7 @@ const open=async()=>{const p=await ctx.newPage(),sw={sw:0,net:0};
   p.on('requestfailed',r=>failed.push(r.url().slice(-80)));
   p.on('response',r=>{if(r.url().includes('/assets/'))sw[r.fromServiceWorker()?'sw':'net']++;});
   const t0=Date.now();await p.goto(url);
-  await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&document.getElementById('placeSub').textContent!=='Loading…',null,{timeout:120000});
+  await p.waitForFunction(()=>window.__t&&__t.world&&__t.world.cars.length&&document.getElementById('placeSub').textContent!=='Kraunama…',null,{timeout:120000});
   return {p,sw,ms:Date.now()-t0};};
 
 // cold

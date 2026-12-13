@@ -25,7 +25,7 @@ const ADULT={age:'adult',male:false},YOUNG={age:'adult',male:true,young:true};
 
 await check('setup',()=>{const T=__t,L=T.world.labels.find(q=>/maxima/i.test(q.text)),c=T.player.car;c.x=L.x+40;c.z=L.z+40;c.speed=0;T.resetToRoad();T.player.car.speed=0;T.tod=13;
   T.enterExit();return{ok:T.player.mode==='foot',mode:T.player.mode,hp:T.player.hp};});
-await check('touchButton',()=>{const e=document.querySelector('#touch #tHit');return{ok:!!e&&e.dataset.press==='KeyX'&&e.textContent==='HIT'};});
+await check('touchButton',()=>{const e=document.querySelector('#touch #tHit');return{ok:!!e&&e.dataset.press==='KeyX'&&e.textContent==='SMŪGIS'};});
 await check('oneHitStagger',A=>{const T=__t,q=T.put(T.peds[0],.9,A);T.hideAll([q]);T.steps(1);T.put(q,.9,A);
   T.press('KeyX');T.steps(1);return{ok:q.hp===2&&q.mode==='stagger',hp:q.hp,mode:q.mode,victims:T.fight.victims.includes(q)};},ADULT);
 await check('cooldown',A=>{const T=__t,q=T.put(T.peds[1],.9,A);T.hideAll([q]);T.steps(20);T.put(q,.9,A);

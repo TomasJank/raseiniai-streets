@@ -37,7 +37,7 @@ await ev('stuck',()=>{const T=__t,W=T.world,c=T.player.car;
   // nose into a building wall
   let put=false;for(const bo of W.buildings){const x=(bo.mnx+bo.mxx)/2,z=bo.mxz+2.6;if(!W.inBuilding(x,z)&&W.inBuilding(x,z-3)&&!W.collide(x,z,1.2).hit){c.x=x;c.z=z;c.h=c.trav=Math.PI;c.speed=0;c.hp=1;c.dead=false;T.syncCar(c);put=true;break;}}
   if(!put)return'no wall';const x0=c.x,z0=c.z;let toastAt=null,resetAt=null;
-  for(let i=0;i<300&&resetAt==null;i++){T.drive(1,['KeyW']);if(toastAt==null&&/Stuck/.test(T.toastText()))toastAt=+(i*.033).toFixed(1);if(Math.hypot(c.x-x0,c.z-z0)>4)resetAt=+(i*.033).toFixed(1);}
+  for(let i=0;i<300&&resetAt==null;i++){T.drive(1,['KeyW']);if(toastAt==null&&/Įstrigai/.test(T.toastText()))toastAt=+(i*.033).toFixed(1);if(Math.hypot(c.x-x0,c.z-z0)>4)resetAt=+(i*.033).toFixed(1);}
   return{toastAtS:toastAt,resetAtS:resetAt};});
 await ev('camera',()=>{const T=__t;T.shake=.9;T.camFeel(.016);const peak=[];for(let i=0;i<90;i++){T.camFeel(.016);peak.push(Math.abs(T.camRoll));}
   return{peakRollDeg:+(Math.max(...peak)*57.3).toFixed(2),after1_5sDeg:+(peak[peak.length-1]*57.3).toFixed(3)};});

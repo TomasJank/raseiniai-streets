@@ -39,8 +39,8 @@ await check('achToastText',()=>{const q=__t.TQ,txt=document.querySelector('#toas
 await check('achSaved',()=>{const s=JSON.parse(localStorage.getItem('raseiniai-streets-save')||'null')||{};__t.save.cash=0;return{ok:typeof __t.save.ach.km==='number'&&true,ach:Object.keys(__t.save.ach)};});
 await check('weatherNight',()=>{const t=__t,c=t.player.car;c.speed=10;t.weather.kind='snow';t.weather.amt=1;t.tod=3;t.goalsTick(2);
   return{ok:t.save.ach.snow>=2&&t.save.ach.night===1,snow:t.save.ach.snow};});
-await check('chaseLost',()=>{const t=__t;t.heat=3.5;t.goalsTick(.016);t.heat=0;t.toast('Lost the police','x');return{ok:t.save.ach.chase===1};});
-await check('jobsToast',()=>{const t=__t,n0=t.save.ach.jobs||0;t.toast('Delivered +€40','x');t.toast('Fare paid +€40');return{ok:t.save.ach.jobs===n0+2};});
+await check('chaseLost',()=>{const t=__t;t.heat=3.5;t.goalsTick(.016);t.heat=0;t.toast('Pabėgai nuo policijos','x');return{ok:t.save.ach.chase===1};});
+await check('jobsToast',()=>{const t=__t,n0=t.save.ach.jobs||0;t.toast('Pristatyta +€40','x');t.toast('Kelionė apmokėta +€40');return{ok:t.save.ach.jobs===n0+2};});
 await check('jump',()=>{const t=__t,c=t.player.car;t.D3.log.push({t:t.ENV.t.value,car:'player',axle:0,v:20,s:1});c.ride=c.ride||{};c.ride.air=.4;t.goalsTick(.016);return{ok:t.save.ach.jump===1};});
 await check('fight3',()=>{const t=__t,P=t.player;const car=P.car;P.mode='foot';P.car=null;const ps=t.peds.slice(0,3),m=ps.map(q=>q.mode);t.fight.last=t.pedClock;
   ps.forEach(q=>{q.mode='fight';q.x=P.x+2;q.z=P.z+2;});t.goalsTick(.016);ps.forEach((q,i)=>q.mode=m[i]||'walk');t.fight.last=t.pedClock;
@@ -80,10 +80,10 @@ await check('resetToCheckpoint',()=>{
 await check('noRaceResetNormal',()=>{const t=__t,c=t.player.car;c.x+=300;t.player.x=c.x;const x0=c.x;t.resetToRoad();return{ok:!t.race&&Math.abs(c.x-x0)<300&&c.speed===0};});
 await check('dailySeed',()=>{const t=__t,sig=()=>{const d=t.races.find(r=>r.daily);return d&&d.name+':'+d.x+':'+d.z+':'+d.cps.map(q=>q.x.toFixed(1)).join(',');};
   const a=sig();t.buildMore();const b=sig();return{ok:!!a&&a===b&&t.races.filter(r=>r.daily).length===1,a:a&&a.slice(0,60)};});
-await check('confettiHides',()=>{const t=__t;t.goalsTick(.6);t.cf.visible=false;t.toast('Every landmark found','x');return{ok:t.cf.visible};});
+await check('confettiHides',()=>{const t=__t;t.goalsTick(.6);t.cf.visible=false;t.toast('Visi ženklai rasti','x');return{ok:t.cf.visible};});
 await wait(3600);
 await check('confettiGone',()=>({ok:!__t.cf.visible}));
-await check('respawnPaint',()=>{const t=__t;t.save.paint=null;const c=t.player.car;t.toast('Repaired and resprayed','x');return{ok:!document.querySelector('#gpaint').hidden&&document.querySelectorAll('#gpaintSw .gsw').length===11};});
+await check('respawnPaint',()=>{const t=__t;t.save.paint=null;const c=t.player.car;t.toast('Suremontuota ir perdažyta','x');return{ok:!document.querySelector('#gpaint').hidden&&document.querySelectorAll('#gpaintSw .gsw').length===11};});
 await check('tickCost',()=>{const t=__t;t.enterCar();const t0=performance.now();for(let i=0;i<2000;i++)t.goalsTick(.016);const ms=(performance.now()-t0)/2000;return{ok:ms<.3,ms};});
 await check('loadBackCompat',()=>{const t=__t;return{ok:Object.values(t.save.races).every(v=>typeof v==='number')};});
 
