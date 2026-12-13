@@ -107,6 +107,7 @@ export function judge(tk, mem, meta, P) {
     const { m, a } = p, A = mem[a], B = mem[1 - a];
     if (m.k !== p.b.k) bad.push(['kind', m.k + ' played as ' + p.b.k + ': ' + texts(m)[0]]);
     for (const c of m.w) {
+      if (/^!?plan$/.test(c)) { if ((c[0] !== '!') !== !!(job && job[2])) bad.push(['plan', c + ' after ' + (job ? job.join(' ') : 'none') + ': ' + texts(m)[0]]); continue; }
       if (/^!?c:/.test(c)) { if ((c[0] !== '!') !== (job && job[0] === c.replace(/^!?c:/, ''))) bad.push(['concept', c + ' after ' + (job ? job[0] : 'none') + ': ' + texts(m)[0]]); continue; }
       if (/^(meet|comp|kid)$/.test(c)) continue;
       if (!P.dlgHas(c, tk.F, A, B)) bad.push(['window:' + kindOf(c), c + ': ' + texts(m)[0]]);
@@ -115,7 +116,7 @@ export function judge(tk, mem, meta, P) {
     if (m.then) {
       if (m.k === 'greet') gjob = m.then[0];
       else if (gjob && m.then[0] !== gjob) bad.push(['greetTopic', gjob + ' then ' + m.then[0] + ': ' + texts(m)[0]]);
-      job = [m.then[0], m.then[1] === 'A' ? a : m.then[1] === 'B' ? 1 - a : -1];
+      job = [m.then[0], m.then[1] === 'A' ? a : m.then[1] === 'B' ? 1 - a : -1, m.then[2] === 'plan'];
     }
     if ((m.k === 'bye' || m.k === 'go') && m.by && job && job[1] >= 0 && m.by !== 'any' && a !== (m.by === 'own' ? job[1] : 1 - job[1]))
       bad.push(['closerBy', m.by + ' ' + job[0] + ': ' + texts(m)[0]]);
@@ -142,6 +143,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   check('oneBlockPerSubject', ['about']);
   check('closerByWhoseErrand', ['closerBy', 'concept']);
   check('greetingNarrowsTopic', ['greetTopic']);
+  check('noNowCloserAfterPlan', ['plan']);
   check('blocksInTheirWindows', Object.keys(count).filter(k => k.startsWith('window:')).concat(['kind']));
   check('noTuFromYoungToOld', ['tu']);
   check('greetingTopicCloser', ['incomplete']);

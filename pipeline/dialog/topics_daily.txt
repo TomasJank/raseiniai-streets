@@ -266,7 +266,7 @@ A: Nevalg{ęs|iusi}?
 B: Nuo vakaro nieko. Paskui iškart bandelės.
 
 == topic
-then: doctor A
+then: doctor A plan
 about: appointment
 A: Užsiregistravau pas akių gydytoją.
 B: Kada priims?
@@ -436,7 +436,7 @@ A: Brangios dabar?
 B: Brangios. Bet ką padarysi, savų nepaliksi.
 
 == topic !sun
-then: church AB
+then: church AB plan
 tu: A
 A: Klebonas sekmadienį ilgai sakė pamokslą.
 B: Ilgai. Aš net užsnūdau.
@@ -750,7 +750,6 @@ A: Tai jau penkiolika minučių liko.
 B: Va, todėl ir skubu.
 
 == topic meet shop h:8-21 B=m !B=young
-then: shop B
 tu: A
 A: Ko čia stovi?
 B: Žmonos laukiu. Į parduotuvę užėjo, sakė, minutei.

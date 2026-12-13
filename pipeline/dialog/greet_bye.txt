@@ -249,7 +249,7 @@ A: O, labas! Ir tu apsipirkt?
 B: Nu jo, duona baigėsi.
 
 == greet shop h:8-22
-then: shop B
+then: home B
 about: shopping
 A: Labas. Ką, pilni krepšiai?
 B: Krepšiai pilni, tik piniginė tuščia.
@@ -312,14 +312,14 @@ A: Nu, nesulaikysiu tavęs ilgiau.
 B: Tikrai turiu lėkt. Kitą kartą ilgiau pakalbėsim.
 A: Būtinai. Iki!
 
-== bye c:bus stop h:5-23
+== bye c:bus stop h:5-23 !plan
 by: own
 tu: B
 A: Va, mano autobusas atvažiuoja, bėgu!
 B: Bėk, nepražiopsok!
 A: Iki!
 
-== bye c:bus stop h:5-23
+== bye c:bus stop h:5-23 !plan
 by: own
 tu: A
 A: Ai, jau mano autobusas. Nu, laikykis.
@@ -332,7 +332,7 @@ A: Nu gerai, eisiu į stotį, kad nepavėluočiau.
 B: Gero kelio. Paskambink, kai nuvažiuosi.
 A: Paskambinsiu. Iki!
 
-== bye c:bus stop h:5-23
+== bye c:bus stop h:5-23 !plan
 by: own
 tu: AB
 A: Žiūrėk, autobusas jau posūkyje. Lekiu!
@@ -448,7 +448,7 @@ A: Eisiu, anūkai atvažiuos, o pyragas neiškeptas.
 B: Tai sėkmės su pyragu!
 A: Ačiū, vaikeli. Su Dievu.
 
-== bye c:doctor workday h:6-9.75
+== bye c:doctor workday h:6-9.75 !plan
 by: own
 about: appointment
 A: Nu, einu, man pas gydytoją dešimtą.
@@ -462,7 +462,7 @@ A: Gerai, dar į vaistinę reikia užsukt.
 B: Eik. Ir pasveik greičiau.
 A: Pasistengsiu. Iki!
 
-== bye c:doctor workday h:7-15 A=old B=young
+== bye c:doctor workday h:7-15 A=old B=young !plan
 by: own
 about: appointment
 A: Na, eisiu, kol poliklinikoj eilė nedidelė.
@@ -476,7 +476,7 @@ A: Saugok save, girdi? Nesirk.
 B: Stengsiuos. Ačiū, kad paklausei.
 A: Tai būk sveik{as|a}. Iki!
 
-== bye c:church h:7-19
+== bye c:church sun h:8-11.5 !plan
 by: own
 tu: B
 A: Nu, eisiu, mišios tuoj prasidės.
@@ -484,7 +484,7 @@ B: Eik. Ir už mane pasimelsk.
 A: Pasimelsiu. Su Dievu.
 B: Su Dievu.
 
-== bye c:church h:7-19 A=old B=young
+== bye c:church sun h:8-11.5 !plan A=old B=young
 by: own
 tu: A
 A: Na, vaikeli, einu į bažnyčią, kol varpai dar neskambino.
@@ -547,7 +547,7 @@ A: Gerai, lekiu, dar reikia išsimiegot prieš vakarą.
 B: Išsimiegok, išsimiegok. Šiąnakt nemiegosi.
 A: Nu jo. Iki vakaro!
 
-== bye c:club night !A=old !B=old
+== bye c:club night !A=old !B=old !plan
 by: own
 tu: A
 A: Nu, aš į klubą. Ateisi vėliau?
@@ -555,7 +555,7 @@ B: Gal ir ateisiu. Žiūrėsiu.
 A: Ateik, nebūk rūgšt{us|i}.
 B: Gerai jau. Iki!
 
-== bye c:club club night A=young
+== bye c:club club night A=young !plan
 by: own
 tu: B
 A: Nu, aš dar pasėdėsiu klube. Ate!

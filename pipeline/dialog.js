@@ -76,11 +76,11 @@ function dialogTalk(mem,cx,cz){
   const add=(b,a,filler)=>{
     b.l.forEach((l,i)=>{const s=i&1?1-a:a,t=typeof l==='string'?l:l[(dlgMale(mem[s])?'m':'f')+(dlgMale(mem[1-s])?'m':'f')];out.push([s,t]);last=s;
       if(filler&&mem.length>2&&i&1&&!t.endsWith('?')&&Math.random()<.35)out.push([2+Math.floor(Math.random()*(mem.length-2)),pick(TALK_HM.filter(f=>!out.some(o=>o[1]===f)))]);});
-    if(b.about)about.add(b.about);if(b.then)job=[b.then[0],b.then[1]==='A'?a:b.then[1]==='B'?1-a:-1];
+    if(b.about)about.add(b.about);if(b.then)job=[b.then[0],b.then[1]==='A'?a:b.then[1]==='B'?1-a:-1,b.then[2]==='plan'];
     DLG.recent=[b,...DLG.recent].slice(0,60);if(b.set)DLG.flags.set(b.set[0],pedClock+b.set[1]);};
   if(F.has('meet')){const g=find('greet',()=>0);if(g)add(g,0,false);}
   const t=find('topic',next);if(t)add(t,next(),true);
-  if(job)F.add('c:'+job[0]);
+  if(job){F.add('c:'+job[0]);if(job[2])F.add('plan');}
   out.bye=out.length;
   const c=find(F.has('meet')?'bye':'go',who);if(c)add(c,who(c),false);
   return out;}

@@ -11,6 +11,8 @@ File format (one block per '==' header, '#' starts a comment line):
   == topic shop morning !rain       kind, then conditions that must all hold ('!' negates)
   then: bus B                       topic or greet: whose errand it is (A, B or AB, either); the closer prefers c:bus.
                                     After a greeting's then:, a topic with a then: must share its concept
+  then: bus A plan                  the errand is only planned (another day, in half an hour): fact plan holds, and
+                                    closers saying it is happening now carry !plan
   by: own                           closer with a c: condition: its A has the errand (own), lets the other go (other), any
   tu: B                             who says tu-forms (A, B, AB): never a young speaker to an old one
   about: lunch                      a talk plays at most one block per about-word; picks share weight within one
@@ -38,7 +40,7 @@ DAYS = {'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'}
 MONTHS = {'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'}
 PLAIN = {'morning', 'afternoon', 'evening', 'night', 'day', 'rain', 'snow', 'cold', 'warm', 'clear', 'winter', 'spring',
          'summer', 'autumn', 'shop', 'stop', 'center', 'club', 'meet', 'comp', 'kid', 'wanted', 'weekend', 'workday', 'lunch',
-         'school', 'easter', 'frost', 'seen'} | DAYS | MONTHS
+         'school', 'easter', 'frost', 'seen', 'plan'} | DAYS | MONTHS
 ROLES = {'A', 'B', 'AB'}
 WHO = {'kid', 'young', 'adult', 'old', 'm', 'f'}
 MAXLEN = 64
@@ -101,8 +103,9 @@ def parse(files):
                 errs.append('%s: text before the first == header' % at)
             elif line.startswith('then:'):
                 b['then'] = line[5:].split()
-                if b['k'] not in ('topic', 'greet') or len(b['then']) != 2 or b['then'][0] not in CONCEPTS or b['then'][1] not in ROLES:
-                    errs.append('%s: want "then: concept A|B|AB" on a topic or greet, concept one of %s' % (at, sorted(CONCEPTS)))
+                if b['k'] not in ('topic', 'greet') or len(b['then']) not in (2, 3) or b['then'][0] not in CONCEPTS \
+                        or b['then'][1] not in ROLES or b['then'][2:] not in ([], ['plan']):
+                    errs.append('%s: want "then: concept A|B|AB [plan]" on a topic or greet, concept one of %s' % (at, sorted(CONCEPTS)))
                 used.add(b['then'][0])
             elif line.startswith('by:'):
                 b['by'] = line[3:].strip()
@@ -147,6 +150,11 @@ def parse(files):
         closer = b['k'] in ('bye', 'go') and any(c.startswith('c:') for c in b['w'])
         if closer != ('by' in b):
             errs.append('%s: by: on every closer with a c: condition and nowhere else' % b['at'])
+        if any(c.lstrip('!') == 'plan' for c in b['w']) and not closer:
+            errs.append('%s: plan and !plan only on a closer with a c: condition' % b['at'])
+    for c in sorted({b['then'][0] for b in blocks if b.get('then', [])[2:] == ['plan']}):
+        if not any(b['k'] == 'bye' and 'c:' + c in b['w'] and '!plan' not in b['w'] for b in blocks):
+            errs.append('then: %s ... plan is used but every bye block with c:%s has !plan' % (c, c))
     keys = [b['key'] for b in blocks if 'key' in b]
     for k in sorted({k for k in keys if keys.count(k) > 1}):
         errs.append('key: %s named twice' % k)

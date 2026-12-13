@@ -24,7 +24,7 @@ tu: A
 
 == topic stop h:5-21
 key: Kada autobusas į Kauną?
-then: bus A
+then: bus A plan
 tu: B
 
 == topic stop
@@ -78,12 +78,11 @@ about: fuel
 
 == topic day !sun
 key: Eisi sekmadienį į bažnyčią?
-then: church AB
+then: church AB plan
 tu: A
 
 == topic date:1201-1230 B=old
 key: Anūkai atvažiuos per šventes?
-then: kids B
 
 == topic
 key: Kaip tavo mašina?
@@ -136,11 +135,10 @@ key: Į Maximą prie parko ar į Norfą?
 
 == topic stop h:5-19.5
 key: Iš stoties į Vilnių kada?
-then: bus A
 
 == topic h:8-17 !winter !rain !snow A=young B=young
 key: Parke krepšinį žaisim?
-then: deal AB
+then: later AB
 tu: A
 
 == topic
@@ -152,7 +150,7 @@ key: Gal trenkiam po bokalą?
 
 == topic h:12-22 !fri !sat A=m B=m !A=old B=adult
 key: Gal į klubą šiandien?
-then: club AB
+then: club AB plan
 tu: AB
 
 == topic meet A=m B=m !A=old !B=old
@@ -212,7 +210,7 @@ tu: A
 
 == topic street:dubysos date:0801-1031
 key: Obuolių šiemet tiek, kad nėra kur dėti.
-then: deal AB
+then: later AB
 tu: B
 
 == topic street:dubysos workday date:0415-1015
@@ -283,7 +281,7 @@ key: Maximoj kiaušiniai vėl pabrango.
 
 == topic street:maironio meet
 key: Ar čia autobusas į Kauną sustoja?
-then: bus A
+then: bus A plan
 
 == topic street:stonu !summer
 key: Vėl Stonų gatvę perkasė.
@@ -295,7 +293,6 @@ tu: AB
 
 == topic street:stonu
 key: Autobusas į Stonų sodus dar važiuoja?
-then: bus A
 tu: B
 
 == topic street:stonu workday h:9-20
@@ -322,7 +319,7 @@ key: Gal užeinam į kebabinę prie IKI?
 
 == topic street:vilniaus h:6-21
 key: Kada tavo autobusas į Kauną?
-then: bus B
+then: bus B plan
 tu: A
 
 == topic street:vilniaus
