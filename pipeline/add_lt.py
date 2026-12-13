@@ -206,5 +206,8 @@ rep("try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}cat
     "try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}\n"
     "for(const o of[save.races,save.rsp])if(o)for(const k in o)if(k.endsWith(' sprint')){o[k+'as']=o[k];delete o[k];}")
 
+# the busted bar sits in #tr's flex column (align-items:flex-end) with no width of its own, so it was 0 px wide since it was added
+rep('#bustWrap{height:6px;', '#bustWrap{align-self:stretch;height:6px;')
+
 open(path, 'w', encoding='utf-8').write(h)
 print('lt ok')

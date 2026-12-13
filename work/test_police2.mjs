@@ -76,6 +76,12 @@ await check('garageLosesPolice',()=>{const T=__t;T.reset();const g=T.garages[0];
   const pend=T.PW.pend.length,c=T.player.car;c.hp=.5;T.at(g.x+40,g.z);T.updateMore(.03);T.at(g.x,g.z);c.speed=0;T.updateMore(.03);
   const r={pendBefore:pend,heat:T.heat,pend:T.PW.pend.length,last:T.PW.last,toast:T.toastText()};T.reset();return{ok:pend===1&&r.heat===0&&r.pend===0&&!r.last,...r};});
 
+// a cop beside the stopped player fills the busted bar under the stars; it must have a visible width while it fills
+await check('bustBarShowsWhileArrest',()=>{const T=__t;T.reset();T.stub(true);T.heat=2.5;T.showWanted();const s=T.spot(4,true);if(!s)return{ok:false,err:'no spot'};T.cop(s[0],s[1]);
+  T.police(40,1/60);const w=document.getElementById('bustWrap'),bar=document.getElementById('bust'),r={hidden:w.hidden,wrapW:Math.round(w.getBoundingClientRect().width),barW:Math.round(bar.getBoundingClientRect().width)};
+  while(T.cops.length)T.removeCop(T.cops[0]);T.police(40,1/60);r.hiddenAfter=w.hidden;T.reset();T.stub(false);
+  return{ok:!r.hidden&&r.wrapW>=100&&r.barW>0&&r.hiddenAfter,...r};});
+
 // gvpoker's escape: dawn starts it, the chase holds two stars for GVP_CHASE s, then it ends once the stars run out unseen
 await check('gvpokerChase',()=>{const T=__t,G=T.GVP,P=T.player;T.reset();G.busted=false;G.scene=null;G.stage='dawn';G.dawnT=0;
   T.gvpUpdate(.05);const reported=T.PW.pend.length===1&&T.stars()===0;T.gvpUpdate(.05);const held=T.stars();
