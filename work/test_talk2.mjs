@@ -7,7 +7,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get peds(){return peds},get pedGroups(){return pedGroups},set tod(v){tod=v},
-get TALK_BYE(){return TALK_BYE},get talkSpr(){return talkSpr},get camera(){return camera},resetToRoad:()=>resetToRoad(),resetPed:q=>resetPed(q),startTalk:(...a)=>startTalk(...a),pedTarget:q=>pedTarget(q),talkRested:m=>talkRested(m),pickBye:(...a)=>pickBye(...a),get pedClock(){return pedClock},
+get TALK_BYE(){return TALK_BYE},get DLG(){return DLG},get talkSpr(){return talkSpr},get camera(){return camera},resetToRoad:()=>resetToRoad(),resetPed:q=>resetPed(q),startTalk:(...a)=>startTalk(...a),pedTarget:q=>pedTarget(q),talkRested:m=>talkRested(m),pickBye:(...a)=>pickBye(...a),get pedClock(){return pedClock},
 steps(n,dt=.033){for(let i=0;i<n;i++){updateTraffic(dt);updatePeople(dt);pedBubbles();}}};`;
 fs.writeFileSync(dir+'_talk2.html',h.replace(o,api+o));
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
@@ -27,7 +27,8 @@ const R=await p.evaluate(()=>{const T=__t,L=T.world.labels.find(q=>/maxima/i.tes
     if(companions)for(let i=1;i<mem.length;i++)mem[i].lead=mem[0];
     T.startTalk(mem,mem[0].x,mem[0].z);const g=T.pedGroups[T.pedGroups.length-1];g.comp=companions;return g;};
   const out=[];
-  const run=(g,hook)=>{const sc=g.script,r={n:sc.length,script:sc.map(s=>s[1]),shown:[],idx:[],badSpk:0,badBub:0,rescript:false,comp:!!g.comp};let last=-9,k=0;
+  const ck=sc=>{const c=sc.slice(sc.bye).map(s=>s[1]),b=T.DLG.blocks.find(b=>(b.k==='bye'||b.k==='go')&&b.l.length===c.length&&c.every(t=>b.l.some(l=>(typeof l==='string'?[l]:Object.values(l)).includes(t))));return b?b.k:null;};
+  const run=(g,hook)=>{const sc=g.script,r={n:sc.length,script:sc.map(s=>s[1]),ck:ck(sc),shown:[],idx:[],badSpk:0,badBub:0,rescript:false,comp:!!g.comp};let last=-9,k=0;
     for(;k<6000&&T.pedGroups.includes(g);k++){T.steps(1);if(hook)hook(g,k);
       if(g.script!==sc)r.rescript=true;
       if(g.i!==last){last=g.i;if(g.i>=0&&g.i<sc.length){r.shown.push(g.text);r.idx.push(g.i);if(g.text!==sc[g.i][1])r.badSpk++;}}
@@ -49,7 +50,7 @@ check('no line repeats within a conversation',R.out.every(uniq),R.out.filter(r=>
 check('g.i monotonic, no gaps, same script, bubbles match',R.out.every(r=>mono(r)&&!r.rescript&&r.badSpk===0&&r.idx.every((v,i)=>v===i)),R.out.filter(r=>!mono(r)||r.rescript||r.badSpk).map(r=>r.idx));
 check('every conversation ends with its closing pair',R.out.every(r=>r.shown.length===r.n&&r.shown[r.n-1]===r.script[r.n-1]),R.out.filter(r=>r.shown.length!==r.n).map(r=>[r.shown.length,r.n]));
 check('companions never say goodbye',R.out.filter(r=>r.comp).every(r=>!/Iki|Sėkmės|Tu irgi/.test(r.script.slice(-2).join(' '))&&r.comp),R.out.filter(r=>r.comp).map(r=>r.script.slice(-2)));
-check('strangers do say goodbye',R.out.filter(r=>!r.comp).every(r=>/Iki|Sėkmės|Tu irgi/.test(r.script.slice(-2).join(' '))),R.out.filter(r=>!r.comp).length);
+check('strangers do say goodbye (their talk ends on a bye block)',R.out.filter(r=>!r.comp).every(r=>r.ck==='bye'),R.out.filter(r=>!r.comp&&r.ck!=='bye').map(r=>r.script.slice(-2)));
 check('bubble sits on the speaker',R.out.every(r=>r.badBub===0),R.out.map(r=>r.badBub).filter(Boolean));
 check('member pulled out: ends cleanly after the remaining pair finishes',R.pull.every(r=>r.done&&mono(r)&&!r.rescript&&uniq(r)&&r.shown.length>=r.n-2),R.pull.map(r=>[r.done,r.shown.length,r.n]));
 check('companions rest 150 s before talking again',R.rest.fresh&&!R.rest.just&&R.rest.later,R.rest);

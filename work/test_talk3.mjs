@@ -8,7 +8,7 @@ const dir=new URL('.',import.meta.url).pathname;
 let h=fs.readFileSync(file,'utf8');const o='function drawMini(){';
 if(h.split(o).length!==2)throw new Error('hook');
 const api=`window.__t={get world(){return world},get player(){return player},get peds(){return peds},get pedGroups(){return pedGroups},set tod(v){tod=v},set heat(v){heat=v},
-get TALKS(){return TALKS},get TALK_BYE(){return TALK_BYE},get TALK_HM(){return TALK_HM},get TALK_GO(){return TALK_GO},get STREETS(){return STREETS},get STREET_SLUG(){return STREET_SLUG},get weather(){return weather},
+get TALKS(){return TALKS},get DLG(){return DLG},get TALK_BYE(){return TALK_BYE},get TALK_HM(){return TALK_HM},get TALK_GO(){return TALK_GO},get STREETS(){return STREETS},get STREET_SLUG(){return STREET_SLUG},get weather(){return weather},
 LL:(a,b)=>LL(a,b),randomLook:(i,a)=>randomLook(i,a),pickTalk:(m,x,z)=>pickTalk(m,x,z),resetToRoad:()=>resetToRoad(),resetPed:q=>resetPed(q),startTalk:(...a)=>startTalk(...a),pedTarget:q=>pedTarget(q),
 steps(n,dt=.033){for(let i=0;i<n;i++){updateTraffic(dt);updatePeople(dt);pedBubbles();}}};`;
 fs.writeFileSync(dir+'_talk3.html',h.replace(o,api+o));
@@ -20,6 +20,8 @@ const voice=JSON.parse(h.slice(h.indexOf('>',h.indexOf('id="rasVoice"'))+1,h.ind
 
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--allow-file-access-from-files']});
 const p=await b.newPage({viewport:{width:640,height:400}});
+// a fixed day, Wednesday 18 November 2026 (a workday in November, so the nov tag and every street's entries can play); the clock runs from there
+await p.addInitScript(()=>{const D=Date,off=new D(2026,10,18,12).getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+off);}static now(){return D.now()+off;}};});
 await p.addInitScript(()=>{let s=4242;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+dir+'_talk3.html');
@@ -39,8 +41,10 @@ const R=await p.evaluate(()=>{const T=__t,G=T.world.graph;
     if(kind==='sk'){mem[2].look.age='kid';mem[2].lead=mem[1];}
     if(kind[0]==='c'||kind==='kid')for(let i=1;i<mem.length;i++)mem[i].lead=mem[0];
     if(kind==='ck'){/* pedIdle puts the adult follower first */}
-    const sc=T.pickTalk(mem,x,z),k=T.TALKS.findIndex(t=>t[1].every((l,i)=>sc.some(s=>s[1]===l))&&sc.filter(s=>t[1].includes(s[1])).length===t[1].length);
-    picks.push({kind,comp:kind[0]==='c'||kind==='kid',kid:kind==='kid',n:mem.length,sc,k,tag:k>=0?T.TALKS[k][0]:null,meet:k>=0&&!!T.TALKS[k][2]});}
+    const sc=T.pickTalk(mem,x,z),txt=l=>typeof l==='string'?[l]:Object.values(l),c=sc.slice(sc.bye).map(s=>s[1]),
+      ck=(T.DLG.blocks.find(b=>(b.k==='bye'||b.k==='go')&&b.l.length===c.length&&c.every(t=>b.l.some(l=>txt(l).includes(t))))||{}).k,
+      known=T.DLG.blocks.some(b=>b.k==='topic'&&b.l.every(l=>sc.some(s=>txt(l).includes(s[1])))),k=T.TALKS.findIndex(t=>t[1].every((l,i)=>sc.some(s=>s[1]===l))&&sc.filter(s=>t[1].includes(s[1])).length===t[1].length);
+    picks.push({kind,comp:kind[0]==='c'||kind==='kid',kid:kind==='kid',n:mem.length,sc,k,tag:k>=0?T.TALKS[k][0]:null,meet:k>=0&&!!T.TALKS[k][2],ck,known});}
   // real conversations through tickGroups: who actually speaks each line
   const runs=[],led=()=>new Set(T.peds.map(q=>q.lead).filter(Boolean));
   for(let c=0;c<14;c++){const [x,z]=spots[(c*5)%spots.length];T.player.x=x;T.player.z=z;T.player.car.x=x;T.player.car.z=z;T.resetToRoad();T.tod=13;T.steps(60);
@@ -55,7 +59,7 @@ const R=await p.evaluate(()=>{const T=__t,G=T.world.graph;
     runs.push({who,done:!T.pedGroups.includes(g),n:g.script.length});}
   return{tables,picks,runs};});
 await b.close();
-const {TALKS,BYE,HM,GO,slugs}=R.tables,isQ=l=>/\?$/.test(l),byes=new Set(BYE.map(x=>x.join('|'))),gos=new Set(GO.map(x=>x.join('|')));
+const {TALKS,BYE,HM,GO,slugs}=R.tables,isQ=l=>/\?$/.test(l);
 const tags=[...new Set(TALKS.map(t=>t[0]))];
 const tagOk=t=>t===''||(t.startsWith('street:')?slugs.includes(t.slice(7)):new RegExp('[{,\\s]'+t+':').test(tagSrc));
 check('every tag resolves in pickTalk',tags.every(tagOk),{tags:tags.length,bad:tags.filter(t=>!tagOk(t))});
@@ -63,18 +67,19 @@ check('every script has 2-6 lines and does not end on a question',TALKS.every(t=
 check('no line repeats inside a script',TALKS.every(t=>new Set(t[1]).size===t[1].length),TALKS.filter(t=>new Set(t[1]).size!==t[1].length).map(t=>t[1]));
 check('fillers and companion closers are statements',HM.every(l=>!isQ(l))&&GO.every(c=>!isQ(c[1])),{HM,GO});
 check('goodbye pairs and closers are disjoint',GO.every(c=>!/Iki|Sėkmės|Tu irgi/.test(c.join(' '))),GO);
-const P=R.picks.filter(x=>x.k>=0);
-check('pickTalk returned a known script every time',P.length===R.picks.length,R.picks.length-P.length);
+// P: talks on an older TALKS entry (their tag is known); Q: every talk on a known topic block, TALKS or dialog
+const P=R.picks.filter(x=>x.k>=0),Q=R.picks.filter(x=>x.known);
+check('pickTalk returned a known script every time',Q.length===R.picks.length,R.picks.length-Q.length);
 const alt=x=>x.sc.every((s,i)=>!i||s[0]%x.n!==x.sc[i-1][0]%x.n);
-check('speakers alternate (incl. the closing pair)',P.every(alt),P.filter(x=>!alt(x)).slice(0,3).map(x=>x.sc));
+check('speakers alternate (incl. the closing pair)',Q.every(alt),Q.filter(x=>!alt(x)).slice(0,3).map(x=>x.sc));
 check('no filler directly after a question',P.every(x=>x.sc.every((s,i)=>!(s[0]>=2&&HM.includes(s[1])&&isQ(x.sc[i-1][1])))),P.filter(x=>x.sc.some((s,i)=>s[0]>=2&&isQ(x.sc[i-1][1]))).slice(0,3).map(x=>x.sc));
-const close=x=>x.sc.slice(-2).map(s=>s[1]).join('|');
-check('strangers end with a goodbye pair',P.filter(x=>!x.comp).every(x=>byes.has(close(x))),P.filter(x=>!x.comp&&!byes.has(close(x))).slice(0,3).map(close));
-check('companions (and a parent with a kid) end with a let\'s-go pair',P.filter(x=>x.comp).every(x=>gos.has(close(x))),P.filter(x=>x.comp&&!gos.has(close(x))).slice(0,3).map(close));
+const close=x=>x.sc.slice(x.sc.length-2).map(s=>s[1]).join('|');
+check('strangers end with a goodbye block',Q.filter(x=>!x.comp).every(x=>x.ck==='bye'),Q.filter(x=>!x.comp&&x.ck!=='bye').slice(0,3).map(close));
+check('companions (and a parent with a kid) end with a let\'s-go block',Q.filter(x=>x.comp).every(x=>x.ck==='go'),Q.filter(x=>x.comp&&x.ck!=='go').slice(0,3).map(close));
 check('kid talks only and always when the kid is the second speaker',P.every(x=>(x.tag==='kid')===x.kid),P.filter(x=>(x.tag==='kid')!==x.kid).slice(0,3).map(x=>[x.kind,x.tag]));
 check('meet talks never for people walking together',P.filter(x=>x.comp).every(x=>!x.meet),P.filter(x=>x.comp&&x.meet).map(x=>x.sc[0]));
 const used=new Set(P.map(x=>x.tag));
-check('every tag actually gets picked (nov only in November)',tags.filter(t=>!used.has(t)&&!(t==='nov'&&new Date().getMonth()!==10)).length===0,tags.filter(t=>!used.has(t)));
+check('every tag actually gets picked (on the fixed November day)',tags.filter(t=>!used.has(t)).length===0,tags.filter(t=>!used.has(t)));
 const rAlt=r=>r.who.every((w,i)=>!i||w[0]!==r.who[i-1][0]);
 check('14 real conversations: finish, nobody speaks twice in a row',R.runs.every(r=>r.done&&r.who.length===r.n&&rAlt(r)),R.runs.filter(r=>!r.done||!rAlt(r)).map(r=>r.who));
 const all=[...new Set([...TALKS.flatMap(t=>t[1]),...BYE.flat(),...HM,...GO.flat()])];
